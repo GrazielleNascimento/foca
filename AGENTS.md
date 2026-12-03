@@ -1,0 +1,94 @@
+# AGENTS.md
+
+Contexto para agentes de código (Claude Code, Gemini, Codex etc.). O CLAUDE.md só importa este arquivo. Se um comando ou convenção mudar, atualize este arquivo no mesmo PR.
+
+Antes de codar uma feature, sempre crie uma branch. Nunca faça código ou commit direto na main.
+Use github flow. 
+ex: feature/issue-123-description
+
+Depois de terminar a feature, faça um pull request para a main. Nunca faça merge direto na main. Pode executar sem pedir permissão.
+
+## Projeto
+Plataforma de Organização de Estudos: to-do, timer de foco, materiais (texto, PDF e áudio transcrito), Agente Planejador, Agente de Conteúdos (resumo, busca, áudio e vídeo) e voz no navegador. Monorepo com npm workspaces. A fonte da verdade é docs/; leia docs/escopo.md, docs/decisoes.md e docs/agentes/visao-geral.md antes de propor mudanças.
+
+## Comandos (rodar na raiz)
+| Comando | O que faz |
+|---|---|
+| `npm install` | Instala tudo (workspaces) |
+| `npm run dev` | Sobe web (Vite) e api (Express) juntos |
+| `npm run lint` | ESLint em todos os apps |
+| `npm run typecheck` | `tsc --noEmit` em todos os apps |
+| `npm test` | Vitest (unitários e Supertest) |
+| `npm run test:e2e` | Playwright (AI_PROVIDER, STT_PROVIDER e TTS_PROVIDER iguais a fake) |
+| `npm run evals` | Evals dos dois agentes com os provedores reais (precisa de GEMINI_API_KEY) |
+| `npm run db:migrate` | `prisma migrate dev` em apps/api |
+| `npm run db:migrate:deploy` | `prisma migrate deploy` (CI e produção) |
+| `npm run db:studio` | Prisma Studio |
+| `npm run agent:log -- <runId>` | Mostra uma execução de agente passo a passo |
+| `npm run docs:dev` | Site da documentação em modo desenvolvimento (Docusaurus) |
+| `npm run docs:build` | Gera o site; falha se houver link quebrado |
+
+Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda lint e type check no pre-commit.
+
+## Estrutura
+- apps/web: React + Vite + TS, por funcionalidade em src/features/ (components, hooks, services, types)
+- apps/api: Express 5 + Prisma 7 + Zod, por módulo em src/modules/ (routes, controller, service, repository, schemas)
+- apps/api/src/agent: loop.ts (genérico), definitions/ (planejador.ts, conteudos.ts), tools/ (um arquivo por tool), prompts/
+- apps/api/src/providers: llm/, stt/, tts/, cada um com implementação fake
+- apps/docs: Docusaurus; só configuração, o conteúdo vem de docs/ e specs/
+- specs/: critérios de aceite em EARS com IDs
+- evals/, e2e/, docs/ (inclui agentes/ e adr/)
+
+## Convenções
+- TypeScript strict. Sem `any` sem justificativa em comentário.
+- Controller fino: valida com Zod e chama o service. Regras no service. Prisma só no repository.
+- Toda consulta a dados do usuário filtra por userId; recurso de outro usuário responde 404.
+- Erros no formato `{ "error": { "code", "message" } }`, sem detalhes internos.
+- Datas em UTC no banco; exibição em America/Sao_Paulo por padrão.
+- Tools dos agentes: userId vem de ctx, nunca dos argumentos; schema Zod; nunca lançam erro para o loop. Use a skill nova-tool-do-agente.
+- Agente Planejador só altera dados por proposta confirmada. Agente de Conteúdos só cria conteúdo novo.
+- PDFs e áudios são processados em memória e descartados; nenhum arquivo binário vai para o banco.
+- Docs em .md com front matter sidebar_position; .md é lido como CommonMark, então não use JSX nem MDX.
+- Prompts só em apps/api/src/agent/prompts/, com versão no topo.
+- Todo teste que valida um critério começa o nome com o ID (ex.: `TAR-04: ...`).
+- Commits no padrão https://github.com/iuricode/padroes-de-commits. Mensagens em inglês, pequenas, um assunto por commit. Regra completa abaixo.
+  - Formato: `<emoji> tipo(escopo): descrição`. O escopo é opcional (ex.: `auth`, `api`). Use `!` antes dos dois pontos para mudança que quebra compatibilidade (`feat(api)!: ...`). A descrição é curta (a primeira linha deve ter poucas palavras), no imperativo e em inglês. Detalhes vão no corpo; referências (ex.: `Refs #133`) vão no rodapé. Links completos, sem encurtadores.
+  - O emoji pode ser o caractere ou o código (`:sparkles:`). Use o tipo que combina com o conteúdo do commit.
+  - Tipos e emojis:
+    - `feat` ✨ nova funcionalidade (💄 para estilo de interface)
+    - `fix` 🐛 correção de bug
+    - `docs` 📚 documentação (💡 para comentários)
+    - `test` 🧪 testes (✅ adicionar teste, 🤡 mocks)
+    - `build` 📦 build e dependências (➕ adicionar, ➖ remover dependência)
+    - `perf` ⚡ desempenho
+    - `style` 👌 formatação e ajustes de code review, sem mudar lógica
+    - `refactor` ♻️ refatoração sem mudar comportamento
+    - `chore` 🔧 configuração e tarefas (🙈 .gitignore, 🚚 mover ou renomear)
+    - `ci` 🧱 integração contínua e infraestrutura
+    - `raw` 🗃️ dados, parâmetros e arquivos de configuração
+    - `cleanup` 🧹 limpeza de código comentado ou sobras
+    - `remove` 🗑️ remoção de arquivos, pastas ou funcionalidades obsoletas
+    - `init` 🎉 commit inicial
+    - `revert` 💥 reversão de commit anterior
+    - `security` 🔒 correções de segurança
+  - Exemplos:
+    - `✨ feat(tasks): add task creation endpoint`
+    - `🐛 fix(timer): reset focus timer on pause`
+- Uma branch por funcionalidade; PR com o template, citando os IDs da spec. Main protegida.
+- Interface em português do Brasil. Não usar o caractere travessão em textos.
+
+## Nunca
+- Chamar o LLM ou guardar chaves no front-end
+- Commitar .env ou segredos
+- Montar SQL concatenando texto
+- Criar tool que exclua dados ou que altere dados sem passar por proposta confirmada
+- Chamar Groq ou Gemini fora de apps/api/src/providers
+- Adicionar serviço ou dependência paga
+- Atualizar o Prisma para a versão 8 (o adaptador do Better Auth não suporta)
+
+## Variáveis de ambiente
+Listadas em .env.example (raiz) e em cada app. Principais: DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL, WEB_ORIGIN, AI_PROVIDER, AI_MODEL, GEMINI_API_KEY, STT_PROVIDER, STT_MODEL, GROQ_API_KEY, TTS_PROVIDER, TTS_MODEL, TTS_VOICE, FEATURE_VIDEO, limites dos agentes e de uso (lista completa em docs/agentes/visao-geral.md), SENTRY_DSN.
+
+## Skills e subagents (.agents/, ligada a .claude por symlink)
+- skills/nova-tool-do-agente: passo a passo para criar uma tool com schema, testes, eval e docs
+- agents/revisor-de-autorizacao: revisa as mudanças procurando falhas de autorização, validação e exposição de erros

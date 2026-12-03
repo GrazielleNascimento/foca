@@ -1,0 +1,15 @@
+{
+  "name": "plataforma-estudos",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "docs:dev": "npm run start -w apps/docs",
+    "docs:build": "npm run build -w apps/docs",
+    "docs:serve": "npm run serve -w apps/docs"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "label": "Agentes de IA",
+  "position": 5,
+  "link": {
+    "type": "doc",
+    "id": "agentes/visao-geral"
+  }
+}

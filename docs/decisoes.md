@@ -1,0 +1,91 @@
+---
+sidebar_position: 8
+---
+
+# Registro de decisões
+
+Formato: decisão, motivo e data. Ao mudar uma decisão, não apagar: registrar a nova e indicar qual substituiu. Decisões maiores também ganham um ADR em docs/adr/.
+
+## Decisões tomadas (13/11/2026)
+
+1. **Aplicação web, não aplicativo instalado.** Roda em qualquer computador pelo navegador, hospedagem gratuita e pode virar PWA depois sem reescrever.
+
+2. **Back-end próprio (API) em vez de o front acessar o banco diretamente.** Mais controle, segurança centralizada, uso de Prisma e mais valor de portfólio full stack. Custo: uma a duas semanas a mais no MVP. Substitui a ideia inicial de usar Supabase com acesso direto do front e RLS.
+
+3. **PostgreSQL como banco.** Conhecimento de MySQL transfere quase todo; há opções gratuitas e é muito pedido em vagas. MySQL e SQLite foram descartados pela falta de hospedagem gratuita adequada.
+
+4. **Prisma como ORM.** Tipagem, migrations versionadas e transações; consultas parametrizadas protegem contra SQL injection.
+
+5. **Autenticação com solução pronta.** Criar sistema de senhas próprio é onde mais aparecem falhas graves. A API valida a sessão em middleware. (Reinterpretada pela decisão 14.)
+
+6. **Separação de responsabilidades inspirada no MVC, adaptada.** Back-end em routes, controller, service e repository; front em componentes, hooks e services.
+
+7. **Gemini (plano gratuito) para resumos, sempre via API.** Gratuito e de boa qualidade; a chave fica protegida no servidor. Groq como alternativa. (Complementada pelas decisões 22 e 29.)
+
+8. **Web Speech API para áudio.** Gratuita, ilimitada e roda no navegador, sem servidor.
+
+9. **Bloqueio de abas: detecção no MVP, bloqueio real na fase 2.** Uma aplicação web não pode bloquear outras abas; a Page Visibility API detecta a saída da aba.
+
+10. **Hospedagem: Vercel (front) e Render (API).** Planos gratuitos. Limitação aceita: a API dorme sem uso.
+
+11. **Datas em UTC no banco, exibição no fuso do usuário.** Evita bugs clássicos em calendário e prazos.
+
+12. **Documentação dividida em instruções enxutas + arquivos de referência.** Os arquivos vão para docs/ do repositório, que passa a ser a fonte da verdade.
+
+## Pendências fechadas (01/12/2026)
+
+13. **Banco: Neon.** Descartado: Supabase, que pausa o projeto após 1 semana sem uso e só volta por ação manual. O Neon acorda em milissegundos, oferece 1 GB por projeto e restauração das últimas 6 horas. ADR 0003.
+
+14. **Autenticação: Better Auth.** Descartado: Supabase Auth. Roda dentro da API e guarda usuários no mesmo banco das tarefas, sem fornecedor extra. Reinterpreta a decisão 5: é uma biblioteca pronta, não um serviço.
+
+15. **Framework da API: Express 5.** Descartado: Fastify. Mais material de estudo e comunidade maior; o ganho de desempenho do Fastify pesa pouco porque o gargalo é o Render acordando.
+
+16. **Gerenciador de pacotes: npm (workspaces).** Descartado: pnpm. Já vem com o Node e funciona sem configuração na Vercel e no Render.
+
+17. **Componentes: Tailwind + shadcn/ui.** Descartados: Mantine e MUI. Já conhecido, o código fica no projeto e a base (Radix) é acessível.
+
+18. **Animações: Three.js em TypeScript, só quando necessário e fora do MVP.** Carregar sob demanda, respeitar prefers-reduced-motion e pausar com a aba oculta.
+
+Prisma fica fixado na versão 7: o adaptador do Better Auth ainda não suporta o Prisma 8.
+
+## Decisões para o Projeto Final (01/12/2026)
+
+19. **MVP reorientado pela rubrica do Projeto Final, com entrega em 17/12/2026.** Substitui o escopo e a ordem de prioridade de 13/11. Entram: agente com tools, resumo de PDF, ditado por voz e o harness completo (specs, e2e, evals, revisão por agente). Saem para a fase 2: calendário mensal e exportação .ics. Motivo: a rubrica exige agente, evals e harness, e não exige calendário; PDF e ditado fazem parte da dor descrita (problema.md). O agente e o harness não entram na lista de cortes caso o prazo aperte.
+
+20. **Agente Planejador de Estudos com loop próprio e tools escritas no projeto.** Descartados: function calling automático do SDK e agentes gerenciados do provedor, porque escondem o loop que a rubrica pede visível no código. Atualiza a ideia do "Agente Replanejador por Voz", que citava Supabase e RLS, superados pelas decisões 2, 13 e 14. ADR 0002.
+
+21. **O agente só altera dados por proposta e confirmação humana.** A tool propor_plano salva uma proposta pendente; quem aplica é uma rota chamada pelo botão Confirmar. O agente não tem tool de exclusão. Motivo: limita o estrago de erros do modelo e de prompt injection, e atende ao item Majestoso "checkpoint humano antes de ação irreversível".
+
+22. **Provedor e modelo de IA por variável de ambiente, atrás de uma camada de adaptação (LlmProvider), com um provedor fake para testes.** Padrão inicial: AI_PROVIDER=gemini e AI_MODEL=gemini-3.5-flash, no plano gratuito do Google AI Studio. Groq continua como alternativa. Complementa a decisão 7. Motivo: a rubrica exige modelo e provedor configuráveis; o provedor fake deixa testes e e2e determinísticos sem gastar cota. Os limites gratuitos são por projeto e por modelo e aparecem no painel do AI Studio: confirmar antes da etapa 4. ADR 0001.
+
+23. **AGENTS.md como fonte de contexto para agentes de código; CLAUDE.md só importa o AGENTS.md (@AGENTS.md); pasta .agents com skills e subagents, ligada a .claude por symlink.** Substitui o plano de usar as instruções do projeto como CLAUDE.md. Motivo: exigência da rubrica e um único arquivo para manter.
+
+24. **Harness: Husky (lint e type check no pre-commit), Playwright (e2e), evals em evals/ rodando no CI, Gemini Code Assist como agente de revisão de PR e main protegida com CI verde obrigatório.** Gemini Code Assist no GitHub: versão consumer gratuita, instalada como app do GitHub, com cota de 33 PRs por dia (conferido em 01/12/2026). Descartados: Claude Code Action (exige chave da API da Anthropic, que é paga, ou plano pago) e CodeRabbit (conferir as condições do plano gratuito antes de considerar). Motivo: rubrica e custo zero.
+
+25. **Specs em EARS, com IDs (ex.: TAR-01), e ADRs em docs/adr/.** Cada teste e2e, teste de rota e eval cita no nome o ID do critério que valida, e o template de PR liga cada PR à spec. Motivo: rubrica e rastreabilidade.
+
+26. **Prazo antecipado: entrega e Demo Day em 14/12/2026.** Substitui a data de 17/12 da decisão 19. O escopo do MVP continua o mesmo; o cronograma perdeu 3 dias e ganhou pontos de controle em 06/12 e 09/12 para acionar os cortes (escopo.md). Data registrada em 01/12/2026.
+
+## Decisões de 02/12/2026
+
+27. **Documentação publicada com Docusaurus 3.10, em apps/docs, no GitHub Pages.** O site lê docs/ e specs/ diretamente (path relativo), sem copiar arquivos: o repositório continua sendo a única fonte da verdade (decisão 12). Arquivos .md são lidos como CommonMark (markdown.format: 'detect'), para que textos como `<conteudo_do_usuario>` e chaves de JSON não quebrem o build. Diagramas em Mermaid pelo tema oficial. Descartados: MkDocs (Python, fora da stack) e só deixar os .md no GitHub (sem navegação nem página pública). A 3.10 é a última da linha 3 e prepara a migração para a 4; Node 20 ou superior. ADR 0005.
+
+28. **Dois agentes com o mesmo loop: Agente Planejador e Agente de Conteúdos.** O loop.ts passa a ser genérico e recebe a definição do agente (prompt, tools, limites e condições de parada). No MVP não há orquestrador: a pessoa escolhe o agente na interface (abas Planejar e Conteúdos). Descartados: um agente único com todas as tools (prompt maior, mais chance de escolher a tool errada, evals menos focados) e um agente orquestrador que distribui pedidos (mais complexidade do que o prazo permite). Complementa as decisões 20 e 21. ADR 0004.
+
+29. **Materiais viram texto na entrada: PDF extraído no servidor, áudio transcrito pelo Whisper da Groq (whisper-large-v3-turbo) no upload.** O arquivo original é processado em memória e descartado; só o texto fica no banco (tabela Material). Motivo: não há armazenamento de arquivos gratuito e confiável na stack, guardar menos é melhor para a privacidade, e transcrever não exige decisão do modelo, então não precisa ser tool do agente. Plano gratuito da Groq para Whisper, conferido em 02/12/2026: 20 requisições por minuto, 2.000 por dia, 7.200 segundos de áudio por hora, 28.800 por dia e arquivos de até 25 MB. Groq deixa de ser só alternativa e vira dependência (GROQ_API_KEY obrigatória).
+
+30. **Texto para áudio em dois níveis.** Leitura imediata no navegador com Web Speech API (sem custo, sem arquivo) e voz natural com Gemini TTS (TTS_MODEL=gemini-3.1-flash-tts-preview), gerada sob demanda como WAV para ouvir e baixar, sem guardar o arquivo. O modelo de TTS está em preview e tem plano gratuito, mas pode mudar: se falhar, a interface oferece a leitura do navegador. Limite diário de caracteres por usuário.
+
+31. **Vídeo ilustrativo montado no navegador, sem IA de vídeo ou de imagem.** O Agente de Conteúdos gera um roteiro estruturado (3 a 8 cenas com título, tópicos, ícone de uma lista fechada e narração). O front desenha as cenas em canvas, sincroniza com a narração do Gemini TTS e exporta um arquivo WebM com MediaRecorder. Descartados: Veo e geração de imagem pela API do Gemini, porque não estão disponíveis no plano gratuito da API (conferido em 02/12/2026), e renderização com ffmpeg no Render, que no plano gratuito tem pouca memória e CPU. **Funcionalidade condicional:** só entra se em 11/12 o resto do MVP estiver no ar; caso contrário, vai para a fase 2. ADR 0006.
+
+32. **Busca nos materiais com full-text search do PostgreSQL (RAG sobre base própria).** Tool buscar_nos_materiais, com coluna tsvector no idioma portuguese e índice GIN. Atende ao item Majestoso "RAG sobre base própria" sem custo e sem serviço extra. Embeddings (pgvector, que o Neon suporta, e um modelo de embeddings gratuito) ficam para a fase 2.
+
+33. **Escopo ampliado com o prazo mantido em 14/12; nova ordem de corte.** Entram: Agente de Conteúdos, transcrição de áudio, voz natural, busca nos materiais e vídeo (condicional). Se o prazo apertar, cortar nesta ordem: vídeo, voz natural (fica só a do navegador), ditado, PDF. Não são cortados: os dois agentes, a transcrição de áudio e o harness. Substitui a ordem de corte da decisão 19. Cronograma em escopo.md.
+
+## Pendências
+- Validar a dor com pessoas reais e preencher problema.md (até 04/12)
+- Confirmar no AI Studio a cota do modelo de texto e do modelo de TTS antes das etapas 3 e 5 e ajustar os limites diários
+- Confirmar no console da Groq os limites do Whisper antes da etapa 4
+- Confirmar que a voz do Gemini TTS soa bem em português do Brasil e escolher a voz padrão
+- Definir o nome do produto (Study Flow Hub está em avaliação)
+- Confirmar os limites atuais da Vercel e do Sentry

@@ -1,0 +1,8 @@
+{
+  "label": "ADRs",
+  "position": 9,
+  "link": {
+    "type": "generated-index",
+    "description": "Registros de decisões de arquitetura: contexto, decisão, alternativas e consequências."
+  }
+}
