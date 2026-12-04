@@ -82,6 +82,10 @@ Prisma fica fixado na versão 7: o adaptador do Better Auth ainda não suporta o
 
 33. **Escopo ampliado com o prazo mantido em 14/12; nova ordem de corte.** Entram: Agente de Conteúdos, transcrição de áudio, voz natural, busca nos materiais e vídeo (condicional). Se o prazo apertar, cortar nesta ordem: vídeo, voz natural (fica só a do navegador), ditado, PDF. Não são cortados: os dois agentes, a transcrição de áudio e o harness. Substitui a ordem de corte da decisão 19. Cronograma em escopo.md.
 
+## Decisões de 04/12/2026
+
+34. **Lint, typecheck e CI enquanto o código dos apps não existe.** Os scripts `lint` e `typecheck` da raiz delegam aos workspaces (`--workspaces --if-present`), então cada app passa a participar ao ganhar o seu script. Os passos do CI que dependem de código ainda ausente (migrations, testes, Playwright e evals) são condicionados por `hashFiles` e rodam sozinhos quando os arquivos aparecem; lint, typecheck e docs nunca são pulados. O `npm audit` fica não bloqueante (`continue-on-error`), porque as vulnerabilidades high e critical já existiam na main e vêm do Docusaurus, não do ESLint. Tudo isso é temporário: remover os condicionais e tornar o audit bloqueante para apps/api e apps/web na ANI-04.
+
 ## Pendências
 - Validar a dor com pessoas reais e preencher problema.md (até 04/12)
 - Confirmar no AI Studio a cota do modelo de texto e do modelo de TTS antes das etapas 3 e 5 e ajustar os limites diários
