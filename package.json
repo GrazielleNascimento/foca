@@ -11,5 +11,10 @@
     "docs:dev": "npm run start -w apps/docs",
     "docs:build": "npm run build -w apps/docs",
     "docs:serve": "npm run serve -w apps/docs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "typescript-eslint": "^8.74.0"
   }
 }
