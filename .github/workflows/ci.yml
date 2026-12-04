@@ -1,3 +1,4 @@
+# TEMPORARIO: passos condicionados ate existirem apps/api, e2e/ e evals/. Remover na ANI-04.
 # Rascunho: validar quando o monorepo e os scripts do package.json existirem (etapa 1).
 name: CI
 
@@ -37,11 +38,17 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm run db:migrate:deploy
-      - run: npm test
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - if: hashFiles('apps/api/prisma/**') != ''
+        run: npm run db:migrate:deploy
+      - if: hashFiles('apps/api/package.json', 'apps/web/package.json') != ''
+        run: npm test
+      - if: hashFiles('e2e/**') != ''
+        run: npx playwright install --with-deps chromium
+      - if: hashFiles('e2e/**') != ''
+        run: npm run test:e2e
+      # TEMPORARIO: vulnerabilidades vem do Docusaurus (iguais na main). Tornar bloqueante para apps/api e apps/web na ANI-04.
       - run: npm audit --audit-level=high
+        continue-on-error: true
 
   docs:
     # Garante que a documentação compila e não tem link quebrado
@@ -73,4 +80,5 @@ jobs:
           node-version: lts/*
           cache: npm
       - run: npm ci
-      - run: npm run evals
+      - if: hashFiles('evals/**') != ''
+        run: npm run evals
