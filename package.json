@@ -10,7 +10,8 @@
   "scripts": {
     "docs:dev": "npm run start -w apps/docs",
     "docs:build": "npm run build -w apps/docs",
-    "docs:serve": "npm run serve -w apps/docs"
+    "docs:serve": "npm run serve -w apps/docs",
+    "lint": "npm run lint --workspaces --if-present"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
