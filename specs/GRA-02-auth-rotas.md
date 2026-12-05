@@ -62,7 +62,32 @@ Cenário: sair (AUT-04)
   Então a tela de login aparece
 ```
 
-## 5. Decisões de implementação
+## 5. Fatias verticais
+
+Registro de rastreio das fatias entregues. A fatia 3 nasceu de um pedido feito depois das duas primeiras (ajustes da revisão do card).
+
+**Fatia 1: formulário de acesso.** Cobre AUT-01 e AUT-05.
+- Camadas: componente de tela e teste de componente.
+- Dependência: nenhuma.
+- Entrega: formulário de cadastro e de login com mensagem de erro por campo, ligada ao campo para leitores de tela, foco no primeiro campo inválido e exibição do erro devolvido por quem envia.
+- Arquivos: `apps/web/src/features/auth/components/FormularioDeAcesso.tsx` e `.test.tsx`, `apps/web/src/lib/ui/input.tsx`, `apps/web/src/lib/ui/label.tsx`.
+
+**Fatia 2: portão de sessão, cliente e mock.** Cobre AUT-02, TAR-01, AUT-03, AUT-04 e AUT-05.
+- Camadas: cliente do Better Auth, mock da API (MSW), hook de sessão, componente de portão, botão Sair na casca, teste de componente e e2e.
+- Dependência: fatia 1. A API real (ANI-05) não é necessária, o mock a substitui.
+- Entrega: sem sessão aparece o login, com sessão aparece a casca. Cadastro e login abrem a lista de tarefas, e Sair volta ao login.
+- Arquivos: `apps/web/src/features/auth/` (`components/PortaoDeSessao.tsx`, `hooks/useSessao.ts`, `hooks/useAcaoSair.ts`, `services/clienteDeAuth.ts`, `services/acesso.ts`), `apps/web/src/lib/mocks/auth.ts` e `handlers.ts`, `apps/web/src/lib/layout/Casca.tsx`, `apps/web/src/main.tsx`, `apps/web/e2e/auth.spec.ts` e `apoio.ts`.
+- Pendência: `TODO(ANI-05)`. Remover `handlersDeAuth` de `handlers.ts` quando a autenticação real entrar.
+
+**Fatia 3: falhas de rede.** Cobre AUT-06 e AUT-07.
+- Camadas: hook de sessão, componente de portão e teste de componente.
+- Dependência: fatia 2.
+- Entrega: se a checagem da sessão falhar, a tela avisa e oferece "Tentar de novo" em vez de mostrar o login. Se o logout falhar, a tela avisa e mantém a sessão.
+- Arquivos: `apps/web/src/features/auth/hooks/useSessao.ts`, `components/PortaoDeSessao.tsx` e `.test.tsx`.
+
+A ordem foi 1, depois 2, depois 3.
+
+## 6. Decisões de implementação
 
 - Cliente: `better-auth/react`, com `basePath` `/api/v1/auth` (tabela de rotas de `docs/arquitetura.md`). Um único arquivo, `features/auth/services/clienteDeAuth.ts`, cria o cliente. Telas não o importam direto, usam o hook `useSessao`.
 - Mock de sessão: handlers MSW das rotas do Better Auth (`/sign-up/email`, `/sign-in/email`, `/get-session`, `/sign-out`) em `lib/mocks/auth.ts`, com a sessão guardada no `localStorage`. É o único ponto a remover quando a API real entrar (`TODO(ANI-05)`).
@@ -70,7 +95,7 @@ Cenário: sair (AUT-04)
 - O Better Auth exige um nome: o formulário só pede e-mail e senha e usa a parte do e-mail antes do @ como nome.
 - Regras de senha do formulário seguem o padrão do Better Auth: mínimo de 8 caracteres.
 
-## 6. Fora de escopo
+## 7. Fora de escopo
 
 - Recuperar senha, verificação de e-mail e login social.
 - Rotas por URL (React Router).
