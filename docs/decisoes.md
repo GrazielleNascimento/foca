@@ -88,14 +88,29 @@ Prisma fica fixado na versão 7: o adaptador do Better Auth ainda não suporta o
 
 35. **O tsconfig do apps/docs não herda de @docusaurus/tsconfig por causa do TypeScript 7.** O TypeScript 7 removeu a opção `baseUrl` (erro TS5102), e o @docusaurus/tsconfig ainda a define. Por isso o apps/docs/tsconfig.json repete as mesmas opções do pacote, sem `extends` e sem `baseUrl`, com `paths` para `@site/*`. Revisar quando o Docusaurus suportar o TypeScript 7, para voltar a herdar do pacote.
 
+36. **Nome do produto: FOCA.** Fecha a pendência de nome (Study Flow Hub saiu de avaliação). Motivo: nome curto, ligado ao timer de foco, que é o diferencial de uso.
+
+37. **Design baseado no APROVADO, com escopo de funcionalidades fechado pelo escopo.md.** Do APROVADO copiamos padrões visuais e de interação (layout, estados, componentes, tom). Não copiamos marca, logotipo, textos nem imagens. Não entram funcionalidades do APROVADO que não estão no escopo: ciclo de estudos, revisões espaçadas, registro de exercícios, gráficos de desempenho e pacotes pagos. Detalhes em docs/design.md. Motivo: a rubrica e o prazo pedem o escopo listado; design por referência evita inventar produto.
+>
+38. **Stack do front aplicada no GRA-01: Tailwind v4, shadcn/ui (base Radix, preset nova), Lucide e TanStack Query.** Confirma a decisão 17 e a seção de front-end da arquitetura, que estavam fora do código. Antes, a adoção tinha sido adiada sem registro; a partir daqui, qualquer adiamento de stack fica registrado aqui. Consultas de dados com TanStack Query, com repetição automática desligada: o erro precisa aparecer no tempo que a spec TAR-07 define, e quem repete é a pessoa.
+
+39. **Estrutura do front segue docs/arquitetura.md.** Código compartilhado em src/lib (cliente da API, datas, layout da casca, componentes do shadcn em src/lib/ui e mocks). As pastas de funcionalidade (src/features/tasks, focus, materials, planner, content, audio, video, voice) existem desde a GRA-01, cada uma com components, hooks, services e types, como manda o AGENTS.md. Como o git não versiona pasta vazia, cada subpasta tem um .gitkeep até receber o código do seu card. Motivo: o arquivo de arquitetura já define esse formato; a versão anterior usava src/shared e src/features/shell, fora dele. O cliente da API valida o erro padrão com Zod.
+
+40. **Mock da API com MSW no navegador, ligado por VITE_USAR_MOCK.** Os handlers ficam em src/lib/mocks/handlers.ts, com o mesmo formato do contrato, e começam vazios: cada tela que usa um endpoint acrescenta o seu. Os testes unitários continuam simulando o fetch. Motivo: a spec exige que o front rode sem o back, e o plano pede o mock documentado no AGENTS.md.
+
+41. **FRO-08 verificado por componente (ordem das abas) e por e2e (Tab no desktop).** A navegação é uma lista de botões, não um tablist: no padrão tablist, o Tab para só na aba selecionada e quebra o critério. O botão de menu do mobile existe no DOM também no desktop, escondido por CSS; o jsdom não aplica CSS, por isso a ordem real do Tab fica no e2e. A coluna "Verificado por" da spec foi atualizada.
+
+42. **Menu recolhido abaixo de 481 px.** A spec pede 360 px sem rolagem horizontal; o corte em 481 deixa o desktop em duas colunas (barra lateral fixa) a partir de uma largura que cabe a barra de 240 px com conteúdo legível.
+
+43. **Tema claro e escuro, com paleta própria inspirada nas capturas do APROVADO.** Substitui a nota "modo escuro fica fora do MVP" do rascunho de design (`docs/design.md`). O tema segue a preferência do sistema ao abrir e pode ser trocado pelo botão "Tema escuro" (FRO-10 e FRO-11, em `specs/GRA-01-base-front.md`). Motivo: a referência escolhida pelo time é escura, e a pessoa pode preferir o claro. A paleta não copia a do APROVADO: a cor de ação é índigo e os tons são nossos, para não copiar a identidade visual. A barra lateral ocupa a altura toda no desktop. Contraste AA verificado para cada par de texto e para o anel de foco.
+
 ## Decisões de 05/12/2026
 
-36. **Base da API (ANI-01): ESM com NodeNext, config pura e bypass de teste preso ao NODE_ENV.** `apps/api` usa módulos ESM com `module: NodeNext` (imports com `.js`), para o build com `tsc` rodar direto no Node no Render, sem bundler. A config é uma função pura `loadConfig(env)` (testável sem mexer em `process.env`); `DATABASE_URL` e `BETTER_AUTH_*` só são obrigatórias em produção até a ANI-02 e a ANI-05, para o time rodar a API sem banco. O bypass de autenticação dos testes (`x-test-user-id`) só funciona com `NODE_ENV=test`, que a config limita a development, test ou production, então não há como ligá-lo em produção. Zod 4 e pino como logger. Spec: `specs/ANI-01-base-api.md`.
+44. **Base da API (ANI-01): ESM com NodeNext, config pura e bypass de teste preso ao NODE_ENV.** `apps/api` usa módulos ESM com `module: NodeNext` (imports com `.js`), para o build com `tsc` rodar direto no Node no Render, sem bundler. A config é uma função pura `loadConfig(env)` (testável sem mexer em `process.env`); `DATABASE_URL` e `BETTER_AUTH_*` só são obrigatórias em produção até a ANI-02 e a ANI-05, para o time rodar a API sem banco. O bypass de autenticação dos testes (`x-test-user-id`) só funciona com `NODE_ENV=test`, que a config limita a development, test ou production, então não há como ligá-lo em produção. Zod 4 e pino como logger. Spec: `specs/ANI-01-base-api.md`.
 
 ## Pendências
 - Validar a dor com pessoas reais e preencher problema.md (até 04/12)
 - Confirmar no AI Studio a cota do modelo de texto e do modelo de TTS antes das etapas 3 e 5 e ajustar os limites diários
 - Confirmar no console da Groq os limites do Whisper antes da etapa 4
 - Confirmar que a voz do Gemini TTS soa bem em português do Brasil e escolher a voz padrão
-- Definir o nome do produto (Study Flow Hub está em avaliação)
 - Confirmar os limites atuais da Vercel e do Sentry

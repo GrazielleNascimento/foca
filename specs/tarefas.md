@@ -14,3 +14,8 @@ sidebar_position: 2
 | TAR-06 | Quando o usuário mudar o status de uma tarefa, o sistema deve salvar o novo status e atualizar a lista sem recarregar a página. | e2e |
 | TAR-07 | Enquanto a API não responder, o front deve mostrar um estado de carregamento e, após 90 segundos, uma mensagem de erro com opção de tentar de novo. | unitário (front) |
 | TAR-08 | O sistema deve salvar datas em UTC e exibi-las no fuso do usuário. | unitário |
+| TAR-09 | Quando a pessoa abrir a lista de matérias, o sistema deve mostrar as matérias dela, cada uma com nome e cor. | e2e |
+| TAR-10 | Quando a pessoa acionar Nova matéria, o sistema deve abrir um formulário com campo de nome e campo de cor livre, que aceite seletor e valor hexadecimal digitado, ambos operáveis pelo teclado. | componente |
+| TAR-11 | Quando a pessoa salvar uma matéria com nome preenchido, o sistema deve salvá-la vinculada a ela e exibi-la na lista. | e2e, rota |
+| TAR-12 | Se o nome da matéria estiver vazio, então o sistema deve responder 400 e o formulário deve mostrar a mensagem no campo. | e2e, rota |
+| TAR-13 | Se a matéria pertencer a outro usuário, então o sistema deve responder 404 sem alterar nada. | rota (autorização) |

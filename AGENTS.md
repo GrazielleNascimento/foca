@@ -5,11 +5,14 @@ Contexto para agentes de código (Claude Code, Gemini, Codex etc.). O CLAUDE.md 
 ## Projeto
 Plataforma de Organização de Estudos: to-do, timer de foco, materiais (texto, PDF e áudio transcrito), Agente Planejador, Agente de Conteúdos (resumo, busca, áudio e vídeo) e voz no navegador. Monorepo com npm workspaces. A fonte da verdade é docs/; leia docs/escopo.md, docs/decisoes.md e docs/agentes/visao-geral.md antes de propor mudanças.
 
+## Versão do Node
+A versão fica fixada em `.nvmrc` (hoje 26, a LTS). O CI lê esse arquivo e o `engines` dos `package.json` exige a mesma faixa. Use `nvm use` ou `fnm use` antes de rodar. Para subir de versão, mude o `.nvmrc` e o `engines` no mesmo PR.
+
 ## Comandos (rodar na raiz)
 | Comando | O que faz |
 |---|---|
 | `npm install` | Instala tudo (workspaces) |
-| `npm run dev` | Sobe web (Vite) e api (Express) juntos (o script da raiz entra com a GRA-01; até lá use `dev:api`) |
+| `npm run dev` | Sobe o web (Vite). A api sobe à parte com `npm run dev:api`, em outro terminal |
 | `npm run dev:api` | Sobe só a api (lê o `.env` da raiz) |
 | `npm run lint` | ESLint em todos os apps |
 | `npm run typecheck` | `tsc --noEmit` em todos os apps |
@@ -34,7 +37,7 @@ Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda
 - Pode criar branch, commitar, fazer push e abrir PR sem pedir permissão.
 
 ## Estrutura
-- apps/web: React + Vite + TS, por funcionalidade em src/features/ (components, hooks, services, types)
+- apps/web: React + Vite + TS, por funcionalidade em src/features/ (components, hooks, services, types); código compartilhado em src/lib/ (api, datas, layout, ui do shadcn, mocks), conforme docs/arquitetura.md. Os testes ficam ao lado do código e começam com o ID do critério.
 - apps/api: Express 5 + Prisma 7 + Zod, por módulo em src/modules/ (routes, controller, service, repository, schemas)
 - apps/api/src/agent: loop.ts (genérico), definitions/ (planejador.ts, conteudos.ts), tools/ (um arquivo por tool), prompts/
 - apps/api/src/providers: llm/, stt/, tts/, cada um com implementação fake
@@ -97,9 +100,22 @@ Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda
 - Adicionar serviço ou dependência paga
 - Atualizar o Prisma para a versão 8 (o adaptador do Better Auth não suporta)
 
+## Mock da API para o front
+- Para rodar o front sem o back: copie `apps/web/.env.example` para `apps/web/.env.local` e defina `VITE_USAR_MOCK=true`. Depois, `npm run dev`.
+- O mock usa MSW no navegador (`apps/web/src/lib/mocks/`). Os handlers ficam em `handlers.ts` e devolvem o mesmo formato do contrato da spec, inclusive o erro padrão `{ "error": { "code", "message" } }`.
+- Cada tela que consome um endpoint acrescenta o handler dele no mesmo PR. Requisição sem handler segue para a rede.
+- Os testes unitários simulam o `fetch` direto; o MSW é só para o desenvolvimento no navegador.
+- Toda a aplicação fica atrás do login (`PortaoDeSessao`). Enquanto a autenticação real (ANI-05) não existe, rode com `VITE_USAR_MOCK=true`: o mock também simula o cadastro, o login e a sessão (`lib/mocks/auth.ts`, guarda no localStorage). As rotas de autenticação do mock usam o formato de erro nativo do Better Auth (`{ code, message }`), porque o cliente dele exige; as demais rotas seguem o erro padrão. Quando a API real entrar, remova `handlersDeAuth` de `handlers.ts`. Os e2e do front sobem o dev server com o mock ligado, na porta 5174.
+- `public/mockServiceWorker.js` é gerado por `npx msw init public --save` e não é editado à mão.
+
 ## Variáveis de ambiente
 Listadas em .env.example (raiz) e em cada app. Principais: DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL, WEB_ORIGIN, AI_PROVIDER, AI_MODEL, GEMINI_API_KEY, STT_PROVIDER, STT_MODEL, GROQ_API_KEY, TTS_PROVIDER, TTS_MODEL, TTS_VOICE, FEATURE_VIDEO, limites dos agentes e de uso (lista completa em docs/agentes/visao-geral.md), SENTRY_DSN.
 
 ## Skills e subagents (.agents/, ligada a .claude por symlink)
 - skills/nova-tool-do-agente: passo a passo para criar uma tool com schema, testes, eval e docs
+- skills/corrigir-testes-do-ci: reproduz na versão de Node do CI e corrige testes que passam local e quebram na pipeline
 - agents/revisor-de-autorizacao: revisa as mudanças procurando falhas de autorização, validação e exposição de erros
+- Fonte única: `.agents/skills/` e `.agents/agents/` são versionados. Não criar cópias em `.claude/`.
+- `.claude/skills` é um link local (junction no Windows, symlink no Linux/Mac) para `.agents/skills`. Está no .gitignore e cada pessoa recria o link ao clonar: Windows `New-Item -ItemType Junction -Path .claude\skills -Target .agents\skills`; Linux/Mac `ln -s ../.agents/skills .claude/skills`.
+- `skills-lock.json` (raiz) é versionado e fixa a versão das skills instaladas com `npx skills add`. Ao instalar uma skill nova, use `--agent claude-code` sem `-g` para instalar no projeto.
+- `.claude/settings.local.json` é pessoal e está no .gitignore; `.claude/settings.json`, se existir, é compartilhado.
