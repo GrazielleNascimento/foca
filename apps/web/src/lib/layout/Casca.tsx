@@ -1,5 +1,5 @@
 import { BookOpen, CalendarDays, ListChecks, LogOut, Menu, Moon, Sparkles, Timer, X, type LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useAcaoSair } from '@/features/auth/hooks/useAcaoSair';
 import { Button } from '@/lib/ui/button';
 import { cn } from '@/lib/utils';
@@ -19,8 +19,13 @@ const ICONES_DAS_ABAS: Record<Aba, LucideIcon> = {
 
 const ABAS_EM_BREVE: readonly Aba[] = ['Materiais', 'Planejar', 'Conteúdos'];
 
+interface PropsCasca {
+  /** Conteúdo de cada aba que já tem tela própria; as demais mostram só o título. */
+  telas?: Partial<Record<Aba, ReactNode>>;
+}
+
 /** Abaixo de 481 px a navegação vira um botão de menu (FRO-09). */
-export function Casca() {
+export function Casca({ telas = {} }: PropsCasca) {
   const [abaAtual, setAbaAtual] = useState<Aba>('Tarefas');
   const [menuAberto, setMenuAberto] = useState(false);
   const { escuro, alternar } = useTema();
@@ -99,6 +104,7 @@ export function Casca() {
         {ABAS_EM_BREVE.includes(abaAtual) && (
           <p className="mt-2 text-muted-foreground">A funcionalidade chega em breve.</p>
         )}
+        {telas[abaAtual]}
       </main>
     </div>
   );

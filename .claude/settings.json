@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Skill(implement-slice)",
+      "PowerShell(cd \"c:\\\\Users\\\\Grazi\\\\Documents\\\\PDA 2026\\\\PROJETO FINALL\\\\foca\\\\apps\\\\web\"; Get-Content .env.local -ErrorAction SilentlyContinue; Get-Content package.json | Select-String -Pattern '\"dev\"|playwright|e2e'; Get-ChildItem e2e -ErrorAction SilentlyContinue | Select-Object Name; \\(Get-Command agent-browser -ErrorAction SilentlyContinue\\).Source)",
+      "PowerShell($p = Get-NetTCPConnection -LocalPort 5174 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1; if \\($p\\) { $proc = Get-CimInstance Win32_Process -Filter \"ProcessId=$\\($p.OwningProcess\\)\"; \"$\\($p.OwningProcess\\) $\\($proc.Name\\) $\\($proc.CommandLine\\)\" })"
+    ]
+  }
+}

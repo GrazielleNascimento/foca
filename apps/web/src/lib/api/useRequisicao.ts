@@ -53,12 +53,13 @@ function executarComLimite<T>(
 /**
  * `executar` deve ter identidade estável (função de módulo ou useCallback).
  * Os estados de tela ficam aqui; o cache e a repetição vêm do TanStack Query.
+ * Passe `chave` quando outra parte da tela precisar atualizar o cache (ex.: depois de salvar).
  */
-export function useRequisicao<T>(executar: (sinal: AbortSignal) => Promise<T>) {
-  const chave = useId();
+export function useRequisicao<T>(executar: (sinal: AbortSignal) => Promise<T>, chave?: readonly unknown[]) {
+  const id = useId();
 
   const consulta = useQuery({
-    queryKey: ['requisicao', chave],
+    queryKey: chave ?? ['requisicao', id],
     queryFn: ({ signal }) => executarComLimite(executar, signal),
     // Sem repetição automática: o erro precisa aparecer no tempo certo, e quem repete é a pessoa.
     retry: false,

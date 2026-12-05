@@ -1,14 +1,32 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { criarSessaoNoMock, handlersDeAuth } from '@/lib/mocks/auth';
+import { handlersDeTarefas } from '@/lib/mocks/tarefas';
+import { instalarFetchDoMock } from '@/test/fetchDoMock';
 import { App } from '../../App';
 import { criarListaDeMidia } from '../../test/matchMedia';
+
+// A aba Tarefas abre com a lista (GRA-04), que consulta a API: o App precisa do provedor e do mock.
+beforeEach(() => {
+  instalarFetchDoMock([...handlersDeAuth, ...handlersDeTarefas]);
+  criarSessaoNoMock('ana@exemplo.com');
+});
+
+function renderizarApp() {
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <App />
+    </QueryClientProvider>,
+  );
+}
 
 const ABAS = ['Tarefas', 'Foco', 'Materiais', 'Planejar', 'Conteúdos'];
 
 describe('casca navegável', () => {
   it('FRO-01: mostra as cinco abas na ordem Tarefas, Foco, Materiais, Planejar e Conteúdos', () => {
-    render(<App />);
+    renderizarApp();
 
     const navegacao = screen.getByRole('navigation', { name: 'Áreas do FOCA' });
     const botoes = within(navegacao).getAllByRole('button');
@@ -18,7 +36,7 @@ describe('casca navegável', () => {
 
   it('FRO-02: ao selecionar uma aba, mostra o conteúdo dela e a marca como selecionada', async () => {
     const usuario = userEvent.setup();
-    render(<App />);
+    renderizarApp();
 
     await usuario.click(screen.getByRole('button', { name: 'Foco' }));
 
@@ -29,7 +47,7 @@ describe('casca navegável', () => {
 
   it('FRO-08: a tecla Tab leva o foco por todas as abas, na ordem visual', async () => {
     const usuario = userEvent.setup();
-    render(<App />);
+    renderizarApp();
 
     const navegacao = screen.getByRole('navigation', { name: 'Áreas do FOCA' });
     const focadosNaNavegacao: string[] = [];
@@ -47,7 +65,7 @@ describe('casca navegável', () => {
     'FRO-03: a aba %s mostra página vazia com o nome da aba e a indicação de que chega em breve',
     async (aba) => {
       const usuario = userEvent.setup();
-      render(<App />);
+      renderizarApp();
 
       await usuario.click(screen.getByRole('button', { name: aba }));
 
@@ -58,7 +76,7 @@ describe('casca navegável', () => {
 
   it('FRO-10: ao selecionar o botão de tema, alterna entre claro e escuro e informa o estado no botão', async () => {
     const usuario = userEvent.setup();
-    render(<App />);
+    renderizarApp();
 
     const botao = screen.getByRole('button', { name: 'Tema escuro' });
     expect(botao).toHaveAttribute('aria-pressed', 'false');
@@ -74,7 +92,7 @@ describe('casca navegável', () => {
 
   it('FRO-11: ao abrir, usa o tema escuro quando o sistema operacional indicar escuro', () => {
     vi.spyOn(window, 'matchMedia').mockImplementation((consulta) => criarListaDeMidia(consulta, true));
-    render(<App />);
+    renderizarApp();
 
     expect(screen.getByRole('button', { name: 'Tema escuro' })).toHaveAttribute('aria-pressed', 'true');
     expect(document.documentElement).toHaveClass('dark');
@@ -84,4 +102,6 @@ describe('casca navegável', () => {
 afterEach(() => {
   document.documentElement.classList.remove('dark');
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  localStorage.clear();
 });
