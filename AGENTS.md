@@ -5,6 +5,9 @@ Contexto para agentes de código (Claude Code, Gemini, Codex etc.). O CLAUDE.md 
 ## Projeto
 Plataforma de Organização de Estudos: to-do, timer de foco, materiais (texto, PDF e áudio transcrito), Agente Planejador, Agente de Conteúdos (resumo, busca, áudio e vídeo) e voz no navegador. Monorepo com npm workspaces. A fonte da verdade é docs/; leia docs/escopo.md, docs/decisoes.md e docs/agentes/visao-geral.md antes de propor mudanças.
 
+## Versão do Node
+A versão fica fixada em `.nvmrc` (hoje 26, a LTS). O CI lê esse arquivo e o `engines` dos `package.json` exige a mesma faixa. Use `nvm use` ou `fnm use` antes de rodar. Para subir de versão, mude o `.nvmrc` e o `engines` no mesmo PR.
+
 ## Comandos (rodar na raiz)
 | Comando | O que faz |
 |---|---|
