@@ -94,3 +94,7 @@ Listadas em .env.example (raiz) e em cada app. Principais: DATABASE_URL, BETTER_
 ## Skills e subagents (.agents/, ligada a .claude por symlink)
 - skills/nova-tool-do-agente: passo a passo para criar uma tool com schema, testes, eval e docs
 - agents/revisor-de-autorizacao: revisa as mudanças procurando falhas de autorização, validação e exposição de erros
+- Fonte única: `.agents/skills/` e `.agents/agents/` são versionados. Não criar cópias em `.claude/`.
+- `.claude/skills` é um link local (junction no Windows, symlink no Linux/Mac) para `.agents/skills`. Está no .gitignore e cada pessoa recria o link ao clonar: Windows `New-Item -ItemType Junction -Path .claude\skills -Target .agents\skills`; Linux/Mac `ln -s ../.agents/skills .claude/skills`.
+- `skills-lock.json` (raiz) é versionado e fixa a versão das skills instaladas com `npx skills add`. Ao instalar uma skill nova, use `--agent claude-code` sem `-g` para instalar no projeto.
+- `.claude/settings.local.json` é pessoal e está no .gitignore; `.claude/settings.json`, se existir, é compartilhado.
