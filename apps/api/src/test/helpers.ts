@@ -1,14 +1,46 @@
 import type { Express } from 'express';
 import request from 'supertest';
+import { memoryAdapter } from 'better-auth/adapters/memory';
 import { createApp } from '../app.js';
+import { createAuth } from '../lib/auth.js';
 import { loadConfig, type Config } from '../lib/config.js';
 import { createLogger } from '../lib/logger.js';
 import { TEST_USER_HEADER } from '../middlewares/require-auth.js';
 
 /** Monta o app para testes de rota. O padrão é NODE_ENV=test (logger silencioso e bypass de autenticação ligado). */
-export function buildTestApp(env: Record<string, string> = {}): { app: Express; config: Config } {
+export function buildTestApp(env: Record<string, string> = {}): {
+  app: Express;
+  config: Config;
+} {
   const config = loadConfig({ NODE_ENV: 'test', ...env });
-  const app = createApp({ config, logger: createLogger({ NODE_ENV: 'test', LOG_LEVEL: 'silent' }) });
+  const app = createApp({
+    config,
+    logger: createLogger({ NODE_ENV: 'test', LOG_LEVEL: 'silent' }),
+  });
+  return { app, config };
+}
+
+/**
+ * Monta o app com o Better Auth de verdade (cadastro, login e sessão em cookie), mas com o banco
+ * em memória. Use quando o teste precisa de sessão real; para o resto, prefira buildTestApp e como().
+ */
+export function buildAuthTestApp(env: Record<string, string> = {}): {
+  app: Express;
+  config: Config;
+} {
+  const config = loadConfig({ NODE_ENV: 'test', ...env });
+  const banco = memoryAdapter({
+    user: [],
+    session: [],
+    account: [],
+    verification: [],
+  });
+  const auth = createAuth(config, banco);
+  const app = createApp({
+    config,
+    logger: createLogger({ NODE_ENV: 'test', LOG_LEVEL: 'silent' }),
+    auth,
+  });
   return { app, config };
 }
 
