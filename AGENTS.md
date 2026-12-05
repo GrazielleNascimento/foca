@@ -15,7 +15,9 @@ A versão fica fixada em `.nvmrc` (hoje 26, a LTS). O CI lê esse arquivo e o `e
 | `npm run dev` | Sobe web (Vite) e api (Express) juntos |
 | `npm run lint` | ESLint em todos os apps |
 | `npm run typecheck` | `tsc --noEmit` em todos os apps |
-| `npm test` | Vitest (unitários e Supertest) |
+| `npm test` | Vitest (unitários e Supertest) e os testes das ferramentas (commitlint) |
+| `npm run format` | Prettier em todo o código (o pre-commit só confere os arquivos do commit) |
+| `npm run format:check` | Confere o Prettier sem alterar arquivos |
 | `npm run test:e2e` | Playwright (AI_PROVIDER, STT_PROVIDER e TTS_PROVIDER iguais a fake) |
 | `npm run evals` | Evals dos dois agentes com os provedores reais (precisa de GEMINI_API_KEY) |
 | `npm run db:migrate` | `prisma migrate dev` em apps/api |
@@ -25,7 +27,7 @@ A versão fica fixada em `.nvmrc` (hoje 26, a LTS). O CI lê esse arquivo e o `e
 | `npm run docs:dev` | Site da documentação em modo desenvolvimento (Docusaurus) |
 | `npm run docs:build` | Gera o site; falha se houver link quebrado |
 
-Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda lint e type check no pre-commit.
+Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda no `pre-commit` lint, type check e a conferência do Prettier nos arquivos do commit; no `commit-msg`, roda o commitlint (`commitlint.config.mjs`). Se o `pre-commit` reclamar do Prettier, rode `npm run format` e faça `git add` de novo. Nunca use `--no-verify`.
 
 ## Fluxo de Git (GitHub Flow)
 - Antes de codar uma feature ou correção, crie uma branch a partir da `main` atualizada. Nunca faça código ou commit direto na `main`.
@@ -58,7 +60,7 @@ Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda
 - Todo teste que valida um critério começa o nome com o ID (ex.: `TAR-04: ...`).
 - Commits no padrão https://github.com/iuricode/padroes-de-commits. Mensagens em inglês, pequenas, um assunto por commit. Regra completa abaixo.
   - Formato: `<emoji> tipo(escopo): descrição`. O escopo é opcional (ex.: `auth`, `api`). Use `!` antes dos dois pontos para mudança que quebra compatibilidade (`feat(api)!: ...`). A descrição é curta (a primeira linha deve ter poucas palavras), no imperativo e em inglês. Detalhes vão no corpo; referências (ex.: `Refs #133`) vão no rodapé. Links completos, sem encurtadores.
-  - O emoji pode ser o caractere ou o código (`:sparkles:`). Use o tipo que combina com o conteúdo do commit.
+  - O emoji pode ser o caractere ou o código (`:sparkles:`). Use o tipo que combina com o conteúdo do commit. O hook `commit-msg` recusa emoji que não combina com o tipo, tipo fora da lista, primeira linha com mais de 72 caracteres, descrição com acento (precisa ser em inglês), ponto final e escopo em maiúsculas. Commits de merge do Git (`Merge ...`) passam como estão.
   - Tipos e emojis:
     - `feat` ✨ nova funcionalidade (💄 para estilo de interface)
     - `fix` 🐛 correção de bug
