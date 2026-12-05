@@ -14,6 +14,7 @@ Cada critério tem um ID (ex.: TAR-04). Todo teste que valida um critério come�
 
 | Arquivo | Funcionalidade | Prefixo |
 |---|---|---|
+| GRA-01-base-front.md | Base do front (tarefa GRA-01): layout com abas, cliente da API, estados e datas | FRO |
 | tarefas.md | Login e tarefas | TAR |
 | foco.md | Timer de foco | FOC |
 | agente-planejador.md | Agente Planejador | AGE |
