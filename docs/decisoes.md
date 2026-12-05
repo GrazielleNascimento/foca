@@ -86,6 +86,8 @@ Prisma fica fixado na versão 7: o adaptador do Better Auth ainda não suporta o
 
 34. **Lint, typecheck e CI enquanto o código dos apps não existe.** Os scripts `lint` e `typecheck` da raiz delegam aos workspaces (`--workspaces --if-present`), então cada app passa a participar ao ganhar o seu script. Os passos do CI que dependem de código ainda ausente (migrations, testes, Playwright e evals) são condicionados por `hashFiles` e rodam sozinhos quando os arquivos aparecem; lint, typecheck e docs nunca são pulados. O `npm audit` fica não bloqueante (`continue-on-error`), porque as vulnerabilidades high e critical já existiam na main e vêm do Docusaurus, não do ESLint. Tudo isso é temporário: remover os condicionais e tornar o audit bloqueante para apps/api e apps/web na ANI-04.
 
+35. **O tsconfig do apps/docs não herda de @docusaurus/tsconfig por causa do TypeScript 7.** O TypeScript 7 removeu a opção `baseUrl` (erro TS5102), e o @docusaurus/tsconfig ainda a define. Por isso o apps/docs/tsconfig.json repete as mesmas opções do pacote, sem `extends` e sem `baseUrl`, com `paths` para `@site/*`. Revisar quando o Docusaurus suportar o TypeScript 7, para voltar a herdar do pacote.
+
 ## Pendências
 - Validar a dor com pessoas reais e preencher problema.md (até 04/12)
 - Confirmar no AI Studio a cota do modelo de texto e do modelo de TTS antes das etapas 3 e 5 e ajustar os limites diários
