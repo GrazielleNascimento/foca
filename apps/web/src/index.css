@@ -49,7 +49,7 @@
 }
 
 /*
- * Tema claro é o padrão. O tema escuro vale quando o html tem a classe `dark` (decisão 41 em docs/decisoes.md).
+ * Tema claro é o padrão. O tema escuro vale quando o html tem a classe `dark` (decisão 43 em docs/decisoes.md).
  * Valores em docs/design.md, seção 4. Os pares de texto têm contraste AA.
  */
 :root {
