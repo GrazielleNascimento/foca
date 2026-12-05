@@ -10,31 +10,32 @@ A regra tem duas partes:
 1. **Design:** copiar a estrutura e os padrões de uso do APROVADO, não a marca.
 2. **Funcionalidades:** só as que estão em `docs/escopo.md`. O APROVADO serve de referência visual, não de lista de funcionalidades.
 
-> Status: rascunho. Itens marcados como **a validar** dependem de inspeção do site de referência (cores, fontes e espaçamentos exatos). Itens marcados como **proposta** são decisões nossas, para o time aprovar.
+> Status (04/12/2026): cores, layout, componentes, tema claro e escuro e fonte Geist definidos a partir das capturas de referência, em `aulas pda/referencias-aprovado/` (aprovado-8 a aprovado-14). Os pares de cor foram verificados com contraste WCAG AA nos dois temas. Ainda falta o desenho das telas de Tarefas e Planejar, que ficam nos seus cards.
 
 ---
 
 ## 1. Fonte e limites da referência
 
-**O que foi observado no APROVADO (site de marketing, em 03/12/2026):**
+**O que foi observado nas capturas do APROVADO (app mobile, tema escuro):**
 
-- Página única em coluna, com seções que alternam imagem e texto.
-- Cabeçalho com logotipo, link de ajuda e seletor de idioma (English e Português, em `/pt`).
-- Modais de login e de criação de conta, com campos de nome, e-mail, senha, aceite de termos e botões de cancelar e confirmar.
-- Três pacotes pagos de pagamento único, sem assinatura.
-- Funcionalidades: horas líquidas com cronômetro, meta de foco, histórico de motivação, alarme de concentração, análise de progresso, uso offline.
-- Pacotes com planejamento semanal ou mensal, ciclo de estudos com barras de progresso, revisões espaçadas (1 dia, 1 semana, 1 mês), registro de exercícios e gráficos de desempenho.
+- Cabeçalho fino com botão de menu redondo à esquerda, título central e botão de ajustes redondo à direita.
+- Títulos grandes em negrito e uma frase de apoio logo abaixo.
+- Botão principal de cor forte, em pílula, com largura total no celular.
+- Seletor de período em pílula (Hoje, Semana, Mês), com a opção selecionada em destaque claro.
+- Estado vazio com ilustração, frase centralizada e um link de ação.
+- Lista de matérias com uma faixa colorida à esquerda, o nome em destaque, um subtítulo e o tempo à direita.
+- Cadastro em tela cheia, com fechar à esquerda e Salvar em pílula clara à direita.
+- Menu lateral com itens, ícones e seções separadas por linhas.
 
 **O que não foi possível observar:**
 
-- Cores, fontes, tamanhos, pesos e espaçamentos. O site foi lido como texto, sem CSS. **A validar:** abrir o site no navegador e ler os valores no DevTools.
-- Telas do app (Home, Reviews, Study Planning, Study Cycle). Estão citadas no site, mas não foram lidas. **A validar:** capturas de tela do app.
-- Estados de vazio, carregamento e erro. **A validar** com o app.
+- Fonte exata e tamanhos. **A validar:** a fonte real do APROVADO não é conhecida. O FOCA usa Geist (seção 5).
+- Telas de Home, Reviews e Study Cycle. Aparecem nas capturas, mas são funcionalidades que ficam fora do FOCA (seção 1, lista abaixo).
 
 **Limites para o nosso projeto:**
 
-- O APROVADO é mobile, então precisamos adaptar a estrutura para telas largas. Não é uma cópia.
-- Não copiamos logotipo, nome, imagens, textos nem a identidade visual exata. Isso evita problema de marca e de direito autoral.
+- O APROVADO é mobile, então adaptamos a estrutura para telas largas. Não é uma cópia.
+- Não copiamos logotipo, nome, ilustrações, textos nem a identidade visual exata. A paleta do FOCA (seção 4) é nossa: a cor de ação e os tons de destaque são diferentes da referência.
 - A referência inspira o desenho. Não define os nossos critérios de aceite, que estão em `specs/`.
 
 **Funcionalidades do APROVADO que ficam fora do FOCA:**
@@ -43,6 +44,7 @@ A regra tem duas partes:
 - Revisões espaçadas (1 dia, 1 semana, 1 mês).
 - Registro de exercícios com acertos e erros.
 - Gráficos de desempenho e de tipo de estudo.
+- Faixa de dias da última semana e ilustrações de estado vazio.
 - Pacotes pagos de pagamento único.
 - Login pelo Google ou por outra rede social (o FOCA usa Better Auth com e-mail e senha).
 
@@ -63,49 +65,74 @@ Se alguma dessas ideias voltar, ela entra primeiro em `docs/escopo.md` (fase 2) 
 
 ## 3. Layout desktop
 
-**Proposta.**
+**Decidido.**
 
-- **Barra lateral fixa à esquerda** com as cinco abas, na ordem: Tarefas, Foco, Materiais, Planejar, Conteúdos (FRO-01). Em telas estreitas, a barra vira um menu que abre por botão.
+- **Barra lateral fixa à esquerda, com 240 pixels de largura e a altura inteira da tela.** Fundo de superfície, com uma linha separadora à direita. Contém as cinco abas, na ordem: Tarefas, Foco, Materiais, Planejar, Conteúdos (FRO-01).
+- **Item selecionado:** fundo de seleção mais claro e texto de cor principal. A marcação também vai no atributo de página atual, para leitor de tela.
 - **Área principal** à direita, com largura máxima de conteúdo para leitura e cabeçalho da aba no topo (título e ação principal).
-- **Sem barra superior** além do necessário para o usuário e a sessão.
+- **Celular (até 480 pixels):** a barra vira um menu. O botão de menu fica no topo, à esquerda, em formato redondo com borda, como na referência. Ao abrir, as abas aparecem em lista logo abaixo (FRO-09).
 
-Referência observada: o APROVADO organiza o conteúdo em blocos alternados e não tem barra lateral visível (no site de marketing). A barra lateral é nossa escolha, porque o produto tem cinco áreas de trabalho.
+**Decidido:** ícone Lucide ao lado do nome de cada aba, para facilitar a leitura na barra. Tarefas: lista de tarefas; Foco: cronômetro; Materiais: livro; Planejar: calendário; Conteúdos: faíscas.
 
-**A validar:** largura da barra, largura máxima de conteúdo e grade de espaçamento. Valores sugeridos: barra de 240 pixels, conteúdo de até 1.120 pixels, espaçamento em múltiplos de 4 pixels.
+**Tema:** botão "Tema escuro" no topo da área principal, com o estado em `aria-pressed` (FRO-10). Ao abrir, o tema segue a preferência do sistema operacional (FRO-11).
+
+**Grade:** espaçamento em múltiplos de 4 pixels. Conteúdo de até 1.120 pixels.
 
 ---
 
 ## 4. Cores
 
-**Proposta, a validar contra o APROVADO e contra o contraste WCAG AA.**
+**Decidido: tema claro e escuro.** Os valores abaixo estão no `apps/web/src/index.css`. A primeira tabela é o tema escuro; a segunda, o claro.
 
-| Papel | Uso | Valor proposto |
-|---|---|---|
-| Fundo | Área principal | Quase branco neutro |
-| Superfície | Cards e modais | Branco |
-| Texto principal | Títulos e corpo | Cinza muito escuro |
-| Texto secundário | Legendas e apoio | Cinza médio |
-| Primária | Ações principais, aba selecionada | Azul ou verde escuro, a definir |
-| Sucesso | Tarefa concluída, meta batida | Verde |
-| Aviso | Prazo próximo, limite quase atingido | Âmbar |
-| Erro | Campo inválido, falha de API | Vermelho |
+| Papel (tema escuro) | Uso | Valor | Contraste AA |
+|---|---|---|---|
+| Fundo | Área principal | `#121212` | base |
+| Superfície | Barra lateral, cartões, modais | `#1C1C1F` | base |
+| Seleção | Aba selecionada, item de lista em foco | `#2A2A30` | base |
+| Borda | Separadores e campos | `#2A2A30` | base |
+| Texto principal | Títulos e corpo | `#F4F4F5` | 17,0:1 sobre o fundo; 15,5:1 sobre a superfície |
+| Texto secundário | Legendas e apoio | `#A1A1AA` | 7,3:1 sobre o fundo; 6,6:1 sobre a superfície |
+| Primária | Botão principal, com texto `#FFFFFF` | `#4F46E5` | 6,3:1 |
+| Destaque | Links e ícones de apoio | `#A5B4FC` | 9,4:1 sobre o fundo |
+| Foco | Anel de foco de teclado | `#818CF8` | 6,3:1 sobre o fundo; 5,7:1 sobre a superfície |
+| Sucesso | Meta batida, tarefa concluída | `#4ADE80` | 10,8:1 |
+| Aviso | Prazo próximo, limite quase atingido | `#FBBF24` | 11,2:1 |
+| Erro | Campo inválido, falha de API | `#F87171` | 6,8:1 |
+
+Tema claro:
+
+| Papel (tema claro) | Uso | Valor | Contraste AA |
+|---|---|---|---|
+| Fundo | Área principal | `#FAFAFA` | base |
+| Superfície | Barra lateral, cartões | `#FFFFFF` | base |
+| Seleção | Aba selecionada | `#E4E4E7` | 14,0:1 com o texto principal |
+| Texto principal | Títulos e corpo | `#18181B` | 17,0:1 sobre o fundo; 17,7:1 sobre a superfície |
+| Texto secundário | Legendas e apoio | `#52525B` | 7,4:1 sobre o fundo; 7,7:1 sobre a superfície |
+| Primária | Botão principal, com texto `#FFFFFF` | `#4F46E5` | 6,3:1 |
+| Destaque | Links | `#4338CA` | 7,6:1 sobre o fundo |
+| Foco | Anel de foco de teclado | `#4F46E5` | 6,0:1 sobre o fundo |
+| Sucesso | Meta batida, tarefa concluída | `#15803D` | 4,8:1 |
+| Aviso | Prazo próximo | `#B45309` | 4,8:1 |
+| Erro | Campo inválido, falha de API | `#DC2626` | 4,6:1 |
 
 Regras:
 
 - Nenhuma informação pode depender só de cor. Estado sempre tem texto ou ícone junto.
-- Cada par de texto e fundo precisa de contraste de pelo menos 4,5 para 1 (WCAG AA). **A validar** com uma ferramenta gratuita antes de fechar a paleta.
-- Modo escuro fica fora do MVP.
+- Todo par de texto e fundo tem contraste de pelo menos 4,5 para 1 (WCAG AA). Os valores acima foram calculados com a fórmula do WCAG. Ao mudar uma cor, calcular de novo.
+- Os valores são tokens do shadcn (`--background`, `--primary` etc.). Telas usam os nomes semânticos, nunca o hexadecimal direto.
 
 ---
 
 ## 5. Tipografia
 
-**Proposta, a validar.**
+**Decidido, a validar.**
 
-- Família: uma única fonte sem serifa, gratuita (por exemplo, Inter). **A validar** com a fonte real do APROVADO.
+- Família: **Geist** (variável, já instalada no projeto). Sem serifa e gratuita. **A validar:** se o time prefere outra fonte.
 - Escala: título de página 28 pixels, título de seção 20 pixels, corpo 16 pixels, legenda 14 pixels. Pesos: 600 para títulos e 400 para corpo.
 - Altura de linha de 1,5 no corpo.
-- Números de tempo e de metas usam fonte tabular, para não "pular" ao atualizar.
+- Números de tempo e de metas usam fonte tabular (`tabular-nums`), para não "pular" ao atualizar.
+- Sem itálico decorativo. Itálico só em citação.
+- Títulos em sentence case, sem caixa alta. A referência usa caixa alta em alguns botões e seções; o FOCA não.
 
 ---
 
@@ -115,15 +142,19 @@ Base: Tailwind com shadcn/ui (decisão 17). Componentes próprios só quando o s
 
 | Componente | Onde aparece | Observação |
 |---|---|---|
-| Botão | Todas as abas | Três variações: principal, secundário e de ação destrutiva. Destrutiva pede confirmação |
-| Aba (menu lateral) | Navegação principal | Marca a aba selecionada com texto e cor |
-| Card | Tarefas, materiais, resumos | Título, metadados e uma ação |
+| Botão principal | Todas as abas | Pílula, texto normal (não caixa alta). Largura total no celular, tamanho natural no desktop |
+| Botão secundário e de ação destrutiva | Todas as abas | Destrutiva pede confirmação |
+| Botão de ícone | Menu, fechar, adicionar, ajustes | Formato redondo com borda sutil. Nome acessível quando não há texto |
+| Aba (barra lateral) | Navegação principal | Marca a aba selecionada com cor e `aria-current` |
+| Seletor segmentado | Filtros de período (por exemplo, Hoje, Semana, Mês) | Trilho escuro em pílula, opção selecionada em destaque. Usar `ToggleGroup` do shadcn, que cobre de 2 a 5 opções |
+| Cartão | Tarefas, materiais, resumos | Título, metadados e uma ação |
 | Lista | Tarefas, materiais | Filtros por matéria e status acima da lista |
 | Formulário | Tarefa, cadastro, login | Mensagem de erro no campo (TAR-05) |
-| Modal | Confirmação, login | Fecha com Esc e devolve o foco ao elemento que o abriu |
-| Barra de progresso | Foco, ciclo de estudos | Texto com o valor, não só a barra |
+| Modal | Confirmação, login | Fecha com Esc e devolve o foco ao elemento que o abriu. Em celular, tela cheia com fechar à esquerda e Salvar à direita |
+| Barra de progresso | Foco | Texto com o valor, não só a barra |
 | Badge | Status de tarefa, matéria | Texto curto e cor de apoio |
 | Cronômetro | Foco | Número grande, controles claros (iniciar, pausar, encerrar) |
+| Estado vazio | Todas as listas | Ícone Lucide, frase curta e uma ação. Sem ilustração |
 
 ---
 
@@ -163,7 +194,7 @@ Nas abas Materiais, Planejar e Conteúdos, o estado inicial da base é uma pági
 A tela de matérias não é uma aba nova. Fica dentro da aba Tarefas, com um acesso "Matérias" (proposta), para manter as cinco abas da FRO-01. Requisitos em `specs/tarefas.md`, TAR-09 a TAR-13.
 
 **Lista:**
-- Cabeçalho com o título "Matérias" e a ação "Nova matéria" à direita. No modo estreito, a ação vira um botão "+".
+- Cabeçalho com o título "Matérias" e a ação "Nova matéria" à direita. No modo estreito, a ação vira um botão "+" redondo.
 - Cada linha tem uma faixa vertical com a cor da matéria à esquerda, o nome em destaque e um subtítulo com a quantidade de tarefas.
 - Linha inteira clicável e com indicação de que abre (seta à direita). A cor nunca é a única informação.
 - Estado vazio: frase curta e botão "Criar primeira matéria".
@@ -178,31 +209,33 @@ A tela de matérias não é uma aba nova. Fica dentro da aba Tarefas, com um ace
 
 **Fora desta tela:** tempo total por matéria (depende de vínculo com foco, pendente na spec) e a seção "Conteúdos" dentro da matéria da referência, que não existe no FOCA. A aba Conteúdos do FOCA é o Agente de Conteúdos.
 
+---
+
 ## 9. Tom e microcopy
 
 - Direto e em segunda pessoa ("Sua tarefa foi salva"), sem exclamação em erro.
 - Frases curtas. Um verbo por ação de botão ("Salvar", "Confirmar", "Excluir").
 - Erro explica o que aconteceu e o que fazer, sem culpar a pessoa.
-- Sem frases copiadas do APROVADO nem de outro produto.
+- Sem frases copiadas do APROVADO nem de outro produto. As frases de apoio da referência (citações) não são usadas.
 - Sem travessão.
 
 ---
 
 ## 10. Acessibilidade
 
-- Toda ação funciona só com teclado (FRO-08). Foco visível em todo controle.
+- Toda ação funciona só com teclado (FRO-08). Foco visível em todo controle, com o anel `#818CF8` (seção 4).
 - Todo campo tem rótulo visível. Placeholder não substitui rótulo.
 - Contraste AA no texto e nos componentes de interface.
 - Ícone sem texto tem nome acessível.
 - Ditado e leitura em voz alta aparecem só quando o navegador suporta a API (AV-10, MAT-11).
 
-**Pergunta em aberto:** o contraste e os rótulos de leitor de tela já estão em pergunta na spec `specs/GRA-01-base-front.md`, seção 9. Esta página segue a mesma decisão quando ela for tomada.
+**Pergunta em aberto:** o contraste e os rótulos de leitor de tela já estão em pergunta na spec `specs/GRA-01-base-front.md`, seção 9. Os valores desta página já passam no AA, mas a verificação com leitor de tela ainda não foi feita.
 
 ---
 
 ## 11. Próximos passos
 
-1. **Inspecionar o APROVADO no navegador** (DevTools) para ler cores, fontes e espaçamentos. Resultado vai para a seção 4 e 5.
-2. **Obter capturas de tela do app** (Home, Study Planning, Study Cycle, Reviews), para definir o desenho das telas de Tarefas e Planejar. Quem tem o app instalado pode fazer as capturas.
-3. **Time aprovar a paleta e a barra lateral** antes do primeiro PR do front (GRA-01).
-4. **Validar contraste** de todos os pares da paleta.
+1. **Time aprovar os dois temas, a paleta e a barra lateral** antes do primeiro PR do front (GRA-01).
+2. **Fonte:** Geist, confirmada.
+3. **Aplicar o padrão nas telas de negócio:** Tarefas (GRA-04) e Foco (GRA-06) usam os componentes da seção 6.
+4. **Verificar com leitor de tela** os rótulos das telas que tiverem formulário.

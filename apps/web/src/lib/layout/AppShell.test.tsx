@@ -1,7 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
+import { criarListaDeMidia } from '../../test/matchMedia';
 
 const ABAS = ['Tarefas', 'Foco', 'Materiais', 'Planejar', 'Conteúdos'];
 
@@ -54,4 +55,33 @@ describe('casca navegável', () => {
       expect(screen.getByText(/chega em breve/i)).toBeInTheDocument();
     },
   );
+
+  it('FRO-10: ao selecionar o botão de tema, alterna entre claro e escuro e informa o estado no botão', async () => {
+    const usuario = userEvent.setup();
+    render(<App />);
+
+    const botao = screen.getByRole('button', { name: 'Tema escuro' });
+    expect(botao).toHaveAttribute('aria-pressed', 'false');
+
+    await usuario.click(botao);
+    expect(botao).toHaveAttribute('aria-pressed', 'true');
+    expect(document.documentElement).toHaveClass('dark');
+
+    await usuario.click(botao);
+    expect(botao).toHaveAttribute('aria-pressed', 'false');
+    expect(document.documentElement).not.toHaveClass('dark');
+  });
+
+  it('FRO-11: ao abrir, usa o tema escuro quando o sistema operacional indicar escuro', () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation((consulta) => criarListaDeMidia(consulta, true));
+    render(<App />);
+
+    expect(screen.getByRole('button', { name: 'Tema escuro' })).toHaveAttribute('aria-pressed', 'true');
+    expect(document.documentElement).toHaveClass('dark');
+  });
+});
+
+afterEach(() => {
+  document.documentElement.classList.remove('dark');
+  vi.restoreAllMocks();
 });

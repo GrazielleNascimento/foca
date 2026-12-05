@@ -25,8 +25,10 @@ Esta base não tem tela de negócio. As abas Materiais, Planejar e Conteúdos fi
 | FRO-05 | Se a API responder com erro no formato `{ "error": { "code", "message" } }`, então o sistema deve mostrar a mensagem recebida. | unitário |
 | FRO-06 | Se a API responder com erro fora desse formato, ou se a requisição falhar sem resposta, então o sistema deve mostrar uma mensagem genérica, sem detalhes técnicos. | unitário |
 | FRO-07 | Enquanto uma requisição à API estiver em andamento, o sistema deve mostrar um indicador de carregamento. | componente |
-| FRO-08 | Quando a pessoa usar a tecla Tab, o sistema deve levar o foco por todas as abas e pelos controles da página na ordem visual. | componente |
+| FRO-08 | Quando a pessoa usar a tecla Tab, o sistema deve levar o foco por todas as abas e pelos controles da página na ordem visual. | componente (ordem das abas), e2e (Tab no desktop) |
 | FRO-09 | Onde a tela tiver largura de 360 pixels, o sistema deve recolher as abas em um botão de menu e mostrar o conteúdo sem rolagem horizontal. | e2e |
+| FRO-10 | Quando a pessoa selecionar o botão de tema, o sistema deve alternar entre o tema claro e o escuro e informar no botão se o escuro está ligado. | componente |
+| FRO-11 | Quando a aplicação abrir, o sistema deve usar o tema que o sistema operacional indicar. | componente |
 
 Critérios herdados de `specs/tarefas.md`, cumpridos por esta base. Os testes deles começam com o ID do critério original:
 
