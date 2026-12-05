@@ -31,6 +31,22 @@ function lerContas(): Record<string, Conta> {
   }
 }
 
+/** Id da pessoa com sessão no mock, para os outros handlers separarem os dados por pessoa. */
+export function idDaPessoaNaSessao(): string | undefined {
+  const email = localStorage.getItem(CHAVE_SESSAO);
+  const conta = email ? lerContas()[email] : undefined;
+  return conta?.id;
+}
+
+/** Cria a conta (se não existir) e a sessão direto no mock, sem passar pela tela. Para testes. */
+export function criarSessaoNoMock(email: string): string {
+  const contas = lerContas();
+  const conta = contas[email] ?? { id: `usuario-${String(Object.keys(contas).length + 1)}`, email, senha: 'senha-de-teste', name: email };
+  localStorage.setItem(CHAVE_CONTAS, JSON.stringify({ ...contas, [email]: conta }));
+  localStorage.setItem(CHAVE_SESSAO, email);
+  return conta.id;
+}
+
 function usuarioDe(conta: Conta) {
   const agora = new Date().toISOString();
   return { id: conta.id, email: conta.email, name: conta.name, emailVerified: false, image: null, createdAt: agora, updatedAt: agora };

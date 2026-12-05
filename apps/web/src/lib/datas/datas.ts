@@ -3,7 +3,10 @@
  * Não depende do relógio do computador: o fuso é um argumento.
  */
 
-type Partes = Record<'year' | 'month' | 'day' | 'hour' | 'minute' | 'second', number>;
+/** Fuso de exibição padrão do FOCA (AGENTS.md: datas em UTC no banco, exibição em America/Sao_Paulo). */
+export const FUSO_DO_USUARIO = 'America/Sao_Paulo';
+
+type Partes =Record<'year' | 'month' | 'day' | 'hour' | 'minute' | 'second', number>;
 
 function partesNoFuso(instante: Date, fuso: string): Partes {
   const formatador = new Intl.DateTimeFormat('en-US', {

@@ -28,14 +28,26 @@ async function lerJson(resposta: Response): Promise<unknown> {
   }
 }
 
+interface OpcoesDeRequisicao {
+  sinal?: AbortSignal;
+  metodo?: 'GET' | 'POST' | 'PATCH';
+  /** Enviado como JSON. */
+  corpo?: unknown;
+}
+
 export async function requisitarApi<E extends z.ZodType>(
   caminho: string,
   esquema: E,
-  sinal?: AbortSignal,
+  { sinal, metodo = 'GET', corpo }: OpcoesDeRequisicao = {},
 ): Promise<z.infer<E>> {
   let resposta: Response;
   try {
-    resposta = await fetch(`${PREFIXO_API}${caminho}`, { credentials: 'include', signal: sinal });
+    resposta = await fetch(`${PREFIXO_API}${caminho}`, {
+      method: metodo,
+      credentials: 'include',
+      signal: sinal,
+      ...(corpo === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }),
+    });
   } catch {
     throw new ErroApi(MENSAGEM_GENERICA);
   }
@@ -45,6 +57,6 @@ export async function requisitarApi<E extends z.ZodType>(
     throw new ErroApi(erro.success ? erro.data.error.message : MENSAGEM_GENERICA);
   }
 
-  const corpo: unknown = await resposta.json();
-  return esquema.parse(corpo) as z.infer<E>;
+  const dados: unknown = await resposta.json();
+  return esquema.parse(dados) as z.infer<E>;
 }

@@ -1,43 +1,17 @@
-import { render, screen } from '@testing-library/react';
+﻿import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { getResponse, http, HttpResponse, type HttpHandler } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handlersDeAuth } from '@/lib/mocks/auth';
+import { instalarFetchDoMock } from '@/test/fetchDoMock';
 
-/**
- * Como pede o AGENTS.md, o teste unitário simula o `fetch` direto em vez de interceptar a rede.
- * A interceptação do MSW em Node depende da versão do `fetch` nativo e quebrava no CI (Node 26).
- * Os handlers são os mesmos do mock do navegador, resolvidos com `getResponse`, sem rede.
- */
-let handlersExtras: HttpHandler[] = [];
-
-function usarHandler(handler: HttpHandler) {
-  handlersExtras = [handler];
-}
-
-async function fetchFalso(entrada: RequestInfo | URL, inicio?: RequestInit): Promise<Response> {
-  const url = entrada instanceof Request ? entrada.url : entrada.toString();
-  try {
-    // O sinal de cancelamento fica de fora: o do jsdom pode não ser aceito pelo Request do Node.
-    const requisicao = new Request(url, { method: inicio?.method, headers: inicio?.headers, body: inicio?.body });
-    const resposta = await getResponse([...handlersExtras, ...handlersDeAuth], requisicao);
-    if (!resposta) {
-      throw new Error(`Requisição sem handler no teste: ${requisicao.method} ${url}`);
-    }
-    return resposta;
-  } catch (falha) {
-    // O portão troca o erro por uma mensagem genérica; aqui a causa real aparece no log do CI.
-    console.error('fetchFalso falhou:', url, falha);
-    throw falha;
-  }
-}
+let mock: ReturnType<typeof instalarFetchDoMock>;
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', vi.fn(fetchFalso));
+  mock = instalarFetchDoMock(handlersDeAuth);
 });
 afterEach(() => {
   vi.unstubAllGlobals();
-  handlersExtras = [];
   localStorage.clear();
 });
 
@@ -124,7 +98,7 @@ describe('PortaoDeSessao', () => {
   });
 
   it('AUT-06: se a checagem da sessão falhar, avisa e deixa tentar de novo em vez de mostrar o login', async () => {
-    usarHandler(http.get('*/api/v1/auth/get-session',() => HttpResponse.json({ code: 'X', message: 'falha interna' }, { status: 500 })));
+    mock.usarHandler(http.get('*/api/v1/auth/get-session',() => HttpResponse.json({ code: 'X', message: 'falha interna' }, { status: 500 })));
     const usuario = userEvent.setup();
     await renderizar();
 
@@ -133,7 +107,7 @@ describe('PortaoDeSessao', () => {
     expect(alerta).not.toHaveTextContent('falha interna');
     expect(screen.queryByRole('heading', { name: 'Entrar' })).not.toBeInTheDocument();
 
-    handlersExtras = [];
+    mock.limparHandlers();
     await usuario.click(screen.getByRole('button', { name: 'Tentar de novo' }));
 
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
@@ -147,7 +121,7 @@ describe('PortaoDeSessao', () => {
     await usuario.type(screen.getByLabelText('Senha'), 'senha-segura-1');
     await usuario.click(screen.getByRole('button', { name: 'Criar conta' }));
     await screen.findByRole('navigation', { name: 'Áreas do FOCA' });
-    usarHandler(http.post('*/api/v1/auth/sign-out', () => HttpResponse.json({ code: 'X', message: 'falha interna' }, { status: 500 })));
+    mock.usarHandler(http.post('*/api/v1/auth/sign-out', () => HttpResponse.json({ code: 'X', message: 'falha interna' }, { status: 500 })));
 
     await usuario.click(screen.getByRole('button', { name: 'Sair' }));
 
