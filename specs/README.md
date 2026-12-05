@@ -14,6 +14,7 @@ Cada critério tem um ID (ex.: TAR-04). Todo teste que valida um critério come�
 
 | Arquivo | Funcionalidade | Prefixo |
 |---|---|---|
+| ANI-03-harness-local.md | Harness local (tarefa ANI-03): Husky, Prettier e commitlint | HAR |
 | GRA-01-base-front.md | Base do front (tarefa GRA-01): layout com abas, cliente da API, estados e datas | FRO |
 | GRA-02-auth-rotas.md | Cadastro, login e proteção de rotas (tarefa GRA-02) | AUT |
 | GRA-04-tela-tarefas.md | Tela de tarefas (tarefa GRA-04): lista, criação, edição, status e filtros | TTA |

@@ -46,6 +46,7 @@ Mapa de cada item da rubrica para onde ele é atendido. Marcar [x] quando estive
 
 ## Harness e CI
 - [ ] Husky com lint e type check
+- [ ] Regra determinística de commits (commitlint no hook commit-msg)
 - [ ] CI com lint, type check, testes, evals e build da documentação
 - [ ] Main protegida
 - [ ] Nenhum segredo no repositório; .env.example
