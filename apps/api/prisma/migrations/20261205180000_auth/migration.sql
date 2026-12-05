@@ -71,6 +71,26 @@ CREATE INDEX "Account_userId_idx" ON "Account"("userId");
 -- CreateIndex
 CREATE INDEX "Verification_identifier_idx" ON "Verification"("identifier");
 
+-- Dados anteriores: antes da ANI-05 o userId era um texto solto (ex.: o usuário de demonstração do seed).
+-- Cria um usuário (sem senha) para cada userId já existente, para as chaves estrangeiras abaixo não falharem.
+-- Em um banco novo ou vazio, não insere nada.
+INSERT INTO "User" ("id", "name", "email", "updatedAt")
+SELECT DISTINCT "userId", 'Usuário migrado', "userId" || '@migrado.invalid', CURRENT_TIMESTAMP
+FROM (
+    SELECT "userId" FROM "Subject"
+    UNION SELECT "userId" FROM "Task"
+    UNION SELECT "userId" FROM "FocusSession"
+    UNION SELECT "userId" FROM "Material"
+    UNION SELECT "userId" FROM "MaterialChunk"
+    UNION SELECT "userId" FROM "Summary"
+    UNION SELECT "userId" FROM "AudioScript"
+    UNION SELECT "userId" FROM "VideoScript"
+    UNION SELECT "userId" FROM "AiUsage"
+    UNION SELECT "userId" FROM "AgentRun"
+    UNION SELECT "userId" FROM "ToolCall"
+    UNION SELECT "userId" FROM "PlanProposal"
+) AS "ids";
+
 -- AddForeignKey
 ALTER TABLE "Session" ADD CONSTRAINT "Session_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

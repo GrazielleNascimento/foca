@@ -195,6 +195,26 @@ describe('autenticação', () => {
   });
 });
 
+describe('migration de autenticação em banco com dados', () => {
+  it('DB-13: cria um usuário para cada userId que já existia, sem perder nenhum dado', async () => {
+    const antigo = new PGlite();
+    try {
+      await antigo.exec(lerArquivo('../../prisma/migrations/20261205120000_init/migration.sql'));
+      await antigo.exec(`insert into "Subject"(id, "userId", nome) values ('s1', 'usuario-demo', 'Redes')`);
+      await antigo.exec(`insert into "Task"(id, "userId", titulo, "atualizadaEm") values ('t1', 'usuario-demo', 'Revisar', now())`);
+
+      await antigo.exec(lerArquivo('../../prisma/migrations/20261205180000_auth/migration.sql'));
+
+      const usuarios = await antigo.query<{ id: string }>(`select id from "User"`);
+      expect(usuarios.rows).toEqual([{ id: 'usuario-demo' }]);
+      expect((await antigo.query(`select 1 from "Subject"`)).rows).toHaveLength(1);
+      expect((await antigo.query(`select 1 from "Task"`)).rows).toHaveLength(1);
+    } finally {
+      await antigo.close();
+    }
+  }, 60_000);
+});
+
 describe('versão do Prisma', () => {
   it('DB-09: prisma e @prisma/client ficam na versão 7', () => {
     const pacote = JSON.parse(lerArquivo('../../package.json')) as {

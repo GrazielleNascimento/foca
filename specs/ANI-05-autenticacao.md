@@ -29,6 +29,7 @@ Fora desta base: limite de tentativas de login (rate limit), cabeçalhos de segu
 | DB-10 | O sistema deve ter, em toda tabela de dados do usuário, chave estrangeira de `userId` para `User`, e recusar dados de um usuário que não existe. | unitário (migration) |
 | DB-11 | Quando um usuário for excluído, o sistema deve excluir junto suas sessões, contas e dados, e só os dele. | unitário (migration) |
 | DB-12 | O sistema deve permitir um único usuário por e-mail. | unitário (migration) |
+| DB-13 | Quando a migration rodar em um banco que já tem dados, o sistema deve criar um usuário para cada `userId` existente e não perder nenhum dado. | unitário (migration) |
 
 ## 4. Cenários BDD
 
@@ -49,7 +50,7 @@ Cenário: sair (SES-05)
 | ID | Teste |
 |---|---|
 | SES-01 a SES-07, TAR-02 | `apps/api/src/modules/auth/auth.test.ts` (Better Auth de verdade, banco em memória) |
-| DB-10 a DB-12 | `apps/api/src/db/migration.test.ts` (PGlite, aplica as duas migrations) |
+| DB-10 a DB-13 | `apps/api/src/db/migration.test.ts` (PGlite, aplica as duas migrations) |
 
 Verificado também à mão, com o cliente Prisma real sobre um Postgres em memória: cadastro, rota privada com e sem cookie, login, `get-session` e sair.
 
@@ -58,4 +59,4 @@ Verificado também à mão, com o cliente Prisma real sobre um Postgres em memó
 - Rota privada nova: `router.use('/recurso', requireAuth)` e `currentUser(req).id`, como no módulo `exemplo`.
 - Teste com sessão real: `buildAuthTestApp()` de `src/test/helpers.ts`. Para o resto, `buildTestApp()` e `como(app, 'u1')`.
 - O front não muda: `clienteDeAuth` já aponta para `/api/v1/auth`. Sem o mock, `npm run dev` repassa `/api` para a API local (proxy do Vite); suba a API com `npm run dev:api`.
-- A migration chega ao Neon pelo deploy (ANI-06). Na branch `dev` já semeada, a migration falha por causa dos dados de demonstração sem usuário: rode `npx prisma migrate reset` nela e o seed de novo.
+- A migration chega ao Neon pelo deploy (ANI-06). Em bancos que já têm dados (a branch `dev` semeada), ela cria um usuário sem senha para cada `userId` existente antes de ligar as chaves estrangeiras (DB-13), então não precisa zerar o banco: `npm run db:migrate:deploy`.
