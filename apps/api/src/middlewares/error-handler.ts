@@ -1,0 +1,53 @@
+import type { ErrorRequestHandler, RequestHandler } from 'express';
+import { ZodError } from 'zod';
+import { AppError, NotFoundError } from '../lib/errors.js';
+import type { Logger } from '../lib/logger.js';
+
+function enviar(res: Parameters<ErrorRequestHandler>[2], status: number, code: string, message: string) {
+  res.status(status).json({ error: { code, message } });
+}
+
+/** Rota que não existe: responde no mesmo formato de erro das demais. */
+export const notFoundHandler: RequestHandler = (_req, _res, next) => {
+  next(new NotFoundError('Rota não encontrada.'));
+};
+
+/**
+ * Último middleware. Converte qualquer erro em { "error": { "code", "message" } }.
+ * Erros inesperados viram 500 genérico e só o log do servidor guarda o detalhe.
+ */
+export function createErrorHandler(logger: Logger): ErrorRequestHandler {
+  return (err, _req, res, next) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+
+    if (err instanceof AppError) {
+      enviar(res, err.status, err.code, err.message);
+      return;
+    }
+
+    if (err instanceof ZodError) {
+      // Só os nomes dos campos vão ao cliente, nunca os valores enviados.
+      const campos = [...new Set(err.issues.map((issue) => issue.path.join('.')).filter(Boolean))];
+      const message = campos.length > 0 ? `Dados inválidos: ${campos.join(', ')}.` : 'Dados inválidos.';
+      enviar(res, 400, 'VALIDATION_ERROR', message);
+      return;
+    }
+
+    // Erros do body parser do Express (JSON malformado, corpo grande demais).
+    const tipo = (err as { type?: string } | null)?.type;
+    if (tipo === 'entity.parse.failed') {
+      enviar(res, 400, 'INVALID_JSON', 'O corpo da requisição não é um JSON válido.');
+      return;
+    }
+    if (tipo === 'entity.too.large') {
+      enviar(res, 413, 'PAYLOAD_TOO_LARGE', 'O corpo da requisição é grande demais.');
+      return;
+    }
+
+    logger.error({ err }, 'erro inesperado');
+    enviar(res, 500, 'INTERNAL_ERROR', 'Erro interno. Tente novamente em instantes.');
+  };
+}
