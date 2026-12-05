@@ -4,6 +4,7 @@ build/
 .docusaurus/
 .cache-loader/
 coverage/
+apps/api/src/generated/
 playwright-report/
 test-results/
 .playwright/
@@ -14,6 +15,7 @@ test-results/
 .env.*
 !.env.example
 .DS_Store
+.neon
 
 # Material de aulas pessoal (fora do projeto)
 aulas pda/

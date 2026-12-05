@@ -1,0 +1,283 @@
+// Esquema completo do banco (docs/arquitetura.md, seção "Banco de dados").
+// Regras: toda tabela de dados do usuário tem userId com índice; datas em timestamptz (UTC);
+// nenhum arquivo binário. As tabelas do Better Auth (user, session, account, verification)
+// entram na ANI-05; até lá userId é um texto sem chave estrangeira.
+// Mudanças de esquema sempre por `npm run db:migrate`, nunca editando o banco à mão.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Enums ----------
+
+enum TaskStatus {
+  pendente
+  em_andamento
+  concluida
+}
+
+enum MaterialTipo {
+  texto
+  pdf
+  audio
+}
+
+/// De onde vem um AudioScript ou VideoScript.
+enum OrigemTipo {
+  resumo
+  material
+  texto
+}
+
+enum EstiloAudio {
+  calmo
+  animado
+}
+
+enum UsoTipo {
+  resumo
+  planejador
+  conteudos
+  segundos_transcricao
+  caracteres_tts
+}
+
+enum Agente {
+  planejador
+  conteudos
+}
+
+enum RunStatus {
+  running
+  completed
+  awaiting_confirmation
+  tool_errors
+  max_iterations
+  failed
+}
+
+enum ProposalStatus {
+  pendente
+  aplicada
+  rejeitada
+}
+
+// ---------- Tarefas e foco ----------
+
+model Subject {
+  id       String   @id @default(uuid())
+  userId   String
+  nome     String
+  criadaEm DateTime @default(now()) @db.Timestamptz(3)
+
+  tasks     Task[]
+  materials Material[]
+
+  @@unique([userId, nome])
+  @@index([userId])
+}
+
+model Task {
+  id                 String     @id @default(uuid())
+  userId             String
+  titulo             String
+  subjectId          String?
+  prazo              DateTime?  @db.Timestamptz(3)
+  dataPlanejada      DateTime?  @db.Timestamptz(3)
+  duracaoEstimadaMin Int?
+  status             TaskStatus @default(pendente)
+  criadaEm           DateTime   @default(now()) @db.Timestamptz(3)
+  atualizadaEm       DateTime   @updatedAt @db.Timestamptz(3)
+
+  subject Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([userId, dataPlanejada])
+  @@index([userId, prazo])
+  @@index([userId, status])
+}
+
+model FocusSession {
+  id               String    @id @default(uuid())
+  userId           String
+  iniciadaEm       DateTime  @default(now()) @db.Timestamptz(3)
+  encerradaEm      DateTime? @db.Timestamptz(3)
+  segundosEfetivos Int       @default(0)
+  distracoes       Int       @default(0)
+
+  @@index([userId])
+  @@index([userId, iniciadaEm])
+}
+
+// ---------- Materiais, busca e resumos ----------
+
+model Material {
+  id                  String       @id @default(uuid())
+  userId              String
+  tipo                MaterialTipo
+  titulo              String
+  subjectId           String?
+  /// Texto completo (colado, extraído do PDF ou transcrito). O arquivo original nunca é guardado.
+  textoCompleto       String
+  nomeArquivoOriginal String?
+  paginas             Int?
+  duracaoSeg          Int?
+  criadoEm            DateTime     @default(now()) @db.Timestamptz(3)
+
+  subject   Subject?        @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  chunks    MaterialChunk[]
+  summaries Summary[]
+
+  @@index([userId])
+  @@index([userId, criadoEm])
+}
+
+model MaterialChunk {
+  id         String                   @id @default(uuid())
+  /// Repetido de Material para toda busca filtrar por usuário sem join.
+  userId     String
+  materialId String
+  ordem      Int
+  texto      String
+  /// Coluna GERADA pelo banco: to_tsvector('portuguese', texto). Criada por SQL na migration
+  /// (o Prisma a trata como Unsupported). Busca com $queryRaw em template, nunca SQL concatenado.
+  tsv        Unsupported("tsvector")?
+
+  material Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@unique([materialId, ordem])
+  @@index([userId])
+  @@index([tsv], type: Gin)
+}
+
+model Summary {
+  id               String   @id @default(uuid())
+  userId           String
+  materialId       String
+  titulo           String
+  resumo           String
+  pontosChave      String[]
+  perguntasRevisao String[]
+  criadoEm         DateTime @default(now()) @db.Timestamptz(3)
+
+  material Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, materialId])
+}
+
+// ---------- Áudio e vídeo (só o roteiro; o WAV e o WebM nunca são guardados) ----------
+
+model AudioScript {
+  id         String      @id @default(uuid())
+  userId     String
+  origemTipo OrigemTipo
+  /// Id do resumo ou do material de origem; vazio quando a origem é um texto livre.
+  origemId   String?
+  textoFinal String
+  estilo     EstiloAudio @default(calmo)
+  caracteres Int
+  criadoEm   DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+model VideoScript {
+  id         String     @id @default(uuid())
+  userId     String
+  origemTipo OrigemTipo
+  origemId   String?
+  titulo     String
+  /// Cenas validadas pelo RoteiroSchema (3 a 8 cenas), docs/agentes/conteudos.md.
+  cenas      Json
+  criadoEm   DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+// ---------- Limites de uso ----------
+
+/// Contagem diária por pessoa e tipo. A chave única permite incrementar com upsert atômico.
+model AiUsage {
+  id         String   @id @default(uuid())
+  userId     String
+  tipo       UsoTipo
+  /// Dia no fuso do produto (America/Sao_Paulo), sem hora.
+  dia        DateTime @db.Date
+  quantidade Int      @default(0)
+
+  @@unique([userId, tipo, dia])
+  @@index([userId])
+}
+
+// ---------- Agentes: execuções, tool calls e propostas ----------
+
+model AgentRun {
+  id               String    @id @default(uuid())
+  userId           String
+  agente           Agente
+  mensagem         String
+  status           RunStatus @default(running)
+  iteracoes        Int       @default(0)
+  tokensEntrada    Int       @default(0)
+  tokensSaida      Int       @default(0)
+  latenciaMs       Int       @default(0)
+  /// Quanto custaria no plano pago de referência. No plano gratuito o custo real é zero.
+  custoEstimadoUsd Decimal   @default(0) @db.Decimal(12, 6)
+  modelo           String
+  versaoPrompt     String
+  resposta         String?
+  criadoEm         DateTime  @default(now()) @db.Timestamptz(3)
+  finalizadoEm     DateTime? @db.Timestamptz(3)
+
+  toolCalls ToolCall[]
+  proposals PlanProposal[]
+
+  @@index([userId])
+  @@index([userId, criadoEm])
+  /// Retenção de 30 dias: a limpeza apaga por criadoEm.
+  @@index([criadoEm])
+}
+
+model ToolCall {
+  id         String   @id @default(uuid())
+  userId     String
+  runId      String
+  iteracao   Int
+  tool       String
+  argumentos Json
+  /// Preenchido quando a tool deu certo; erro, quando falhou (nunca os dois).
+  resultado  Json?
+  erro       Json?
+  duracaoMs  Int      @default(0)
+  criadoEm   DateTime @default(now()) @db.Timestamptz(3)
+
+  run AgentRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([runId])
+}
+
+model PlanProposal {
+  id         String         @id @default(uuid())
+  userId     String
+  runId      String
+  explicacao String
+  /// Até 20 itens: acao (criar ou reagendar), tarefaId?, titulo?, materia?, dataPlanejada, duracaoMin.
+  itens      Json
+  status     ProposalStatus @default(pendente)
+  criadaEm   DateTime       @default(now()) @db.Timestamptz(3)
+  decididaEm DateTime?      @db.Timestamptz(3)
+
+  run AgentRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([runId])
+}

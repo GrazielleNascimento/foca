@@ -1,0 +1,73 @@
+import express from 'express';
+import { describe, expect, it } from 'vitest';
+import { loadConfig } from './lib/config.js';
+import { createLogger } from './lib/logger.js';
+import { AppError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from './lib/errors.js';
+import { createErrorHandler, notFoundHandler } from './middlewares/error-handler.js';
+import { buildTestApp, request } from './test/helpers.js';
+
+describe('app', () => {
+  it('API-01: GET /api/v1/health responde 200 sem sessão', async () => {
+    const { app } = buildTestApp();
+    const res = await request(app).get('/api/v1/health');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ status: 'ok' });
+  });
+
+  it('API-03: rota inexistente responde 404 no formato padrão', async () => {
+    const { app } = buildTestApp();
+    const res = await request(app).get('/api/v1/nao-existe');
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ error: { code: 'NOT_FOUND', message: 'Rota não encontrada.' } });
+  });
+
+  it('API-05: JSON malformado responde 400 INVALID_JSON', async () => {
+    const { app } = buildTestApp();
+    const res = await request(app)
+      .post('/api/v1/exemplo/notas')
+      .set('x-test-user-id', 'u1')
+      .set('Content-Type', 'application/json')
+      .send('{"titulo": ');
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('INVALID_JSON');
+  });
+
+  it('API-12: o x-powered-by não é exposto', async () => {
+    const { app } = buildTestApp();
+    const res = await request(app).get('/api/v1/health');
+    expect(res.headers['x-powered-by']).toBeUndefined();
+  });
+});
+
+describe('error handler', () => {
+  function appComRotaQueFalha(erro: unknown) {
+    const config = loadConfig({ NODE_ENV: 'test' });
+    const app = express();
+    app.get('/falha', () => {
+      throw erro;
+    });
+    app.use(notFoundHandler);
+    app.use(createErrorHandler(createLogger(config)));
+    return app;
+  }
+
+  it.each([
+    [new ValidationError(), 400, 'VALIDATION_ERROR'],
+    [new UnauthorizedError(), 401, 'UNAUTHORIZED'],
+    [new ForbiddenError(), 403, 'FORBIDDEN'],
+    [new NotFoundError(), 404, 'NOT_FOUND'],
+    [new AppError(429, 'RATE_LIMITED', 'Limite excedido.'), 429, 'RATE_LIMITED'],
+  ])('API-02: %s vira { error: { code, message } } com o status certo', async (erro, status, code) => {
+    const res = await request(appComRotaQueFalha(erro)).get('/falha');
+    expect(res.status).toBe(status);
+    expect(res.body).toEqual({ error: { code, message: erro.message } });
+  });
+
+  it('API-04: erro inesperado vira 500 genérico, sem vazar a mensagem interna', async () => {
+    const res = await request(appComRotaQueFalha(new Error('SELECT * FROM user WHERE senha = 123'))).get('/falha');
+    expect(res.status).toBe(500);
+    expect(res.body.error.code).toBe('INTERNAL_ERROR');
+    expect(JSON.stringify(res.body)).not.toContain('SELECT');
+    expect(JSON.stringify(res.body)).not.toContain('stack');
+  });
+});

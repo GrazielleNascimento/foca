@@ -1,0 +1,2 @@
+# Migrations do Prisma sempre com LF: o checksum muda se o Windows converter para CRLF.
+apps/api/prisma/migrations/** text eol=lf
