@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const URL_LOCAL = 'http://localhost:5173';
+// Porta própria: não reaproveita um `npm run dev` sem mock que esteja aberto.
+const URL_LOCAL = 'http://localhost:5174';
 
 export default defineConfig({
   testDir: './e2e',
@@ -12,8 +13,10 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: 'npm run dev -- --port 5173 --strictPort',
+    command: 'npm run dev -- --port 5174 --strictPort',
     url: URL_LOCAL,
-    reuseExistingServer: true,
+    // Os e2e rodam com o mock da API (inclui a sessão simulada, TODO(ANI-05)).
+    env: { VITE_USAR_MOCK: 'true' },
+    reuseExistingServer: false,
   },
 });

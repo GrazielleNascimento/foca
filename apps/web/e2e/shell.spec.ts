@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { criarContaEEntrar } from './apoio';
 
 test.describe('casca navegável no desktop', () => {
   test('FRO-08: a tecla Tab passa pelas cinco abas na ordem visual', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/');
+    await criarContaEEntrar(page);
 
     const focados: string[] = [];
     for (let i = 0; i < 5; i++) {
@@ -19,7 +20,7 @@ test.describe('casca navegável em viewport de 360 pixels', () => {
   test.use({ viewport: { width: 360, height: 740 } });
 
   test('FRO-09: recolhe as abas em um botão de menu e não tem rolagem horizontal', async ({ page }) => {
-    await page.goto('/');
+    await criarContaEEntrar(page);
 
     const botaoMenu = page.getByRole('button', { name: 'Abrir menu' });
     await expect(botaoMenu).toBeVisible();

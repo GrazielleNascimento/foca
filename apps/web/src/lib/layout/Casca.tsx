@@ -1,5 +1,6 @@
-import { BookOpen, CalendarDays, ListChecks, Menu, Moon, Sparkles, Timer, X, type LucideIcon } from 'lucide-react';
+import { BookOpen, CalendarDays, ListChecks, LogOut, Menu, Moon, Sparkles, Timer, X, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
+import { useAcaoSair } from '@/features/auth/hooks/useAcaoSair';
 import { Button } from '@/lib/ui/button';
 import { cn } from '@/lib/utils';
 import { useTema } from './useTema';
@@ -23,6 +24,7 @@ export function Casca() {
   const [abaAtual, setAbaAtual] = useState<Aba>('Tarefas');
   const [menuAberto, setMenuAberto] = useState(false);
   const { escuro, alternar } = useTema();
+  const aoSair = useAcaoSair();
 
   function selecionar(aba: Aba) {
     setAbaAtual(aba);
@@ -74,7 +76,13 @@ export function Casca() {
       </nav>
 
       <main className="min-w-0 p-6 max-[480px]:p-4">
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-2">
+          {aoSair && (
+            <Button type="button" variant="outline" onClick={aoSair}>
+              <LogOut data-icon="inline-start" aria-hidden="true" />
+              Sair
+            </Button>
+          )}
           <Button
             type="button"
             size="icon"
