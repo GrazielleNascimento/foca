@@ -88,10 +88,13 @@ Prisma fica fixado na versão 7: o adaptador do Better Auth ainda não suporta o
 
 35. **O tsconfig do apps/docs não herda de @docusaurus/tsconfig por causa do TypeScript 7.** O TypeScript 7 removeu a opção `baseUrl` (erro TS5102), e o @docusaurus/tsconfig ainda a define. Por isso o apps/docs/tsconfig.json repete as mesmas opções do pacote, sem `extends` e sem `baseUrl`, com `paths` para `@site/*`. Revisar quando o Docusaurus suportar o TypeScript 7, para voltar a herdar do pacote.
 
+36. **Nome do produto: FOCA.** Fecha a pendência de nome (Study Flow Hub saiu de avaliação). Motivo: nome curto, ligado ao timer de foco, que é o diferencial de uso.
+
+37. **Design baseado no APROVADO, com escopo de funcionalidades fechado pelo escopo.md.** Do APROVADO copiamos padrões visuais e de interação (layout, estados, componentes, tom). Não copiamos marca, logotipo, textos nem imagens. Não entram funcionalidades do APROVADO que não estão no escopo: ciclo de estudos, revisões espaçadas, registro de exercícios, gráficos de desempenho e pacotes pagos. Detalhes em docs/design.md. Motivo: a rubrica e o prazo pedem o escopo listado; design por referência evita inventar produto.
+>
 ## Pendências
 - Validar a dor com pessoas reais e preencher problema.md (até 04/12)
 - Confirmar no AI Studio a cota do modelo de texto e do modelo de TTS antes das etapas 3 e 5 e ajustar os limites diários
 - Confirmar no console da Groq os limites do Whisper antes da etapa 4
 - Confirmar que a voz do Gemini TTS soa bem em português do Brasil e escolher a voz padrão
-- Definir o nome do produto (Study Flow Hub está em avaliação)
 - Confirmar os limites atuais da Vercel e do Sentry

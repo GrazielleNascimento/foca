@@ -66,12 +66,15 @@ Se algo falhar, corrija a causa. Não desative regra de lint nem pule teste.
 
 Se a fatia tocou `apps/web`, antes de entregar carregue `web-design-guidelines` e revise a UI contra ela (acessibilidade, estados, responsividade). Corrija o que encontrar antes do resumo.
 
+Se a fatia tem interface, teste o fluxo no navegador com `agent-browser` depois que os testes passarem: suba o projeto com `npm run dev`, percorra o caminho feliz e um caminho de erro, e tire screenshot do resultado. Se o teste visual revelar um problema que os testes automatizados não pegam, corrija e adicione um teste automatizado para ele. Esta etapa é só da implementação. 
+
 ### 6. Resumo final
 Informe:
 - Quais IDs de critério foram implementados e quais testes cobrem cada um.
 - Quais arquivos mudaram.
 - Resultado de lint, typecheck e testes, com a saída real.
 - Quais skills de front-end foram carregadas, se alguma (ex.: `frontend-design`, `shadcn`).
+- Se o teste no navegador foi feito, quais fluxos foram percorridos e o resultado.
 - O que ficou de fora da fatia e por quê.
 
 Não faça commit nem abra PR sem o usuário pedir.

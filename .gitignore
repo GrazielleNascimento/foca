@@ -6,6 +6,10 @@ build/
 coverage/
 playwright-report/
 test-results/
+.playwright/
+.vite/
+*.tsbuildinfo
+*.log
 .env
 .env.*
 !.env.example
