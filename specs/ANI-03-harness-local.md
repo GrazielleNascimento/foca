@@ -33,6 +33,7 @@ Fora desta base: checar as mensagens de todos os commits de um PR no CI (os comm
 | HAR-08 | O sistema não deve cobrar o formato de commits de merge gerados pelo Git (`Merge branch ...`). | unitário |
 | HAR-09 | Quando um commit for criado, o sistema deve rodar lint, type check e a conferência do Prettier antes de aceitá-lo, e recusar o commit se algum falhar. | demonstração no PR |
 | HAR-10 | O sistema deve conferir o Prettier apenas nos arquivos de código e configuração do commit, ignorando texto (`.md`) e o `package-lock.json`. | unitário |
+| HAR-11 | Quando o commit concluir um merge, o sistema não deve conferir o Prettier, porque os arquivos vêm de commits de outras pessoas. | demonstração no PR |
 
 ## 4. Cenários BDD
 

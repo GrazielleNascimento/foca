@@ -22,7 +22,9 @@ function arquivosEmStage() {
 
 // Só roda como script (o teste importa este arquivo apenas para usar selecionarArquivos).
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const arquivos = selecionarArquivos(arquivosEmStage());
+  // Num commit de merge entram arquivos de outros commits (do Git, não desta pessoa): não há o que formatar aqui.
+  const emMerge = spawnSync('git', ['rev-parse', '-q', '--verify', 'MERGE_HEAD'], { stdio: 'ignore' }).status === 0;
+  const arquivos = emMerge ? [] : selecionarArquivos(arquivosEmStage());
   if (arquivos.length > 0) {
     // Chama o binário do Prettier direto com o Node, sem shell: funciona igual no Windows, no Linux e no CI.
     const prettier = createRequire(import.meta.url).resolve('prettier/bin/prettier.cjs');
