@@ -18,7 +18,7 @@ async function main() {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('O seed de demonstração não roda em produção.');
   }
-  const url = process.env.DATABASE_URL;
+  const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
   if (!url) throw new Error('Defina DATABASE_URL (veja .env.example) antes de rodar o seed.');
 
   const prisma = createPrismaClient(url);
