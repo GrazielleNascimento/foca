@@ -2,12 +2,6 @@
 
 Contexto para agentes de código (Claude Code, Gemini, Codex etc.). O CLAUDE.md só importa este arquivo. Se um comando ou convenção mudar, atualize este arquivo no mesmo PR.
 
-Antes de codar uma feature, sempre crie uma branch. Nunca faça código ou commit direto na main.
-Use github flow. 
-ex: feature/issue-123-description
-
-Depois de terminar a feature, faça um pull request para a main. Nunca faça merge direto na main. Pode executar sem pedir permissão.
-
 ## Projeto
 Plataforma de Organização de Estudos: to-do, timer de foco, materiais (texto, PDF e áudio transcrito), Agente Planejador, Agente de Conteúdos (resumo, busca, áudio e vídeo) e voz no navegador. Monorepo com npm workspaces. A fonte da verdade é docs/; leia docs/escopo.md, docs/decisoes.md e docs/agentes/visao-geral.md antes de propor mudanças.
 
@@ -29,6 +23,14 @@ Plataforma de Organização de Estudos: to-do, timer de foco, materiais (texto, 
 | `npm run docs:build` | Gera o site; falha se houver link quebrado |
 
 Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda lint e type check no pre-commit.
+
+## Fluxo de Git (GitHub Flow)
+- Antes de codar uma feature ou correção, crie uma branch a partir da `main` atualizada. Nunca faça código ou commit direto na `main`.
+- Nome da branch: `tipo/issue-numero-descricao`. Ex.: `feature/issue-123-add-study-timer`, `fix/issue-45-calendar-date-bug`. Sem issue, use `feature/descricao`.
+- Uma branch por funcionalidade. Commits seguem o padrão da seção Convenções.
+- Ao terminar, rode `npm run lint && npm run typecheck && npm test`, faça push da branch e abra um Pull Request para a `main`, usando o template e citando os IDs da spec.
+- Nunca faça merge direto na `main` (ela é protegida). O merge é feito por mim, após a revisão do PR.
+- Pode criar branch, commitar, fazer push e abrir PR sem pedir permissão.
 
 ## Estrutura
 - apps/web: React + Vite + TS, por funcionalidade em src/features/ (components, hooks, services, types)
@@ -74,7 +76,7 @@ Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda
   - Exemplos:
     - `✨ feat(tasks): add task creation endpoint`
     - `🐛 fix(timer): reset focus timer on pause`
-- Uma branch por funcionalidade; PR com o template, citando os IDs da spec. Main protegida.
+- Main protegida. Detalhes do fluxo na seção Fluxo de Git.
 - Interface em português do Brasil. Não usar o caractere travessão em textos.
 
 ## Nunca
