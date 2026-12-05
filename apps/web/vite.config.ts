@@ -11,6 +11,10 @@ export default defineConfig({
       '@': path.resolve(import.meta.dirname, './src'),
     },
   },
+  server: {
+    // Sem o mock (VITE_USAR_MOCK), as chamadas a /api vão para a API local (npm run dev:api), no mesmo domínio do front.
+    proxy: { '/api': { target: 'http://localhost:3000', changeOrigin: false } },
+  },
   test: {
     environment: 'jsdom',
     globals: false,
