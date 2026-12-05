@@ -1,7 +1,7 @@
 // Esquema completo do banco (docs/arquitetura.md, seção "Banco de dados").
-// Regras: toda tabela de dados do usuário tem userId com índice; datas em timestamptz (UTC);
-// nenhum arquivo binário. As tabelas do Better Auth (user, session, account, verification)
-// entram na ANI-05; até lá userId é um texto sem chave estrangeira.
+// Regras: toda tabela de dados do usuário tem userId com índice e chave estrangeira para User
+// (excluir o usuário exclui seus dados); datas em timestamptz (UTC); nenhum arquivo binário.
+// User, Session, Account e Verification são as tabelas do Better Auth (ANI-05): não renomeie campos.
 // Mudanças de esquema sempre por `npm run db:migrate`, nunca editando o banco à mão.
 
 generator client {
@@ -69,11 +69,83 @@ enum ProposalStatus {
   rejeitada
 }
 
+// ---------- Autenticação (Better Auth) ----------
+
+model User {
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  sessions       Session[]
+  accounts       Account[]
+  subjects       Subject[]
+  tasks          Task[]
+  focusSessions  FocusSession[]
+  materials      Material[]
+  materialChunks MaterialChunk[]
+  summaries      Summary[]
+  audioScripts   AudioScript[]
+  videoScripts   VideoScript[]
+  aiUsages       AiUsage[]
+  agentRuns      AgentRun[]
+  toolCalls      ToolCall[]
+  planProposals  PlanProposal[]
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime @db.Timestamptz(3)
+  token     String   @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+}
+
 // ---------- Tarefas e foco ----------
 
 model Subject {
   id       String   @id @default(uuid())
   userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   nome     String
   criadaEm DateTime @default(now()) @db.Timestamptz(3)
 
@@ -87,6 +159,7 @@ model Subject {
 model Task {
   id                 String     @id @default(uuid())
   userId             String
+  user               User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   titulo             String
   subjectId          String?
   prazo              DateTime?  @db.Timestamptz(3)
@@ -107,6 +180,7 @@ model Task {
 model FocusSession {
   id               String    @id @default(uuid())
   userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   iniciadaEm       DateTime  @default(now()) @db.Timestamptz(3)
   encerradaEm      DateTime? @db.Timestamptz(3)
   segundosEfetivos Int       @default(0)
@@ -121,6 +195,7 @@ model FocusSession {
 model Material {
   id                  String       @id @default(uuid())
   userId              String
+  user                User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   tipo                MaterialTipo
   titulo              String
   subjectId           String?
@@ -143,6 +218,7 @@ model MaterialChunk {
   id         String                   @id @default(uuid())
   /// Repetido de Material para toda busca filtrar por usuário sem join.
   userId     String
+  user       User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
   materialId String
   ordem      Int
   texto      String
@@ -160,6 +236,7 @@ model MaterialChunk {
 model Summary {
   id               String   @id @default(uuid())
   userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   materialId       String
   titulo           String
   resumo           String
@@ -178,6 +255,7 @@ model Summary {
 model AudioScript {
   id         String      @id @default(uuid())
   userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   origemTipo OrigemTipo
   /// Id do resumo ou do material de origem; vazio quando a origem é um texto livre.
   origemId   String?
@@ -192,6 +270,7 @@ model AudioScript {
 model VideoScript {
   id         String     @id @default(uuid())
   userId     String
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   origemTipo OrigemTipo
   origemId   String?
   titulo     String
@@ -208,6 +287,7 @@ model VideoScript {
 model AiUsage {
   id         String   @id @default(uuid())
   userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   tipo       UsoTipo
   /// Dia no fuso do produto (America/Sao_Paulo), sem hora.
   dia        DateTime @db.Date
@@ -222,6 +302,7 @@ model AiUsage {
 model AgentRun {
   id               String    @id @default(uuid())
   userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   agente           Agente
   mensagem         String
   status           RunStatus @default(running)
@@ -249,6 +330,7 @@ model AgentRun {
 model ToolCall {
   id         String   @id @default(uuid())
   userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   runId      String
   iteracao   Int
   tool       String
@@ -268,6 +350,7 @@ model ToolCall {
 model PlanProposal {
   id         String         @id @default(uuid())
   userId     String
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   runId      String
   explicacao String
   /// Até 20 itens: acao (criar ou reagendar), tarefaId?, titulo?, materia?, dataPlanejada, duracaoMin.
