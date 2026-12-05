@@ -30,7 +30,7 @@ jobs:
       STT_PROVIDER: fake
       TTS_PROVIDER: fake
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
           node-version: lts/*
@@ -54,7 +54,7 @@ jobs:
     # Garante que a documentação compila e não tem link quebrado
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
           node-version: lts/*
@@ -74,7 +74,7 @@ jobs:
       STT_PROVIDER: fake
       TTS_PROVIDER: fake
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
           node-version: lts/*
