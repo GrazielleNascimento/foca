@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { PortaoDeSessao } from './features/auth/components/PortaoDeSessao';
 import './index.css';
 import { iniciarMockDaApi } from './lib/mocks/browser';
 
@@ -23,7 +24,9 @@ async function iniciar() {
   createRoot(raiz).render(
     <StrictMode>
       <QueryClientProvider client={clienteDeConsultas}>
-        <App />
+        <PortaoDeSessao>
+          <App />
+        </PortaoDeSessao>
       </QueryClientProvider>
     </StrictMode>,
   );

@@ -5,6 +5,9 @@ Contexto para agentes de código (Claude Code, Gemini, Codex etc.). O CLAUDE.md 
 ## Projeto
 Plataforma de Organização de Estudos: to-do, timer de foco, materiais (texto, PDF e áudio transcrito), Agente Planejador, Agente de Conteúdos (resumo, busca, áudio e vídeo) e voz no navegador. Monorepo com npm workspaces. A fonte da verdade é docs/; leia docs/escopo.md, docs/decisoes.md e docs/agentes/visao-geral.md antes de propor mudanças.
 
+## Versão do Node
+A versão fica fixada em `.nvmrc` (hoje 26, a LTS). O CI lê esse arquivo e o `engines` dos `package.json` exige a mesma faixa. Use `nvm use` ou `fnm use` antes de rodar. Para subir de versão, mude o `.nvmrc` e o `engines` no mesmo PR.
+
 ## Comandos (rodar na raiz)
 | Comando | O que faz |
 |---|---|
@@ -93,6 +96,7 @@ Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda
 - O mock usa MSW no navegador (`apps/web/src/lib/mocks/`). Os handlers ficam em `handlers.ts` e devolvem o mesmo formato do contrato da spec, inclusive o erro padrão `{ "error": { "code", "message" } }`.
 - Cada tela que consome um endpoint acrescenta o handler dele no mesmo PR. Requisição sem handler segue para a rede.
 - Os testes unitários simulam o `fetch` direto; o MSW é só para o desenvolvimento no navegador.
+- Toda a aplicação fica atrás do login (`PortaoDeSessao`). Enquanto a autenticação real (ANI-05) não existe, rode com `VITE_USAR_MOCK=true`: o mock também simula o cadastro, o login e a sessão (`lib/mocks/auth.ts`, guarda no localStorage). As rotas de autenticação do mock usam o formato de erro nativo do Better Auth (`{ code, message }`), porque o cliente dele exige; as demais rotas seguem o erro padrão. Quando a API real entrar, remova `handlersDeAuth` de `handlers.ts`. Os e2e do front sobem o dev server com o mock ligado, na porta 5174.
 - `public/mockServiceWorker.js` é gerado por `npx msw init public --save` e não é editado à mão.
 
 ## Variáveis de ambiente
