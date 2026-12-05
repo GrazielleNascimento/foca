@@ -7,8 +7,19 @@ coverage/
 apps/api/src/generated/
 playwright-report/
 test-results/
+.playwright/
+.vite/
+*.tsbuildinfo
+*.log
 .env
 .env.*
 !.env.example
 .DS_Store
 .neon
+
+# Material de aulas pessoal (fora do projeto)
+aulas pda/
+
+# Claude Code: link local para .agents/skills e config pessoal
+.claude/skills/
+.claude/settings.local.json

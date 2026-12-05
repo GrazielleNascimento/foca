@@ -1,0 +1,116 @@
+import { http, HttpResponse, type HttpHandler } from 'msw';
+
+/**
+ * TODO(ANI-05): mock de sessão do GRA-02. Imita as rotas do Better Auth (/api/v1/auth/*) com
+ * contas e sessão no localStorage do navegador. Quando a autenticação real entrar, basta tirar
+ * `handlersDeAuth` de handlers.ts (ou desligar VITE_USAR_MOCK): o front não muda.
+ * Só para desenvolvimento: a senha fica em texto puro no localStorage de quem roda o mock.
+ */
+const CHAVE_CONTAS = 'foca-mock-contas';
+const CHAVE_SESSAO = 'foca-mock-sessao';
+// O curinga no início casa com qualquer origem (navegador, jsdom e Node).
+const BASE = '*/api/v1/auth';
+
+interface Conta {
+  id: string;
+  email: string;
+  senha: string;
+  name: string;
+}
+
+function lerContas(): Record<string, Conta> {
+  const bruto = localStorage.getItem(CHAVE_CONTAS);
+  if (!bruto) {
+    return {};
+  }
+  try {
+    return JSON.parse(bruto) as Record<string, Conta>;
+  } catch {
+    // Mock só de desenvolvimento: dado corrompido no localStorage vira "sem contas".
+    return {};
+  }
+}
+
+/** Id da pessoa com sessão no mock, para os outros handlers separarem os dados por pessoa. */
+export function idDaPessoaNaSessao(): string | undefined {
+  const email = localStorage.getItem(CHAVE_SESSAO);
+  const conta = email ? lerContas()[email] : undefined;
+  return conta?.id;
+}
+
+/** Cria a conta (se não existir) e a sessão direto no mock, sem passar pela tela. Para testes. */
+export function criarSessaoNoMock(email: string): string {
+  const contas = lerContas();
+  const conta = contas[email] ?? { id: `usuario-${String(Object.keys(contas).length + 1)}`, email, senha: 'senha-de-teste', name: email };
+  localStorage.setItem(CHAVE_CONTAS, JSON.stringify({ ...contas, [email]: conta }));
+  localStorage.setItem(CHAVE_SESSAO, email);
+  return conta.id;
+}
+
+function usuarioDe(conta: Conta) {
+  const agora = new Date().toISOString();
+  return { id: conta.id, email: conta.email, name: conta.name, emailVerified: false, image: null, createdAt: agora, updatedAt: agora };
+}
+
+function sessaoDe(conta: Conta) {
+  const agora = new Date();
+  return {
+    id: `sessao-${conta.id}`,
+    userId: conta.id,
+    token: `token-${conta.id}`,
+    createdAt: agora.toISOString(),
+    updatedAt: agora.toISOString(),
+    expiresAt: new Date(agora.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+  };
+}
+
+function erro(status: number, code: string, message: string) {
+  return HttpResponse.json({ code, message }, { status });
+}
+
+interface CorpoDeAcesso {
+  email?: string;
+  password?: string;
+  name?: string;
+}
+
+export const handlersDeAuth: HttpHandler[] = [
+  http.post(`${BASE}/sign-up/email`, async ({ request }) => {
+    const corpo = (await request.json()) as CorpoDeAcesso;
+    const email = corpo.email?.trim().toLowerCase() ?? '';
+    const senha = corpo.password ?? '';
+    if (!email || senha.length < 8) {
+      return erro(400, 'INVALID_REQUEST', 'Invalid request');
+    }
+    const contas = lerContas();
+    if (contas[email]) {
+      return erro(422, 'USER_ALREADY_EXISTS', 'User already exists');
+    }
+    const conta: Conta = { id: `usuario-${String(Object.keys(contas).length + 1)}`, email, senha, name: corpo.name ?? email };
+    localStorage.setItem(CHAVE_CONTAS, JSON.stringify({ ...contas, [email]: conta }));
+    localStorage.setItem(CHAVE_SESSAO, email);
+    return HttpResponse.json({ token: sessaoDe(conta).token, user: usuarioDe(conta) });
+  }),
+
+  http.post(`${BASE}/sign-in/email`, async ({ request }) => {
+    const corpo = (await request.json()) as CorpoDeAcesso;
+    const email = corpo.email?.trim().toLowerCase() ?? '';
+    const conta = lerContas()[email];
+    if (!conta || conta.senha !== corpo.password) {
+      return erro(401, 'INVALID_EMAIL_OR_PASSWORD', 'Invalid email or password');
+    }
+    localStorage.setItem(CHAVE_SESSAO, email);
+    return HttpResponse.json({ redirect: false, token: sessaoDe(conta).token, user: usuarioDe(conta) });
+  }),
+
+  http.get(`${BASE}/get-session`, () => {
+    const email = localStorage.getItem(CHAVE_SESSAO);
+    const conta = email ? lerContas()[email] : undefined;
+    return HttpResponse.json(conta ? { session: sessaoDe(conta), user: usuarioDe(conta) } : null);
+  }),
+
+  http.post(`${BASE}/sign-out`, () => {
+    localStorage.removeItem(CHAVE_SESSAO);
+    return HttpResponse.json({ success: true });
+  }),
+];
