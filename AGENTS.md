@@ -19,6 +19,7 @@ Plataforma de Organização de Estudos: to-do, timer de foco, materiais (texto, 
 | `npm run db:migrate` | `prisma migrate dev` em apps/api |
 | `npm run db:migrate:deploy` | `prisma migrate deploy` (CI e produção) |
 | `npm run db:studio` | Prisma Studio |
+| `npm run db:seed` | Dados de demonstração (usuário `usuario-demo`; não roda em produção; pode repetir) |
 | `npm run agent:log -- <runId>` | Mostra uma execução de agente passo a passo |
 | `npm run docs:dev` | Site da documentação em modo desenvolvimento (Docusaurus) |
 | `npm run docs:build` | Gera o site; falha se houver link quebrado |
@@ -48,6 +49,9 @@ Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda
 - Erros: lance `AppError` ou suas subclasses (`ValidationError` 400, `UnauthorizedError` 401, `ForbiddenError` 403, `NotFoundError` 404) de `src/lib/errors.ts`. O `middlewares/error-handler.ts` converte para `{ "error": { "code", "message" } }`; erro inesperado vira 500 genérico e o detalhe fica só no log.
 - Autenticação: rotas privadas usam o `requireAuth` de `middlewares/require-auth.ts` e leem o usuário com `currentUser(req).id`. Nunca leia userId do corpo ou da URL. Em testes, `NODE_ENV=test` aceita o cabeçalho `x-test-user-id` (fora de teste ele é ignorado); a sessão real (Better Auth) entra na ANI-05 pelo `resolveSession` do `createApp`.
 - Módulo novo: crie `src/modules/<nome>/` com routes, controller, service, repository e schemas (copie `modules/exemplo/`) e registre o router em `src/modules/index.ts`. O módulo `exemplo` é só modelo (em memória, fora de produção): apague quando `tasks` entrar.
+- Banco (Prisma 7, fixado: nunca 8): o esquema único está em `apps/api/prisma/schema.prisma` e **só a Anica altera** (migrations incluídas); precisou de mudança, abra um card pequeno para ela. O cliente é gerado em `src/generated/prisma` (fora do Git) pelo `postinstall`; se faltar, rode `npx prisma generate -w apps/api`. Use `createPrismaClient(url)` de `src/lib/prisma.ts` e só nos repositories. `userId` é texto sem chave estrangeira até a ANI-05 (Better Auth).
+- Banco local: aponte `DATABASE_URL` (no `.env` da raiz) para uma branch do Neon ou, com Docker, `docker run --name estudos-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 -d postgres:17` com `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres`. Depois `npm run db:migrate` e `npm run db:seed`.
+- Busca nos materiais: `MaterialChunk.tsv` é coluna gerada pelo banco (`to_tsvector('portuguese', texto)`), com índice GIN, criada por SQL na migration. O Prisma não a enxerga nas consultas normais: use `$queryRaw` em template (parametrizado). Ao gerar uma migration nova com `migrate dev`, confira no SQL que a coluna `tsv` continua `GENERATED ALWAYS AS ... STORED`.
 - Testes de rota: use `buildTestApp()` e `como(app, 'u1')` de `src/test/helpers.ts`; nome do teste começa com o ID do critério.
 
 ## Convenções
