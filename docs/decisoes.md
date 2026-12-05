@@ -32,6 +32,8 @@ Formato: decisão, motivo e data. Ao mudar uma decisão, não apagar: registrar 
 
 12. **Documentação dividida em instruções enxutas + arquivos de referência.** Os arquivos vão para docs/ do repositório, que passa a ser a fonte da verdade.
 
+48. **Autenticação (ANI-05): Better Auth dentro da API, sessão em cookie e `userId` com chave estrangeira.** O Better Auth (e-mail e senha, 8 a 128 caracteres) roda em `apps/api/src/lib/auth.ts` com o adaptador do Prisma, montado em `/api/v1/auth/*` antes do `express.json`. O `requireAuth` lê a sessão pelo cookie e entrega só o id; o bypass de teste continua preso a `NODE_ENV=test`. Cookie httpOnly, SameSite=Lax e Secure em produção, que funciona porque o front usa o rewrite `/api` no mesmo domínio; o CORS libera só o `WEB_ORIGIN` com credenciais. As tabelas `User`, `Session`, `Account` e `Verification` foram escritas à mão a partir do esquema do pacote (`getAuthTables`), em vez de gerar pela CLI do Better Auth, para não executar um pacote remoto sem versão fixa. Todo `userId` virou chave estrangeira para `User` com `onDelete: Cascade`: garante que nenhum dado fica sem dono e que excluir a conta exclui os dados (política de privacidade, ANI-09). Custo: testes e seed precisam criar o usuário antes. Os testes de rota com sessão real usam o Better Auth de verdade com o adaptador de memória (`buildAuthTestApp`), sem banco. Fica para a ANI-07 o limite de tentativas de login.
+
 ## Pendências fechadas (01/12/2026)
 
 13. **Banco: Neon.** Descartado: Supabase, que pausa o projeto após 1 semana sem uso e só volta por ação manual. O Neon acorda em milissegundos, oferece 1 GB por projeto e restauração das últimas 6 horas. ADR 0003.
