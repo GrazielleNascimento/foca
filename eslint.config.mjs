@@ -3,7 +3,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["**/node_modules/", "**/build/", "**/dist/", "**/.docusaurus/"],
+    ignores: ["**/node_modules/", "**/build/", "**/dist/", "**/.docusaurus/", "**/generated/"],
   },
   js.configs.recommended,
   tseslint.configs.recommended,

@@ -4,6 +4,7 @@ build/
 .docusaurus/
 .cache-loader/
 coverage/
+apps/api/src/generated/
 playwright-report/
 test-results/
 .env
