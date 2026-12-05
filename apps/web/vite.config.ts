@@ -17,6 +17,10 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // Testes que carregam a aplicação inteira com vi.resetModules() (ex.: PortaoDeSessao) passam de 5 s
+    // na primeira importação quando a máquina ou o CI está carregado.
+    testTimeout: 20_000,
+    hookTimeout: 20_000,
     globals: false,
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
