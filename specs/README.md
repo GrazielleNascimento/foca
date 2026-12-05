@@ -14,6 +14,7 @@ Cada critério tem um ID (ex.: TAR-04). Todo teste que valida um critério come�
 
 | Arquivo | Funcionalidade | Prefixo |
 |---|---|---|
+| ANI-01-base-api.md | Base da API (tarefa ANI-01): config, erro padrão, requireAuth, health e registro de módulos | API |
 | tarefas.md | Login e tarefas | TAR |
 | foco.md | Timer de foco | FOC |
 | agente-planejador.md | Agente Planejador | AGE |

@@ -9,7 +9,8 @@ Plataforma de Organização de Estudos: to-do, timer de foco, materiais (texto, 
 | Comando | O que faz |
 |---|---|
 | `npm install` | Instala tudo (workspaces) |
-| `npm run dev` | Sobe web (Vite) e api (Express) juntos |
+| `npm run dev` | Sobe web (Vite) e api (Express) juntos (o script da raiz entra com a GRA-01; até lá use `dev:api`) |
+| `npm run dev:api` | Sobe só a api (lê o `.env` da raiz) |
 | `npm run lint` | ESLint em todos os apps |
 | `npm run typecheck` | `tsc --noEmit` em todos os apps |
 | `npm test` | Vitest (unitários e Supertest) |
@@ -40,6 +41,14 @@ Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda
 - apps/docs: Docusaurus; só configuração, o conteúdo vem de docs/ e specs/
 - specs/: critérios de aceite em EARS com IDs
 - evals/, e2e/, docs/ (inclui agentes/ e adr/)
+
+## Como a API funciona (apps/api)
+- `src/app.ts` monta o Express (`createApp`, sem abrir porta, usado nos testes); `src/server.ts` só lê a config e escuta a porta. Prefixo `/api/v1`.
+- Config em `src/lib/config.ts`: `loadConfig(env)` valida as variáveis com Zod e a API não sobe se estiverem inválidas. Variável nova entra no schema, no `.env.example` da raiz e no de `apps/api`. `DATABASE_URL` e `BETTER_AUTH_*` são obrigatórias só em produção até a ANI-05.
+- Erros: lance `AppError` ou suas subclasses (`ValidationError` 400, `UnauthorizedError` 401, `ForbiddenError` 403, `NotFoundError` 404) de `src/lib/errors.ts`. O `middlewares/error-handler.ts` converte para `{ "error": { "code", "message" } }`; erro inesperado vira 500 genérico e o detalhe fica só no log.
+- Autenticação: rotas privadas usam o `requireAuth` de `middlewares/require-auth.ts` e leem o usuário com `currentUser(req).id`. Nunca leia userId do corpo ou da URL. Em testes, `NODE_ENV=test` aceita o cabeçalho `x-test-user-id` (fora de teste ele é ignorado); a sessão real (Better Auth) entra na ANI-05 pelo `resolveSession` do `createApp`.
+- Módulo novo: crie `src/modules/<nome>/` com routes, controller, service, repository e schemas (copie `modules/exemplo/`) e registre o router em `src/modules/index.ts`. O módulo `exemplo` é só modelo (em memória, fora de produção): apague quando `tasks` entrar.
+- Testes de rota: use `buildTestApp()` e `como(app, 'u1')` de `src/test/helpers.ts`; nome do teste começa com o ID do critério.
 
 ## Convenções
 - TypeScript strict. Sem `any` sem justificativa em comentário.
