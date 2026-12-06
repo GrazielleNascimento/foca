@@ -16,7 +16,9 @@ A versão fica fixada em `.nvmrc` (hoje 26, a LTS). O CI lê esse arquivo e o `e
 | `npm run dev:api` | Sobe só a api (lê o `.env` da raiz) |
 | `npm run lint` | ESLint em todos os apps |
 | `npm run typecheck` | `tsc --noEmit` em todos os apps |
-| `npm test` | Vitest (unitários e Supertest) |
+| `npm test` | Vitest (unitários e Supertest) e os testes das ferramentas (commitlint) |
+| `npm run format` | Prettier em todo o código (o pre-commit só confere os arquivos do commit) |
+| `npm run format:check` | Confere o Prettier sem alterar arquivos |
 | `npm run test:e2e` | Playwright (AI_PROVIDER, STT_PROVIDER e TTS_PROVIDER iguais a fake) |
 | `npm run evals` | Evals dos dois agentes com os provedores reais (precisa de GEMINI_API_KEY) |
 | `npm run db:migrate` | `prisma migrate dev` em apps/api |
@@ -27,7 +29,7 @@ A versão fica fixada em `.nvmrc` (hoje 26, a LTS). O CI lê esse arquivo e o `e
 | `npm run docs:dev` | Site da documentação em modo desenvolvimento (Docusaurus) |
 | `npm run docs:build` | Gera o site; falha se houver link quebrado |
 
-Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda lint e type check no pre-commit.
+Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda no `pre-commit` lint, type check e a conferência do Prettier nos arquivos do commit; no `commit-msg`, roda o commitlint (`commitlint.config.mjs`). Se o `pre-commit` reclamar do Prettier, rode `npm run format` e faça `git add` de novo. Nunca use `--no-verify`.
 
 ## Fluxo de Git (GitHub Flow)
 - Antes de codar uma feature ou correção, crie uma branch a partir da `main` atualizada. Nunca faça código ou commit direto na `main`.
@@ -52,12 +54,12 @@ Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda
 - Erros: lance `AppError` ou suas subclasses (`ValidationError` 400, `UnauthorizedError` 401, `ForbiddenError` 403, `NotFoundError` 404) de `src/lib/errors.ts`. O `middlewares/error-handler.ts` converte para `{ "error": { "code", "message" } }`; erro inesperado vira 500 genérico e o detalhe fica só no log.
 - Autenticação: rotas privadas usam o `requireAuth` de `middlewares/require-auth.ts` e leem o usuário com `currentUser(req).id`. Nunca leia userId do corpo ou da URL. Em testes, `NODE_ENV=test` aceita o cabeçalho `x-test-user-id` (fora de teste ele é ignorado); a sessão real é a do Better Auth (`lib/auth.ts`), ligada pelo `auth` do `createApp`: ele monta `/api/v1/auth/*` (cadastro, login, sair, sessão) e o `requireAuth` lê o cookie. Testes com sessão real: `buildAuthTestApp()` (Better Auth de verdade, banco em memória).
 - Front e autenticação: o front usa só o `clienteDeAuth` (`apps/web/src/features/auth/services/clienteDeAuth.ts`, `createAuthClient` com `basePath: '/api/v1/auth'`) por meio de `useSessao` e `acesso.ts`. Cookie de sessão httpOnly, SameSite=Lax e Secure em produção; funciona porque o front fala com `/api` no mesmo domínio (rewrite da Vercel; no dev, o proxy do Vite). O CORS da API só libera `WEB_ORIGIN`, com cookies. Senha de 8 a 128 caracteres.
-- Módulo novo: crie `src/modules/<nome>/` com routes, controller, service, repository e schemas (copie `modules/exemplo/`) e registre o router em `src/modules/index.ts`. O módulo `exemplo` é só modelo (em memória, fora de produção): apague quando `tasks` entrar.
+- Módulo novo: crie `src/modules/<nome>/` com routes, controller, service, repository e schemas (copie `modules/tasks/`, o modelo de camadas) e registre o router em `src/modules/index.ts`.
 - Banco (Prisma 7, fixado: nunca 8): o esquema único está em `apps/api/prisma/schema.prisma` e **só a Anica altera** (migrations incluídas); precisou de mudança, abra um card pequeno para ela. O cliente é gerado em `src/generated/prisma` (fora do Git) pelo `postinstall`; se faltar, rode `npx prisma generate -w apps/api`. Use `createPrismaClient(url)` de `src/lib/prisma.ts` e só nos repositories. `userId` de toda tabela de dados tem chave estrangeira para `User` com exclusão em cascata (excluir a conta exclui os dados). `User`, `Session`, `Account` e `Verification` são do Better Auth: não renomeie campos.
 - Banco de desenvolvimento no Neon: a branch `production` do projeto é a do produto no ar e **ninguém roda seed nem migration manual nela** (a migration chega pelo deploy, ANI-06). Cada pessoa trabalha na própria branch: `neon checkout <seu-nome> --create` (instale com `npm i -g neon@latest` e faça `neon login`). O comando grava `DATABASE_URL`, `DATABASE_URL_UNPOOLED` e outras em `.env.local` e o `.neon` guarda a branch atual; os dois ficam fora do Git e nunca se compartilham. O Prisma CLI e o seed usam `DATABASE_URL_UNPOOLED` (o pooler não serve para migrations) e a API usa `DATABASE_URL`. Branch `dev` compartilhada: já criada, com migration e seed aplicados.
 - Banco local sem Neon: aponte `DATABASE_URL` (no `.env` da raiz) para um Postgres seu ou, com Docker, `docker run --name estudos-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 -d postgres:17` com `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres`. Depois `npm run db:migrate` e `npm run db:seed`.
 - Busca nos materiais: `MaterialChunk.tsv` é coluna gerada pelo banco (`to_tsvector('portuguese', texto)`), com índice GIN, criada por SQL na migration. O Prisma não a enxerga nas consultas normais: use `$queryRaw` em template (parametrizado). Ao gerar uma migration nova com `migrate dev`, confira no SQL que a coluna `tsv` continua `GENERATED ALWAYS AS ... STORED`.
-- Testes de rota: use `buildTestApp()` e `como(app, 'u1')` de `src/test/helpers.ts`; nome do teste começa com o ID do critério.
+- Testes de rota: use `buildTestApp()` e `como(app, 'u1')` de `src/test/helpers.ts`; nome do teste começa com o ID do critério. Rotas que usam o banco: `criarBancoDeTeste()` de `src/test/banco.ts` sobe um Postgres em memória (PGlite + pglite-socket) com as migrations aplicadas e entrega um `PrismaClient` real; passe-o a `buildTestApp({}, banco.prisma)` e chame `banco.limpar()` no `beforeEach`. Sem Docker e sem banco externo.
 
 ## Convenções
 - TypeScript strict. Sem `any` sem justificativa em comentário.
@@ -73,7 +75,7 @@ Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda
 - Todo teste que valida um critério começa o nome com o ID (ex.: `TAR-04: ...`).
 - Commits no padrão https://github.com/iuricode/padroes-de-commits. Mensagens em inglês, pequenas, um assunto por commit. Regra completa abaixo.
   - Formato: `<emoji> tipo(escopo): descrição`. O escopo é opcional (ex.: `auth`, `api`). Use `!` antes dos dois pontos para mudança que quebra compatibilidade (`feat(api)!: ...`). A descrição é curta (a primeira linha deve ter poucas palavras), no imperativo e em inglês. Detalhes vão no corpo; referências (ex.: `Refs #133`) vão no rodapé. Links completos, sem encurtadores.
-  - O emoji pode ser o caractere ou o código (`:sparkles:`). Use o tipo que combina com o conteúdo do commit.
+  - O emoji pode ser o caractere ou o código (`:sparkles:`). Use o tipo que combina com o conteúdo do commit. O hook `commit-msg` recusa emoji que não combina com o tipo, tipo fora da lista, primeira linha com mais de 72 caracteres, descrição com acento (precisa ser em inglês), ponto final e escopo em maiúsculas. Commits de merge do Git (`Merge ...`) passam como estão.
   - Tipos e emojis:
     - `feat` ✨ nova funcionalidade (💄 para estilo de interface)
     - `fix` 🐛 correção de bug

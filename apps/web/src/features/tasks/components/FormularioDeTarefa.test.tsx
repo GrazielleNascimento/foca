@@ -84,6 +84,22 @@ describe('FormularioDeTarefa', () => {
     expect(screen.getByLabelText(/Prazo.*dia/i)).toHaveFocus();
   });
 
+  it('TAR-05: data planejada só com o dia mostra erro falando da data planejada, não do prazo', async () => {
+    const usuario = userEvent.setup();
+    renderizar({ materias: [MATEMATICA] });
+
+    await usuario.type(screen.getByLabelText('Título *'), 'Estudar');
+    await usuario.type(screen.getByLabelText(/Prazo.*dia/i), '02/01/2027');
+    await usuario.type(screen.getByLabelText(/Prazo.*hora/i), '10:00');
+    await usuario.type(screen.getByLabelText(/Data planejada dia/i), '01/01/2027');
+    await usuario.click(screen.getByRole('button', { name: 'Salvar tarefa' }));
+
+    const alerta = screen.getByRole('alert');
+    expect(alerta).toHaveTextContent('Data planejada inválida');
+    expect(alerta).not.toHaveTextContent('Prazo');
+    expect(screen.getByLabelText(/Data planejada dia/i)).toHaveFocus();
+  });
+
   it('o formulário fecha com a tecla Esc', async () => {
     const usuario = userEvent.setup();
     const aoFechar = vi.fn();
