@@ -5,6 +5,9 @@ import { App } from './App';
 import { PortaoDeSessao } from './features/auth/components/PortaoDeSessao';
 import './index.css';
 import { iniciarMockDaApi } from './lib/mocks/browser';
+import { iniciarSentry } from './lib/monitoramento/sentry';
+
+iniciarSentry(import.meta.env.VITE_SENTRY_DSN as string | undefined, import.meta.env.MODE);
 
 const clienteDeConsultas = new QueryClient();
 
