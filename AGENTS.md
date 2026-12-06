@@ -17,7 +17,8 @@ A versão fica fixada em `.nvmrc` (hoje 26, a LTS). O CI lê esse arquivo e o `e
 | `npm run lint` | ESLint em todos os apps |
 | `npm run typecheck` | `tsc --noEmit` em todos os apps |
 | `npm test` | Vitest (unitários e Supertest) |
-| `npm run test:e2e` | Playwright (AI_PROVIDER, STT_PROVIDER e TTS_PROVIDER iguais a fake) |
+| `npm run test:e2e` | Playwright: roda `test:e2e:mock` (front com mock, `apps/web/e2e`) e `test:e2e:real` (API e banco reais, `e2e/`). AI_PROVIDER, STT_PROVIDER e TTS_PROVIDER iguais a fake |
+| `npm run test:e2e:real` | Só os e2e da pilha real. Precisa de `E2E_DATABASE_URL` (banco só de testes; veja a seção e2e) |
 | `npm run evals` | Evals dos dois agentes com os provedores reais (precisa de GEMINI_API_KEY) |
 | `npm run db:migrate` | `prisma migrate dev` em apps/api |
 | `npm run db:migrate:deploy` | `prisma migrate deploy` (CI e produção) |
@@ -41,6 +42,7 @@ Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda
 - apps/web: React + Vite + TS, por funcionalidade em src/features/ (components, hooks, services, types); código compartilhado em src/lib/ (api, datas, layout, ui do shadcn, mocks), conforme docs/arquitetura.md. Os testes ficam ao lado do código e começam com o ID do critério.
 - apps/api: Express 5 + Prisma 7 + Zod, por módulo em src/modules/ (routes, controller, service, repository, schemas)
 - apps/api/src/agent: loop.ts (genérico), definitions/ (planejador.ts, conteudos.ts), tools/ (um arquivo por tool), prompts/
+- e2e/: Playwright da pilha real (playwright.config.ts, support/ com fixtures, trava do banco e limpeza, tests/ com os specs). Os e2e do front com mock ficam em apps/web/e2e
 - apps/api/src/providers: llm/, stt/, tts/, cada um com implementação fake
 - apps/docs: Docusaurus; só configuração, o conteúdo vem de docs/ e specs/
 - specs/: critérios de aceite em EARS com IDs
@@ -57,6 +59,7 @@ Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda
 - Banco de desenvolvimento no Neon: a branch `production` do projeto é a do produto no ar e **ninguém roda seed nem migration manual nela** (a migration chega pelo deploy, ANI-06). Cada pessoa trabalha na própria branch: `neon checkout <seu-nome> --create` (instale com `npm i -g neon@latest` e faça `neon login`). O comando grava `DATABASE_URL`, `DATABASE_URL_UNPOOLED` e outras em `.env.local` e o `.neon` guarda a branch atual; os dois ficam fora do Git e nunca se compartilham. O Prisma CLI e o seed usam `DATABASE_URL_UNPOOLED` (o pooler não serve para migrations) e a API usa `DATABASE_URL`. Branch `dev` compartilhada: já criada, com migration e seed aplicados.
 - Banco local sem Neon: aponte `DATABASE_URL` (no `.env` da raiz) para um Postgres seu ou, com Docker, `docker run --name estudos-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 -d postgres:17` com `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres`. Depois `npm run db:migrate` e `npm run db:seed`.
 - Busca nos materiais: `MaterialChunk.tsv` é coluna gerada pelo banco (`to_tsvector('portuguese', texto)`), com índice GIN, criada por SQL na migration. O Prisma não a enxerga nas consultas normais: use `$queryRaw` em template (parametrizado). Ao gerar uma migration nova com `migrate dev`, confira no SQL que a coluna `tsv` continua `GENERATED ALWAYS AS ... STORED`.
+- e2e (pilha real): `e2e/` na raiz (spec `specs/ANI-08-e2e.md`). Sobe API (porta 3100) e front (5175) contra o Postgres de `E2E_DATABASE_URL`, que **apaga contas de teste**: nunca aponte para a `DATABASE_URL` do dia a dia nem para a branch `production` do Neon (a trava em `e2e/support/ambiente.ts` recusa bancos remotos sem "test" ou "e2e" no nome). Importe `test` e `expect` de `e2e/support/fixtures.ts`, use `logar()` (entra pela API, sem tela) e o e-mail `e2e-*@exemplo.test` de `novoUsuario()`, que é o único que a limpeza apaga. Banco local: `docker run --name estudos-pg-e2e -e POSTGRES_PASSWORD=postgres -p 5433:5432 -d postgres:17` e `E2E_DATABASE_URL=postgresql://postgres:postgres@localhost:5433/postgres`.
 - Testes de rota: use `buildTestApp()` e `como(app, 'u1')` de `src/test/helpers.ts`; nome do teste começa com o ID do critério.
 
 ## Convenções
