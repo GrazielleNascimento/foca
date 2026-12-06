@@ -38,3 +38,10 @@ export class NotFoundError extends AppError {
     super(404, 'NOT_FOUND', message);
   }
 }
+
+/** Limite de requisições excedido (rate limit). */
+export class TooManyRequestsError extends AppError {
+  constructor(message = 'Muitas requisições. Aguarde um pouco e tente de novo.') {
+    super(429, 'RATE_LIMITED', message);
+  }
+}
