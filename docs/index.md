@@ -18,6 +18,7 @@ Projeto Final da Especialização em Desenvolvimento com IA (Programadores do Am
 | Como as partes se conectam | [Arquitetura](./arquitetura.md) |
 | Como os agentes funcionam | [Agentes de IA](./agentes/visao-geral.md) |
 | Regras de segurança, testes e LGPD | [Segurança e qualidade](./seguranca-e-qualidade.md) |
+| O que fazemos com os seus dados | [Política de privacidade](./privacidade.md) |
 | Como cada item da rubrica é atendido | [Entrega do Projeto Final](./entrega-projeto-final.md) |
 | Por que cada escolha foi feita | [Decisões](./decisoes.md) e ADRs |
 
