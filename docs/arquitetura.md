@@ -49,7 +49,9 @@ Os nomes seguem a estrutura sugerida pela rubrica, adaptada ao monorepo.
 │   ├── skills/               ex.: nova-tool-do-agente
 │   └── agents/               subagents, ex.: revisor-de-autorizacao
 ├── .claude -> .agents        symlink, para o Claude Code ler a pasta
-├── .husky/pre-commit         lint e type check
+├── .husky/                   pre-commit (lint, type check e Prettier) e commit-msg (commitlint)
+├── commitlint.config.mjs     regra de commits: <emoji> tipo(escopo): descrição
+├── tools/                    scripts do harness e seus testes (conferência do Prettier no commit, commitlint)
 ├── .github/
 │   ├── workflows/ci.yml      lint, type check, testes, e2e, evals, build da documentação, audit
 │   ├── workflows/docs.yml    publica a documentação no GitHub Pages
@@ -177,7 +179,7 @@ Salvas em UTC (timestamptz) e exibidas no fuso do usuário (padrão America/Sao_
 ## Ambiente e ferramentas
 - Node LTS (20 ou superior) e npm workspaces
 - ESLint + Prettier; type check com tsc --noEmit em cada app
-- Husky no pre-commit: lint e type check
+- Husky: pre-commit com lint, type check e Prettier nos arquivos do commit; commit-msg com commitlint
 - Testes: Vitest (unitários), Supertest (rotas), Playwright (e2e), evals (evals/)
 - CI: GitHub Actions em todo PR e na main; Postgres em container para os testes; build da documentação
 - Revisão: Gemini Code Assist comentando nos PRs
