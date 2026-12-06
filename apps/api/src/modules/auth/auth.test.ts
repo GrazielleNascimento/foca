@@ -125,6 +125,7 @@ describe('autenticação com sessão real (Better Auth)', () => {
       BETTER_AUTH_SECRET: 'x'.repeat(32),
       BETTER_AUTH_URL: 'https://foca.example',
       WEB_ORIGIN: 'https://foca.example',
+      TRUST_PROXY: '2',
     });
     const res = await request(app)
       .post(`${AUTH}/sign-up/email`)

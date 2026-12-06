@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { testarIsolamentoEntreUsuarios } from '../../test/autorizacao.js';
 import { buildTestApp, como } from '../../test/helpers.js';
 
 const BASE = '/api/v1/exemplo/notas';
@@ -47,4 +48,13 @@ describe('módulo de exemplo (modelo para os módulos reais)', () => {
     expect(res.status).toBe(400);
     expect(res.body.error.message).toContain('id');
   });
+});
+
+// Modelo de teste de autorização: todo módulo novo repete esta chamada com o seu recurso.
+testarIsolamentoEntreUsuarios({
+  id: 'API-11',
+  recurso: 'nota',
+  criar: (dono) => dono.post(BASE).send({ titulo: 'só minha' }),
+  caminhoDoRecurso: (id) => `${BASE}/${id}`,
+  caminhoDaLista: BASE,
 });

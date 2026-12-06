@@ -30,6 +30,7 @@ describe('requireAuth', () => {
       DATABASE_URL: 'postgresql://x',
       BETTER_AUTH_SECRET: 'x'.repeat(32),
       BETTER_AUTH_URL: 'https://api.exemplo.com',
+      TRUST_PROXY: '2',
     });
     // Em produção a rota de exemplo nem existe (404); em desenvolvimento ela existe e deve negar o bypass.
     const res = await request(app).get(ROTA_PRIVADA).set('x-test-user-id', 'u1');

@@ -43,8 +43,21 @@ describe('config', () => {
       DATABASE_URL: 'postgresql://x',
       BETTER_AUTH_SECRET: 'x'.repeat(32),
       BETTER_AUTH_URL: 'https://api.exemplo.com',
+      TRUST_PROXY: '2',
     });
     expect(config.NODE_ENV).toBe('production');
+    expect(config.TRUST_PROXY).toBe(2);
+  });
+
+  it('SEG-02: em produção exige TRUST_PROXY explícito (0 vale; a falta é erro)', () => {
+    const base = {
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgresql://x',
+      BETTER_AUTH_SECRET: 'x'.repeat(32),
+      BETTER_AUTH_URL: 'https://api.exemplo.com',
+    };
+    expect(() => loadConfig(base)).toThrowError(/TRUST_PROXY/);
+    expect(loadConfig({ ...base, TRUST_PROXY: '0' }).TRUST_PROXY).toBe(0);
   });
 
   it('API-10: variável vazia (como no .env.example) conta como ausente', () => {
