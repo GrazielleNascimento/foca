@@ -24,6 +24,7 @@ A versão fica fixada em `.nvmrc` (hoje 26, a LTS). O CI lê esse arquivo e o `e
 | `npm run db:migrate` | `prisma migrate dev` em apps/api |
 | `npm run db:migrate:deploy` | `prisma migrate deploy` (CI e produção) |
 | `npm run db:studio` | Prisma Studio |
+| `npm run audit:ci` | Auditoria de dependências (bloqueia aviso alto ou crítico fora de `tools/audit-allowlist.json`) |
 | `npm run db:seed` | Dados de demonstração (usuário `usuario-demo`; não roda em produção; pode repetir) |
 | `npm run agent:log -- <runId>` | Mostra uma execução de agente passo a passo |
 | `npm run docs:dev` | Site da documentação em modo desenvolvimento (Docusaurus) |
@@ -38,6 +39,12 @@ Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda
 - Ao terminar, rode `npm run lint && npm run typecheck && npm test`, faça push da branch e abra um Pull Request para a `main`, usando o template e citando os IDs da spec.
 - Nunca faça merge direto na `main` (ela é protegida). O merge é feito por mim, após a revisão do PR.
 - Pode criar branch, commitar, fazer push e abrir PR sem pedir permissão.
+
+## CI e revisão por agente
+- O CI (`.github/workflows/ci.yml`) tem os jobs `quality`, `e2e`, `audit`, `docs` e `evals` (só em PR). Os quatro primeiros são obrigatórios para o merge; reproduza localmente com os comandos da tabela acima.
+- Aviso do `npm audit` que não dá para corrigir só entra em `tools/audit-allowlist.json` com motivo e data de validade.
+- O Gemini Code Assist comenta em cada PR (regras em `.gemini/styleguide.md`). Responda cada comentário: corrija em **commit novo** e cite o hash na resposta, ou explique por que discorda. Nada de force push para sumir com comentário. Para nova revisão, comente `/gemini review`. Detalhes em specs/ANI-04-ci-e-protecao.md.
+- Proteção da main, secret scanning e secrets do GitHub são configurados pela dona do repositório.
 
 ## Estrutura
 - apps/web: React + Vite + TS, por funcionalidade em src/features/ (components, hooks, services, types); código compartilhado em src/lib/ (api, datas, layout, ui do shadcn, mocks), conforme docs/arquitetura.md. Os testes ficam ao lado do código e começam com o ID do critério.
