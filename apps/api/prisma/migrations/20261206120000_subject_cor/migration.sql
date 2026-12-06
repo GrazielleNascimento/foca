@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Subject" ADD COLUMN "cor" TEXT NOT NULL DEFAULT '#6366F1';
