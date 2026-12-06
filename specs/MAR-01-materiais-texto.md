@@ -16,13 +16,13 @@ Um módulo novo, `apps/api/src/modules/materials/`, com routes, controller, serv
 
 | ID | Critério (EARS) | Verificado por |
 |---|---|---|
-| MAT-01 | Quando a pessoa enviar `POST /materials/text` com título, texto de até 20.000 caracteres e, se quiser, uma matéria sua (`subjectId`), o sistema deve salvar o material (tipo `texto`) vinculado a ela e responder 201 com o material criado. | rota |
+| MAT-01 | Quando a pessoa enviar `POST /materials/text` com título, texto de até 20.000 caracteres e, se quiser, uma matéria sua (`subjectId`), o sistema deve salvar o material (tipo `texto`) vinculado a ela e responder 201 com o material criado (campos da lista mais `caracteres`, sem repetir o texto). | rota |
 | MAT-08 | Se uma pessoa tentar ler ou apagar o material de outra (ou um que não existe), então o sistema deve responder 404 `NOT_FOUND`, sem revelar que ele existe e sem alterar nada. | rota (autorização) |
 | MAT-12 | O sistema deve dividir o texto de cada material em trechos de até 1.500 caracteres, numerados em ordem, e gravá-los na mesma transação do material, para a busca em português usar a coluna `tsv` gerada pelo banco. | unitário, rota |
 | MMT-01 | Se uma requisição a `/materials` chegar sem sessão válida, então o sistema deve responder 401 `UNAUTHORIZED`. | rota |
 | MMT-02 | Se o texto estiver vazio (ou só com espaços) ou tiver mais de 20.000 caracteres, ou se o título estiver vazio, então o sistema deve responder 400 `VALIDATION_ERROR` com o nome do campo, sem repetir o valor e sem criar nada. | rota |
-| MMT-03 | Quando a pessoa pedir `GET /materials`, o sistema deve devolver só os materiais dela, do mais recente para o mais antigo, cada um com `id`, `tipo`, `titulo`, `subjectId`, `caracteres` e `criadoEm`, sem o texto completo. | rota |
-| MMT-04 | Quando a pessoa pedir `GET /materials/:id` de um material dela, o sistema deve devolver os campos da lista mais o `textoCompleto`. | rota |
+| MMT-03 | Quando a pessoa pedir `GET /materials`, o sistema deve devolver só os materiais dela, do mais recente para o mais antigo, cada um com `id`, `tipo`, `titulo`, `subjectId` e `criadoEm`, sem o texto completo e sem `caracteres` (a lista não carrega o texto, e o esquema não tem coluna de tamanho). | rota |
+| MMT-04 | Quando a pessoa pedir `GET /materials/:id` de um material dela, o sistema deve devolver os campos da lista mais `caracteres` e o `textoCompleto`. | rota |
 | MMT-05 | Quando a pessoa pedir `DELETE /materials/:id` de um material dela, o sistema deve apagá-lo junto com seus trechos e responder 204. | rota |
 | MMT-06 | Se o `id` da URL não for um UUID, então o sistema deve responder 400 `VALIDATION_ERROR`. | rota |
 | MMT-07 | O sistema deve ignorar `userId` enviado no corpo: o dono vem sempre da sessão. | rota (autorização) |
@@ -81,10 +81,10 @@ Cenário: material de outro usuário (MAT-08)
 
 Pontos que pedem seu OK:
 
-1. **Tamanho do trecho: 1.500 caracteres**, valor de `docs/agentes/conteudos.md`. É um teto: a função corta preferindo fim de parágrafo, depois fim de frase, depois espaço, e só corta no meio de uma palavra se não houver nenhum espaço. Sem sobreposição entre trechos.
+1. **Tamanho do trecho: 1.500 caracteres**, valor de `docs/agentes/conteudos.md`. É um teto: a função corta preferindo fim de parágrafo, depois fim de frase, depois espaço, e só corta no meio de uma palavra se não houver nenhum espaço. Os cortes por parágrafo e por frase só valem se o trecho ficar com pelo menos 750 caracteres (metade do teto); abaixo disso, a função cai para o corte por espaço, para não gerar trechos minúsculos. Sem sobreposição entre trechos.
 2. **Corpo do POST:** `{ titulo, texto }`. `titulo` é obrigatório (1 a 200 caracteres, aparado). O texto é aparado antes de contar e de salvar. `subjectId` é opcional (confirmado: `Material.subjectId` existe no `schema.prisma`) e, se vier, precisa ser matéria do próprio usuário (404 caso contrário, como na GRA-03).
 3. **Limite de caracteres** conta `string.length` do texto aparado.
-4. **Resposta** da criação e da leitura traz só o contrato acima (sem `userId`); a lista não traz o texto, para não pesar.
+4. **Resposta** traz só o contrato acima (sem `userId`). A lista não traz o texto nem `caracteres`; a criação traz `caracteres`; a leitura por id traz `caracteres` e `textoCompleto`.
 5. **Exclusão** apaga os trechos pelo `onDelete: Cascade` do esquema, sem alterar `schema.prisma`; um teste confirma que nenhum trecho sobra. É a única exclusão do módulo e só age sobre material do próprio usuário; não há tool de agente para ela.
 6. **Id inexistente e id de outro usuário** respondem igual (404), em uma consulta só com `id` e `userId`.
 
