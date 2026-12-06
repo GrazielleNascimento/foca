@@ -32,6 +32,8 @@ Formato: decisão, motivo e data. Ao mudar uma decisão, não apagar: registrar 
 
 12. **Documentação dividida em instruções enxutas + arquivos de referência.** Os arquivos vão para docs/ do repositório, que passa a ser a fonte da verdade.
 
+49. **Publicação (ANI-06): Render, Vercel e Pages no plano gratuito, configuração versionada e Sentry sem dados pessoais.** `render.yaml` (Blueprint) sobe a API com `db:migrate:deploy` antes do start e `autoDeployTrigger: checksPass`; `apps/web/vercel.json` repassa `/api` para a API, de modo que o cookie de sessão fique no domínio do front, e por isso `BETTER_AUTH_URL` e `WEB_ORIGIN` são a URL da Vercel. O Sentry usa o SDK 11, que coleta quase tudo por padrão, então cada categoria de `dataCollection` é desligada e um `beforeSend` remove usuário, cabeçalhos, corpo e parâmetros da URL (testado). Sem DSN, nada é enviado. O backup é um `pg_dump` manual com a conexão direta, guardado fora do repositório (público) e fora dos artefatos do GitHub, porque o dump tem dados pessoais; um backup agendado no CI ficou de fora por esse motivo. Segredos nunca entram no repositório: o Render gera o `BETTER_AUTH_SECRET` e os demais valores são preenchidos no painel. O nome `foca-api` no rewrite precisa bater com o serviço do Render. Para depois: `trust proxy` no Express e rate limit (ANI-07).
+
 ## Pendências fechadas (01/12/2026)
 
 13. **Banco: Neon.** Descartado: Supabase, que pausa o projeto após 1 semana sem uso e só volta por ação manual. O Neon acorda em milissegundos, oferece 1 GB por projeto e restauração das últimas 6 horas. ADR 0003.

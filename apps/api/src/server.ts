@@ -1,6 +1,7 @@
 import { createApp } from './app.js';
 import { loadConfig } from './lib/config.js';
 import { createLogger } from './lib/logger.js';
+import { iniciarSentry } from './lib/sentry.js';
 
 // Falha ao subir, com a lista de variáveis inválidas, se a configuração estiver errada.
 function carregarConfig() {
@@ -14,6 +15,7 @@ function carregarConfig() {
 
 const config = carregarConfig();
 const logger = createLogger(config);
+iniciarSentry(config);
 const app = createApp({ config, logger });
 
 const server = app.listen(config.PORT, () => {

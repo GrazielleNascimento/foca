@@ -18,6 +18,7 @@ Cada critério tem um ID (ex.: TAR-04). Todo teste que valida um critério come�
 | GRA-02-auth-rotas.md | Cadastro, login e proteção de rotas (tarefa GRA-02) | AUT |
 | GRA-04-tela-tarefas.md | Tela de tarefas (tarefa GRA-04): lista, criação, edição, status e filtros | TTA |
 | ANI-01-base-api.md | Base da API (tarefa ANI-01): config, erro padrão, requireAuth, health e registro de módulos | API |
+| ANI-06-publicacao.md | Publicação e monitoramento (tarefa ANI-06): Render, Vercel, Pages, Sentry sem dados pessoais e backup | SEN, DEP |
 | ANI-02-schema-prisma.md | Banco de dados (tarefa ANI-02): schema Prisma, migration inicial, busca em português e seed | DB |
 | tarefas.md | Login e tarefas | TAR |
 | foco.md | Timer de foco | FOC |

@@ -1,0 +1,32 @@
+# Blueprint do Render para a API (ANI-06). Passo a passo em docs/deploy.md.
+# Os valores marcados com sync: false são preenchidos no painel do Render (nunca no repositório).
+services:
+  - type: web
+    name: foca-api
+    runtime: node
+    plan: free
+    region: oregon
+    # Só as dependências da API; o postinstall gera o cliente do Prisma.
+    buildCommand: npm ci --workspace=@estudos/api --include-workspace-root && npm run build -w apps/api
+    # As migrations rodam a cada subida (idempotente); se falharem, a API não sobe com o banco desatualizado.
+    startCommand: npm run db:migrate:deploy -w apps/api && npm run start -w apps/api
+    healthCheckPath: /api/v1/health
+    # Só publica depois que o CI do commit passar.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL # conexão com pool (host -pooler) da branch production do Neon
+        sync: false
+      - key: DATABASE_URL_UNPOOLED # conexão direta, usada só pelo prisma migrate deploy
+        sync: false
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: BETTER_AUTH_URL # URL pública do front na Vercel (o front fala com /api no mesmo domínio)
+        sync: false
+      - key: WEB_ORIGIN # mesma URL da Vercel
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: LOG_LEVEL
+        value: info
