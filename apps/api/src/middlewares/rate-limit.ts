@@ -36,7 +36,9 @@ export function createRateLimit({ janelaMs, max, porUsuario = false, ignorar }: 
 
 /**
  * Limite para as rotas pesadas ou que gastam cota de IA (materiais, resumo, áudio e agentes): 10 por minuto por pessoa.
- * Uso no router do módulo, depois do requireAuth: `router.use('/materials', requireAuth, limiteDeUsoPesado)`.
+ * Uso no router do módulo, depois do requireAuth: `router.use('/materials', requireAuth, criarLimiteDeUsoPesado())`.
  * Vem somado aos limites diários por pessoa (AiUsage), que são regra de negócio.
  */
-export const limiteDeUsoPesado: RequestHandler = createRateLimit({ janelaMs: 60_000, max: 10, porUsuario: true });
+export function criarLimiteDeUsoPesado(): RequestHandler {
+  return createRateLimit({ janelaMs: 60_000, max: 10, porUsuario: true });
+}

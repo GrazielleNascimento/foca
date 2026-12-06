@@ -30,7 +30,7 @@ export function createApp({ config, logger, auth, resolveSession }: AppDeps): Ex
   const app = express();
   app.disable('x-powered-by');
   // Atrás de proxies (Vercel e Render), o IP real vem de X-Forwarded-For; o rate limit depende disso.
-  app.set('trust proxy', config.TRUST_PROXY);
+  app.set('trust proxy', config.TRUST_PROXY ?? 0);
 
   app.use(createRequestLogger(logger));
   // Cabeçalhos de segurança (nosniff, HSTS, frame-ancestors, CSP restritiva etc.). A API só devolve JSON.
@@ -43,9 +43,14 @@ export function createApp({ config, logger, auth, resolveSession }: AppDeps): Ex
     API_PREFIX,
     createRateLimit({ janelaMs: 60_000, max: config.API_RATE_LIMIT_MAX, ignorar: (p) => p === '/health' }),
   );
+  // Todo POST de /auth (login, cadastro e o que um plugin futuro acrescentar), menos sair, que não testa senha.
   app.post(
-    [`${API_PREFIX}/auth/sign-in/email`, `${API_PREFIX}/auth/sign-up/email`],
-    createRateLimit({ janelaMs: 15 * 60_000, max: config.AUTH_RATE_LIMIT_MAX }),
+    `${API_PREFIX}/auth/*splat`,
+    createRateLimit({
+      janelaMs: 15 * 60_000,
+      max: config.AUTH_RATE_LIMIT_MAX,
+      ignorar: (p) => p.endsWith('/sign-out'),
+    }),
   );
 
   // Documentação OpenAPI: as rotas se registram em `docs` (lib/openapi.ts) com os mesmos schemas Zod da validação.

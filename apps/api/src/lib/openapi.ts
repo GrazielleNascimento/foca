@@ -72,7 +72,7 @@ export class DocsRegistry {
             type: 'apiKey',
             in: 'cookie',
             name: 'better-auth.session_token',
-            description: 'Cookie de sessão do Better Auth (login em /auth/sign-in/email).',
+            description: 'Cookie de sessão do Better Auth, definido pelo login em /auth/sign-in/email (em produção o nome ganha o prefixo __Secure-).',
           },
         },
         schemas: {

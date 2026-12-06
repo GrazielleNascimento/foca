@@ -52,6 +52,39 @@ describe('rate limit', () => {
   });
 });
 
+describe('rate limit: IP forjado e rotas de autenticação', () => {
+  const origem = 'http://localhost:5173';
+
+  it('SEG-03: com TRUST_PROXY=0, um X-Forwarded-For forjado não escapa do limite de login', async () => {
+    const { app } = buildAuthTestApp({ AUTH_RATE_LIMIT_MAX: '2' });
+    const corpo = { email: 'ana@example.com', password: 'senha-errada-123' };
+    for (const falso of ['1.1.1.1', '2.2.2.2']) {
+      const r = await request(app)
+        .post('/api/v1/auth/sign-in/email')
+        .set('Origin', origem)
+        .set('X-Forwarded-For', falso)
+        .send(corpo);
+      expect(r.status).toBe(401);
+    }
+    const r = await request(app)
+      .post('/api/v1/auth/sign-in/email')
+      .set('Origin', origem)
+      .set('X-Forwarded-For', '3.3.3.3')
+      .send(corpo);
+    expect(r.status).toBe(429);
+  });
+
+  it('SEG-03: o limite vale para todo POST de /auth, menos sair', async () => {
+    const { app } = buildAuthTestApp({ AUTH_RATE_LIMIT_MAX: '2' });
+    for (let i = 0; i < 2; i++) {
+      await request(app).post('/api/v1/auth/change-password').set('Origin', origem).send({});
+    }
+    expect((await request(app).post('/api/v1/auth/change-password').set('Origin', origem).send({})).status).toBe(429);
+    // sair não conta e o login do mesmo IP continua bloqueado pelo mesmo contador
+    expect((await request(app).post('/api/v1/auth/sign-out').set('Origin', origem).send({})).status).not.toBe(429);
+  });
+});
+
 describe('documentação OpenAPI', () => {
   it('SEG-04: /api/v1/openapi.json descreve as rotas registradas, com cadeado nas privadas', async () => {
     const { app } = buildTestApp();
