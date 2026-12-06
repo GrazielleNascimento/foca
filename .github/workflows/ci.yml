@@ -23,6 +23,8 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/estudos_test
+      # Os e2e usam o mesmo Postgres descartável do job; só apagam contas e2e-*@exemplo.test
+      E2E_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/estudos_test
       BETTER_AUTH_SECRET: ci-only-secret
       BETTER_AUTH_URL: http://localhost:3000
       WEB_ORIGIN: http://localhost:5173
