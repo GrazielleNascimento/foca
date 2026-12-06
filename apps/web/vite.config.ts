@@ -13,7 +13,8 @@ export default defineConfig({
   },
   server: {
     // Sem o mock (VITE_USAR_MOCK), as chamadas a /api vão para a API local (npm run dev:api), no mesmo domínio do front.
-    proxy: { '/api': { target: 'http://localhost:3000', changeOrigin: false } },
+    // API_PROXY_TARGET muda o destino (os e2e sobem a API em outra porta).
+    proxy: { '/api': { target: process.env.API_PROXY_TARGET ?? 'http://localhost:3000', changeOrigin: false } },
   },
   test: {
     environment: 'jsdom',
