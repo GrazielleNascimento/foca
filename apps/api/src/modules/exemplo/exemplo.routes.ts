@@ -1,7 +1,37 @@
 import { Router, type RequestHandler } from 'express';
+import { docs } from '../../lib/openapi.js';
 import { ExemploController } from './exemplo.controller.js';
 import { ExemploRepository } from './exemplo.repository.js';
 import { ExemploService } from './exemplo.service.js';
+import { criarNotaSchema, idSchema, notaSchema } from './exemplo.schemas.js';
+
+// Padrão para os módulos: documente cada rota com os schemas Zod que ela já usa para validar.
+docs.registrar({
+  metodo: 'get',
+  caminho: '/exemplo/notas',
+  resumo: 'Lista as notas da pessoa',
+  tag: 'Exemplo',
+  privada: true,
+  respostas: { 200: { descricao: 'Notas.', schema: notaSchema.array() } },
+});
+docs.registrar({
+  metodo: 'post',
+  caminho: '/exemplo/notas',
+  resumo: 'Cria uma nota',
+  tag: 'Exemplo',
+  privada: true,
+  corpo: criarNotaSchema,
+  respostas: { 201: { descricao: 'Criada.', schema: notaSchema } },
+});
+docs.registrar({
+  metodo: 'get',
+  caminho: '/exemplo/notas/:id',
+  resumo: 'Lê uma nota (404 se for de outra pessoa)',
+  tag: 'Exemplo',
+  privada: true,
+  parametros: idSchema,
+  respostas: { 200: { descricao: 'Nota.', schema: notaSchema } },
+});
 
 /**
  * MÓDULO DE EXEMPLO. Mostra o padrão routes, controller, service e repository para copiar.
