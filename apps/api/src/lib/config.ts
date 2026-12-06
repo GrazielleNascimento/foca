@@ -13,6 +13,8 @@ const envSchema = z
     DATABASE_URL: opcional(z.string().min(1)),
     BETTER_AUTH_SECRET: opcional(z.string().min(1)),
     BETTER_AUTH_URL: opcional(z.url()),
+    // Monitoramento de erros (plano gratuito do Sentry). Sem valor, o envio fica desligado.
+    SENTRY_DSN: opcional(z.url()),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;
