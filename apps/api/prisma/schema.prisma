@@ -75,6 +75,8 @@ model Subject {
   id       String   @id @default(uuid())
   userId   String
   nome     String
+  /// Cor da matéria em #RRGGBB. O padrão (índigo do tema) só vale para matérias anteriores à migration.
+  cor      String   @default("#6366F1")
   criadaEm DateTime @default(now()) @db.Timestamptz(3)
 
   tasks     Task[]

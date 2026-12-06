@@ -26,6 +26,7 @@ interface Erros {
 }
 
 const MENSAGEM_PRAZO_INVALIDO = 'Prazo inválido. Use o formato 25/12/2026 e 14:30.';
+const MENSAGEM_PLANEJADA_INVALIDA = 'Data planejada inválida. Preencha o dia e a hora, por exemplo 25/12/2026 e 14:30.';
 
 /** Converte "DD/MM/AAAA" e "HH:mm" em "AAAA-MM-DDTHH:mm"; devolve null se não for uma data real. */
 function paraIsoLocal(dia: string, hora: string): string | null {
@@ -50,13 +51,7 @@ function dividirDataLocal(utc: string | null | undefined): { dia: string; hora: 
   return { dia, hora };
 }
 
-export function FormularioDeTarefa({
-  materias,
-  aberto,
-  aoFechar,
-  tarefaInicial,
-  tarefaId,
-}: PropsFormularioDeTarefa) {
+export function FormularioDeTarefa({ materias, aberto, aoFechar, tarefaInicial, tarefaId }: PropsFormularioDeTarefa) {
   const cliente = useQueryClient();
   const refTitulo = useRef<HTMLInputElement>(null);
   const refPrazoDia = useRef<HTMLInputElement>(null);
@@ -116,7 +111,7 @@ export function FormularioDeTarefa({
     const temPlanejada = plannedDateDia !== '' || plannedDateHora !== '';
     const plannedDateIso = temPlanejada ? paraIsoLocal(plannedDateDia, plannedDateHora) : null;
     if (temPlanejada && !plannedDateIso) {
-      novoErros.plannedDate = MENSAGEM_PRAZO_INVALIDO;
+      novoErros.plannedDate = MENSAGEM_PLANEJADA_INVALIDA;
     }
 
     if (estimatedMinutes) {
@@ -227,7 +222,10 @@ export function FormularioDeTarefa({
                   </option>
                 ))}
               </select>
-              <ChevronDown aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none opacity-50" />
+              <ChevronDown
+                aria-hidden="true"
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none opacity-50"
+              />
             </div>
           </div>
 

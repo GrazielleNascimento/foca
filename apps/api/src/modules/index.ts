@@ -1,22 +1,25 @@
 import { Router, type RequestHandler } from 'express';
-import type { Config } from '../lib/config.js';
-import { createExemploRouter } from './exemplo/exemplo.routes.js';
+import type { PrismaClient } from '../lib/prisma.js';
 import { createHealthRouter } from './health/health.routes.js';
+import { createSubjectsRouter } from './subjects/subjects.routes.js';
+import { createTasksRouter } from './tasks/tasks.routes.js';
 
 export interface ModuleDeps {
-  config: Config;
   requireAuth: RequestHandler;
+  prisma?: PrismaClient;
 }
 
 /**
  * Registro dos módulos: cada módulo novo adiciona UMA linha aqui.
  * Rotas privadas recebem o requireAuth; rotas públicas (health, auth) não.
  */
-export function createModulesRouter({ config, requireAuth }: ModuleDeps): Router {
+export function createModulesRouter({ requireAuth, prisma }: ModuleDeps): Router {
   const router = Router();
   router.use(createHealthRouter());
-  if (config.NODE_ENV !== 'production') router.use(createExemploRouter(requireAuth));
-  // router.use(createTasksRouter(requireAuth));   // GRA-03
+  if (prisma) {
+    router.use(createSubjectsRouter(requireAuth, prisma));
+    router.use(createTasksRouter(requireAuth, prisma));
+  }
   // router.use(createMaterialsRouter(requireAuth)); // MAR-01
   return router;
 }

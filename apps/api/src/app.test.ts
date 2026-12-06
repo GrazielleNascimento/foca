@@ -1,10 +1,19 @@
 import express from 'express';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadConfig } from './lib/config.js';
 import { createLogger } from './lib/logger.js';
 import { AppError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from './lib/errors.js';
 import { createErrorHandler, notFoundHandler } from './middlewares/error-handler.js';
+import { criarBancoDeTeste, type BancoDeTeste } from './test/banco.js';
 import { buildTestApp, request } from './test/helpers.js';
+
+let banco: BancoDeTeste;
+beforeAll(async () => {
+  banco = await criarBancoDeTeste();
+}, 60_000);
+afterAll(async () => {
+  await banco.fechar();
+});
 
 describe('app', () => {
   it('API-01: GET /api/v1/health responde 200 sem sessão', async () => {
@@ -22,12 +31,12 @@ describe('app', () => {
   });
 
   it('API-05: JSON malformado responde 400 INVALID_JSON', async () => {
-    const { app } = buildTestApp();
+    const { app } = buildTestApp({}, banco.prisma);
     const res = await request(app)
-      .post('/api/v1/exemplo/notas')
+      .post('/api/v1/subjects')
       .set('x-test-user-id', 'u1')
       .set('Content-Type', 'application/json')
-      .send('{"titulo": ');
+      .send('{"nome": ');
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('INVALID_JSON');
   });

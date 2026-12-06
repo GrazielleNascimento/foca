@@ -44,7 +44,7 @@ Nenhuma arquitetura garante segurança, velocidade ou disponibilidade sozinha. E
 - Testes de autorização obrigatórios em todo módulo novo
 
 ## Harness e CI
-- Husky no pre-commit: lint e type check
+- Husky: pre-commit com lint, type check e Prettier nos arquivos do commit; commit-msg com commitlint (regra determinística de commits da rubrica)
 - GitHub Actions em todo PR e na main: lint, type check, testes, e2e, build da documentação, evals (só em PR) e npm audit
 - Publicação da documentação no GitHub Pages a cada push na main que mexa em docs/, specs/ ou apps/docs/
 - Postgres em container no CI

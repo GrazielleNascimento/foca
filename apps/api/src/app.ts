@@ -1,6 +1,7 @@
 import express, { type Express } from 'express';
 import type { Config } from './lib/config.js';
 import type { Logger } from './lib/logger.js';
+import type { PrismaClient } from './lib/prisma.js';
 import { createErrorHandler, notFoundHandler } from './middlewares/error-handler.js';
 import { createRequestLogger } from './middlewares/request-logger.js';
 import { createRequireAuth, type SessionResolver } from './middlewares/require-auth.js';
@@ -11,12 +12,14 @@ export interface AppDeps {
   logger: Logger;
   /** Leitura da sessão real. Até o ANI-05 (Better Auth) não existe: só o bypass de teste autentica. */
   resolveSession?: SessionResolver;
+  /** Cliente do banco. Sem ele (dev sem DATABASE_URL), os módulos que dependem do banco não são registrados. */
+  prisma?: PrismaClient;
 }
 
 export const API_PREFIX = '/api/v1';
 
 /** Monta o app Express sem abrir a porta, para os testes usarem com Supertest. */
-export function createApp({ config, logger, resolveSession }: AppDeps): Express {
+export function createApp({ config, logger, resolveSession, prisma }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
 
@@ -24,7 +27,7 @@ export function createApp({ config, logger, resolveSession }: AppDeps): Express 
   app.use(express.json({ limit: '1mb' }));
 
   const requireAuth = createRequireAuth(config, resolveSession);
-  app.use(API_PREFIX, createModulesRouter({ config, requireAuth }));
+  app.use(API_PREFIX, createModulesRouter({ requireAuth, prisma }));
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(logger));
