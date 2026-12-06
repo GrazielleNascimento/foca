@@ -1,0 +1,16 @@
+# Gerados, dependências e arquivos que não são nossos
+node_modules/
+build/
+dist/
+.docusaurus/
+coverage/
+**/generated/
+package-lock.json
+skills-lock.json
+apps/web/public/mockServiceWorker.js
+.agents/
+.claude/
+# Texto (docs, specs, README) não passa pelo Prettier: as tabelas e o markdown são escritos à mão
+*.md
+# Migrations do Prisma são geradas
+apps/api/prisma/migrations/
