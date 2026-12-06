@@ -1,6 +1,7 @@
 import { useRef, useState, type SyntheticEvent } from 'react';
 import { z } from 'zod';
 import { Alert, AlertDescription } from '@/lib/ui/alert';
+import { LinkDePrivacidade } from '@/features/privacidade/LinkDePrivacidade';
 import { Button } from '@/lib/ui/button';
 import { Input } from '@/lib/ui/input';
 import { Label } from '@/lib/ui/label';
@@ -110,6 +111,7 @@ export function FormularioDeAcesso({ modo, aoEnviar }: PropsFormulario) {
       <Button type="submit" disabled={enviando}>
         {cadastro ? 'Criar conta' : 'Entrar'}
       </Button>
+      <LinkDePrivacidade className="text-center" />
     </form>
   );
 }
