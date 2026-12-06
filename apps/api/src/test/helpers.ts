@@ -50,7 +50,12 @@ export function como(app: Express, userId: string) {
   return {
     get: (url: string) => agente.get(url).set(TEST_USER_HEADER, userId),
     post: (url: string) => agente.post(url).set(TEST_USER_HEADER, userId),
+    patch: (url: string) => agente.patch(url).set(TEST_USER_HEADER, userId),
+    delete: (url: string) => agente.delete(url).set(TEST_USER_HEADER, userId),
   };
 }
 
 export { request };
+
+/** Tipo do cliente devolvido por `como(app, userId)`. */
+export type ClienteComo = ReturnType<typeof como>;
