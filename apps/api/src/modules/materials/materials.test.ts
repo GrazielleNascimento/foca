@@ -173,7 +173,7 @@ describe('materiais: autorização (MAT-08)', () => {
 
     const res = await como(app, 'u2').delete(`${BASE}/${id}`);
     expect(res.status).toBe(404);
-    expect(res.body.error.code).toBe('NOT_FOUND');
+    expect(res.body).toEqual({ error: { code: 'NOT_FOUND', message: 'Material não encontrado.' } });
 
     const doDono = await como(app, 'u1').get(`${BASE}/${id}`);
     expect(doDono.status).toBe(200);
