@@ -38,7 +38,7 @@ Verificado por (testes):
 | ID | Teste |
 |---|---|
 | MAT-12 (divisão) | `apps/api/src/modules/materials/trechos.test.ts` |
-| MAT-01, MAT-08, MAT-12 (gravação), MMT-01 a MMT-09 | `apps/api/src/modules/materials/materials.test.ts` |
+| MAT-01, MAT-08, MAT-12 (gravação, `tsv`, DELETE), MMT-01 a MMT-09 | `apps/api/src/modules/materials/materials.test.ts` |
 
 ## 4. Cenários BDD
 
