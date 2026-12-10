@@ -39,7 +39,9 @@ Regras:
 - Nunca aceite userId como parâmetro.
 - Ids vindos do modelo: busque com where { id, userId }; se não achar, retorne erro NOT_FOUND.
 - Não use try/catch para esconder erro: o defineTool já converte exceções em `{ ok: false, error }` para o loop.
-- Conteúdo escrito pelo usuário (ex.: resumos) volta entre `<conteudo_do_usuario>` e `</conteudo_do_usuario>`.
+- Conteúdo escrito pelo usuário (ex.: resumos) volta embrulhado por `conteudoDoUsuario(texto)` (`tools/conteudo-do-usuario.ts`), que o coloca entre `<conteudo_do_usuario>` e `</conteudo_do_usuario>` e neutraliza marcas iguais dentro do texto. Nunca monte as marcas à mão.
+- `execute` pode lançar `AppError` (ex.: `NotFoundError`): o `code` e a message voltam ao modelo. Qualquer outro erro vira `INTERNAL_ERROR` genérico e o detalhe vai só para o log.
+- O retorno é limitado a `TOOL_RESULT_MAX_CHARS` (20000 caracteres de JSON; texto do usuário vem entre marcas que o corte sempre fecha). Devolva só o necessário (ex.: `slice(0, 50)`), em vez de contar com o corte.
 - Registre a tool em tools/index.ts e inclua-a na definição do agente certo (agent/definitions/).
 - Tool compartilhada pelos dois agentes fica em um único arquivo.
 
