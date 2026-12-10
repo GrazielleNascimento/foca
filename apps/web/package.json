@@ -46,7 +46,7 @@
     "eslint-plugin-react-hooks": "^5.1.0",
     "globals": "^15.0.0",
     "jsdom": "^25.0.0",
-    "msw": "^2.15.0",
+    "msw": "^3.0.9",
     "typescript": "~7.0.2",
     "typescript-eslint": "^8.0.0",
     "vite": "^6.0.0",
