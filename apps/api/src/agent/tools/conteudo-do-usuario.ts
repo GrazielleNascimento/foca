@@ -13,6 +13,6 @@ export const FECHA_CONTEUDO = '</conteudo_do_usuario>';
  * conteúdo não consiga "fechar" o bloco e escrever instruções fora dele.
  */
 export function conteudoDoUsuario(texto: string): string {
-  const seguro = texto.replace(/<(\s*\/?\s*)conteudo_do_usuario/gi, '‹$1conteudo_do_usuario');
+  const seguro = texto.replace(/<(\/?)conteudo_do_usuario\s*>/gi, '‹$1conteudo_do_usuario>');
   return `${ABRE_CONTEUDO}\n${seguro}\n${FECHA_CONTEUDO}`;
 }
