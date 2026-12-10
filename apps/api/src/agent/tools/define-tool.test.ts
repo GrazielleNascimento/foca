@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { NotFoundError } from '../../lib/errors.js';
 import type { Logger } from '../../lib/logger.js';
-import { conteudoDoUsuario } from './conteudo-do-usuario.js';
+import { ABRE_CONTEUDO, conteudoDoUsuario, FECHA_CONTEUDO } from './conteudo-do-usuario.js';
 import {
   defineTool,
   executeTool,
@@ -148,6 +148,38 @@ describe('executeTool', () => {
       expect((result.data as string).length).toBeLessThan(TOOL_RESULT_MAX_CHARS + 100);
     }
     expect(serializarResultado(result).length).toBeLessThan(TOOL_RESULT_MAX_CHARS * 2);
+  });
+
+  it('HOM-02: texto de 8.000 caracteres com quebras de linha e aspas cabe inteiro, com o bloco fechado', async () => {
+    const texto = 'Linha com "aspas"\n'.repeat(500).slice(0, 8000);
+    expect(texto).toHaveLength(8000);
+    const lerMaterial = defineTool({
+      name: 'ler_material',
+      description: 'Lê uma parte do material.',
+      parameters: z.object({}),
+      execute: () => ({ titulo: 'Aula 1', tipo: 'texto', parte: 1, totalDePartes: 1, texto: conteudoDoUsuario(texto) }),
+    });
+    const result = await executeTool([lerMaterial], { name: 'ler_material', args: {} }, ctx);
+    expect(result.ok && result.truncated).toBeFalsy();
+    expect(JSON.stringify(result)).toContain(JSON.stringify(texto).slice(1, -1));
+  });
+
+  it('HOM-02: corte no meio do bloco do usuário fecha o bloco e sinaliza o corte', async () => {
+    const lerMaterial = defineTool({
+      name: 'ler_material',
+      description: 'Lê uma parte do material.',
+      parameters: z.object({}),
+      execute: () => ({ texto: conteudoDoUsuario('linha\n'.repeat(100)) }),
+    });
+    for (const max of [200, 201, 215, 230]) {
+      const result = await executeTool([lerMaterial], { name: 'ler_material', args: {} }, ctx, { maxChars: max });
+      expect(result).toMatchObject({ ok: true, truncated: true });
+      if (!result.ok) continue;
+      const data = result.data as string;
+      expect(data.split(ABRE_CONTEUDO)).toHaveLength(2);
+      expect(data.split(FECHA_CONTEUDO)).toHaveLength(2);
+      expect(data.indexOf(FECHA_CONTEUDO)).toBeGreaterThan(data.indexOf(ABRE_CONTEUDO));
+    }
   });
 
   it('HOM-02: retorno pequeno não é alterado e retorno vazio vira null', async () => {

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { AppError } from '../../lib/errors.js';
 import type { Logger } from '../../lib/logger.js';
 import type { LlmToolCall, LlmToolDeclaration } from '../../providers/llm/types.js';
+import { ABRE_CONTEUDO, FECHA_CONTEUDO } from './conteudo-do-usuario.js';
 
 /**
  * Contrato de todas as tools dos agentes (docs/agentes/visao-geral.md, "Regras de todas as tools").
@@ -37,8 +38,13 @@ export interface Tool<S extends z.ZodObject = z.ZodObject> {
 export type ToolResult =
   { ok: true; data: unknown; truncated?: true } | { ok: false; error: { code: string; message: string } };
 
-/** Tamanho máximo do retorno de uma tool, em caracteres do JSON. */
-export const TOOL_RESULT_MAX_CHARS = 8000;
+/**
+ * Tamanho máximo do retorno de uma tool, em caracteres do JSON.
+ * A MAR-05 permite até 8.000 caracteres de texto por parte do material. No JSON, cada quebra de
+ * linha e cada aspa ocupam 2 caracteres, então o texto pode chegar a 16.000; o resto é folga para
+ * as marcas de conteúdo do usuário e os metadados (título, tipo, parte e total de partes).
+ */
+export const TOOL_RESULT_MAX_CHARS = 20000;
 
 const NOME_VALIDO = /^[a-z][a-z0-9_]*$/;
 
@@ -80,13 +86,37 @@ function cortar(texto: string, max: number): string {
   return texto.slice(0, fim);
 }
 
+function contar(texto: string, trecho: string): number {
+  return texto.split(trecho).length - 1;
+}
+
+/**
+ * Se o corte caiu dentro de um bloco <conteudo_do_usuario>, tira o pedaço de marca de fechamento que
+ * tenha sobrado e fecha o bloco. Sem isso, o modelo veria um bloco de dado aberto, sem fim.
+ */
+function fecharBlocoAberto(corte: string): string {
+  if (contar(corte, ABRE_CONTEUDO) <= contar(corte, FECHA_CONTEUDO)) return corte;
+  let base = corte;
+  for (let n = FECHA_CONTEUDO.length - 1; n > 0; n -= 1) {
+    if (base.endsWith(FECHA_CONTEUDO.slice(0, n))) {
+      base = base.slice(0, -n);
+      break;
+    }
+  }
+  return `${base}${FECHA_CONTEUDO}`;
+}
+
 /** Limita o retorno ao tamanho máximo. Acima dele, `data` vira o começo do JSON, como texto. */
 export function truncarResultado(data: unknown, max = TOOL_RESULT_MAX_CHARS): ToolResult {
   const json = JSON.stringify(data ?? null);
   if (json === undefined)
     return falha('INVALID_RESULT', 'A tool devolveu um valor que não pode ser enviado ao modelo.');
   if (json.length <= max) return { ok: true, data: data ?? null };
-  return { ok: true, data: `${cortar(json, max)}… [resultado cortado: era grande demais]`, truncated: true };
+  return {
+    ok: true,
+    data: `${fecharBlocoAberto(cortar(json, max))}… [resultado cortado: era grande demais]`,
+    truncated: true,
+  };
 }
 
 /** Texto do resultado como o modelo o recebe na mensagem `tool`. */
