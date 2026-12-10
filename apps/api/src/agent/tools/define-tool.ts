@@ -55,8 +55,12 @@ export function defineTool<S extends z.ZodObject>(tool: Tool<S>): Tool<S> {
   if (tool.description.trim() === '') {
     throw new Error(`A tool ${tool.name} precisa de description.`);
   }
-  if ('userId' in tool.parameters.shape) {
+  if (Object.keys(tool.parameters.shape).some((chave) => /^user_?id$/i.test(chave))) {
     throw new Error(`A tool ${tool.name} não pode aceitar userId como parâmetro: ele vem de ctx.`);
+  }
+  const extras = tool.parameters.def.catchall;
+  if (extras && extras._zod.def.type !== 'never') {
+    throw new Error(`A tool ${tool.name} não pode aceitar chaves extras (passthrough ou catchall).`);
   }
   return tool;
 }
