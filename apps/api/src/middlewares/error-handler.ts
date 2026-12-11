@@ -2,6 +2,7 @@ import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError } from 'zod';
 import { AppError, NotFoundError } from '../lib/errors.js';
 import type { Logger } from '../lib/logger.js';
+import { registrarErro } from '../lib/sentry.js';
 
 function enviar(res: Parameters<ErrorRequestHandler>[2], status: number, code: string, message: string) {
   res.status(status).json({ error: { code, message } });
@@ -53,6 +54,7 @@ export function createErrorHandler(logger: Logger): ErrorRequestHandler {
     }
 
     logger.error({ err }, 'erro inesperado');
+    registrarErro(err);
     enviar(res, 500, 'INTERNAL_ERROR', 'Erro interno. Tente novamente em instantes.');
   };
 }

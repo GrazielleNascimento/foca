@@ -13,6 +13,8 @@ const envSchema = z
     DATABASE_URL: opcional(z.string().min(1)),
     BETTER_AUTH_SECRET: opcional(z.string().min(1)),
     BETTER_AUTH_URL: opcional(z.url()),
+    // Monitoramento de erros (plano gratuito do Sentry). Sem valor, o envio fica desligado.
+    SENTRY_DSN: opcional(z.url()),
     // IA de texto (providers/llm). A chave do Gemini só é exigida ao criar o provedor, não ao subir a API.
     AI_PROVIDER: z.enum(['gemini', 'fake']).default('gemini'),
     AI_MODEL: z.string().min(1).default('gemini-3.5-flash'),

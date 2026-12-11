@@ -20,6 +20,7 @@ Cada critério tem um ID (ex.: TAR-04). Todo teste que valida um critério come�
 | GRA-03-api-tarefas.md | API de tarefas e matérias (tarefa GRA-03): rotas, validação, autorização e migration da cor | TAP |
 | GRA-04-tela-tarefas.md | Tela de tarefas (tarefa GRA-04): lista, criação, edição, status e filtros | TTA |
 | ANI-01-base-api.md | Base da API (tarefa ANI-01): config, erro padrão, requireAuth, health e registro de módulos | API |
+| ANI-06-publicacao.md | Publicação e monitoramento (tarefa ANI-06): Render, Vercel, Pages, Sentry sem dados pessoais e backup | SEN, DEP |
 | ANI-02-schema-prisma.md | Banco de dados (tarefa ANI-02): schema Prisma, migration inicial, busca em português e seed | DB |
 | ANI-04-ci-e-protecao.md | CI, proteção da main e revisor por agente (tarefa ANI-04) | CI |
 | MAR-01-materiais-texto.md | API de materiais de texto (tarefa MAR-01): rotas, trechos indexados e autorização | MMT |
