@@ -32,6 +32,12 @@ Formato: decisão, motivo e data. Ao mudar uma decisão, não apagar: registrar 
 
 12. **Documentação dividida em instruções enxutas + arquivos de referência.** Os arquivos vão para docs/ do repositório, que passa a ser a fonte da verdade.
 
+## Decisões de 11/12/2026
+
+54. **Transcrição de áudio (MAR-03): upload em memória com assinatura própria, provedor Groq por `fetch` e limite conferido antes e registrado depois.** O áudio (até 25 MB) é lido só em memória pelo `multer` (`memoryStorage`, versão estável corrigida mais recente, gratuita; `npm run audit:ci` roda depois de instalar) e descartado ao fim da requisição. O tipo vem dos bytes iniciais do arquivo, por uma função própria (mp3, m4a, wav, webm, ogg e `%PDF-` para o MAT-02), sem o `file-type`; o middleware é reutilizável pelo PDF. A Groq é chamada com `fetch` nativo, sem SDK, e qualquer falha vira 503 `TRANSCRIPTION_UNAVAILABLE` sem expor chave nem resposta. Spec: `specs/MAR-03-transcricao-audio.md`.
+
+55. **Limite diário de transcrição (MAT-07): confere o saldo antes, soma a duração real depois.** A duração só é conhecida depois de transcrever. Antes de chamar a Groq, o sistema só confere se o saldo do dia já acabou (429 com o horário de reinício, sem gastar a cota); depois, registra os segundos reais. O último áudio do dia pode ultrapassar o limite em no máximo um arquivo, e o pedido seguinte recebe 429 até a meia-noite de Brasília. Descartado: estimar a duração pelo tamanho do arquivo (impreciso). O `UsageService` real (contagem em `AiUsage`) é de outro card; até lá vale o stub, e o 429 é provado com um fake (por isso MAT-07 fica PARCIAL).
+
 ## Pendências fechadas (01/12/2026)
 
 13. **Banco: Neon.** Descartado: Supabase, que pausa o projeto após 1 semana sem uso e só volta por ação manual. O Neon acorda em milissegundos, oferece 1 GB por projeto e restauração das últimas 6 horas. ADR 0003.
