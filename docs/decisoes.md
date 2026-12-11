@@ -32,6 +32,12 @@ Formato: decisão, motivo e data. Ao mudar uma decisão, não apagar: registrar 
 
 12. **Documentação dividida em instruções enxutas + arquivos de referência.** Os arquivos vão para docs/ do repositório, que passa a ser a fonte da verdade.
 
+## Decisões de 11/12/2026
+
+56. **Resumos (MAR-06): uma chamada de repetição só para resposta fora do schema, e material longo é tudo ou nada.** O `SummaryService` repete a chamada ao modelo uma única vez quando a resposta não é JSON ou não segue o `ResumoSchema` (a causa guardada no `AiUnavailableError` é `SyntaxError` ou `ZodError`); cota, rede e timeout do provedor não são repetidos e saem como 503 `AI_UNAVAILABLE`. Falhando de vez, o erro é controlado (503 com mensagem própria, sem código novo) e nada é salvo. Material acima de `SUMMARY_MAX_INPUT_CHARS` (30.000) é resumido por partes (até 8, em sequência) e juntado; se qualquer parte falhar, nada é salvo e nada é contado. O texto do material vai só na mensagem do usuário, entre `<conteudo_do_usuario>`, com os marcadores neutralizados. Spec: `specs/MAR-06-resumos.md`.
+
+57. **Limite diário de resumos: 1 por pedido, e o prompt viaja no build.** Um pedido de resumo consome 1 uso de `resumo`, mesmo com várias partes, e só é registrado depois de salvar (falha não gasta cota). O prompt fica em `agent/prompts/resumo.md` com a versão na primeira linha; como o `tsc` não copia `.md`, o script `build` copia a pasta para o `dist/`, e a spec exige conferir o arquivo no `dist` e o carregamento em desenvolvimento e no build. O `UsageService` real é de outro card: com o stub, o 429 é provado por um fake e o limite do CON-11 fica PARCIAL.
+
 ## Pendências fechadas (01/12/2026)
 
 13. **Banco: Neon.** Descartado: Supabase, que pausa o projeto após 1 semana sem uso e só volta por ação manual. O Neon acorda em milissegundos, oferece 1 GB por projeto e restauração das últimas 6 horas. ADR 0003.
