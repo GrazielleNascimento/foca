@@ -23,7 +23,9 @@ describe('config', () => {
   });
 
   it('API-10: em produção exige banco e autenticação', () => {
-    expect(() => loadConfig({ NODE_ENV: 'production' })).toThrowError(/DATABASE_URL[\s\S]*BETTER_AUTH_SECRET|BETTER_AUTH_SECRET[\s\S]*DATABASE_URL/);
+    expect(() => loadConfig({ NODE_ENV: 'production' })).toThrowError(
+      /DATABASE_URL[\s\S]*BETTER_AUTH_SECRET|BETTER_AUTH_SECRET[\s\S]*DATABASE_URL/,
+    );
   });
 
   it('API-10: em produção recusa BETTER_AUTH_SECRET com menos de 32 caracteres', () => {
@@ -49,5 +51,17 @@ describe('config', () => {
 
   it('API-10: variável vazia (como no .env.example) conta como ausente', () => {
     expect(() => loadConfig({ NODE_ENV: 'production', DATABASE_URL: '' })).toThrowError(/DATABASE_URL/);
+  });
+
+  it('RES-03: SUMMARY_MAX_INPUT_CHARS tem padrão de 30.000 e aceita valor próprio', () => {
+    expect(loadConfig({}).SUMMARY_MAX_INPUT_CHARS).toBe(30_000);
+    expect(loadConfig({ SUMMARY_MAX_INPUT_CHARS: '3000' }).SUMMARY_MAX_INPUT_CHARS).toBe(3000);
+    expect(loadConfig({ SUMMARY_MAX_INPUT_CHARS: '' }).SUMMARY_MAX_INPUT_CHARS).toBe(30_000);
+  });
+
+  it('RES-03: SUMMARY_MAX_INPUT_CHARS recusa valor que não é inteiro positivo razoável', () => {
+    expect(() => loadConfig({ SUMMARY_MAX_INPUT_CHARS: 'abc' })).toThrowError(/SUMMARY_MAX_INPUT_CHARS/);
+    expect(() => loadConfig({ SUMMARY_MAX_INPUT_CHARS: '0' })).toThrowError(/SUMMARY_MAX_INPUT_CHARS/);
+    expect(() => loadConfig({ SUMMARY_MAX_INPUT_CHARS: '100' })).toThrowError(/SUMMARY_MAX_INPUT_CHARS/);
   });
 });
