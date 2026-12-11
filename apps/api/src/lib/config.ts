@@ -17,6 +17,10 @@ const envSchema = z
     AI_PROVIDER: z.enum(['gemini', 'fake']).default('gemini'),
     AI_MODEL: z.string().min(1).default('gemini-3.5-flash'),
     GEMINI_API_KEY: opcional(z.string().min(1)),
+    // Transcrição de áudio (providers/stt). A chave da Groq só é exigida ao criar o provedor.
+    STT_PROVIDER: z.enum(['groq', 'fake']).default('groq'),
+    STT_MODEL: z.string().min(1).default('whisper-large-v3-turbo'),
+    GROQ_API_KEY: opcional(z.string().min(1)),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;
@@ -24,6 +28,13 @@ const envSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['AI_PROVIDER'],
+        message: 'o provedor fake é só para testes e não pode ser usado em produção',
+      });
+    }
+    if (env.STT_PROVIDER === 'fake') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STT_PROVIDER'],
         message: 'o provedor fake é só para testes e não pode ser usado em produção',
       });
     }
