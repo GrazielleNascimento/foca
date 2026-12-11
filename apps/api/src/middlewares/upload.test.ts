@@ -141,6 +141,17 @@ describe('createUpload', () => {
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
 
+  it('MAU-02: multipart malformado (cabeçalho da parte inválido) responde 400, não 500', async () => {
+    const corpo =
+      '--X\r\nContent-Disposition: form-data; name="arquivo"; filename="a\tb\u0007.ogg"\r\n\r\nOggS\r\n--X--\r\n';
+    const res = await request(montarApp())
+      .post('/up')
+      .set('Content-Type', 'multipart/form-data; boundary=X')
+      .send(corpo);
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
   it('MAU-02: mais de um arquivo responde 400 VALIDATION_ERROR', async () => {
     const res = await request(montarApp())
       .post('/up')

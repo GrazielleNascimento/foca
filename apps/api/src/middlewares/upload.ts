@@ -116,7 +116,7 @@ function traduzir(erro: unknown, campo: string): unknown {
   if (!(erro instanceof MulterError)) {
     // Corpo que não é multipart ou cortado no meio: o cliente mandou algo malformado.
     const mensagem = (erro as { message?: string } | null)?.message ?? '';
-    if (/multipart|boundary|unexpected end|content-type/i.test(mensagem)) {
+    if (/multipart|boundary|unexpected end|content-type|malformed/i.test(mensagem)) {
       return new ValidationError(`Envie o arquivo no campo "${campo}" como multipart/form-data.`);
     }
     return erro;

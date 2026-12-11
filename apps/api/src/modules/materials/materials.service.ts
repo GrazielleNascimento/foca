@@ -23,9 +23,13 @@ export interface AudioDeps {
 const MAX_TITULO = 200;
 
 /** Nome do arquivo sem a extensão e sem caracteres de controle; vazio se sobrar nada. */
-function tituloDoNome(nome: string): string {
+function semControle(nome: string): string {
   // eslint-disable-next-line no-control-regex -- remover caracteres de controle é o objetivo
-  const limpo = nome.replace(/[\u0000-\u001f\u007f]/g, '').trim();
+  return nome.replace(/[\u0000-\u001f\u007f]/g, '').trim();
+}
+
+function tituloDoNome(nome: string): string {
+  const limpo = semControle(nome);
   const semExtensao = limpo.replace(/\.[^.]*$/, '').trim();
   return semExtensao.slice(0, MAX_TITULO).trim();
 }
@@ -100,7 +104,7 @@ export class MaterialsService {
       subjectId,
       trechos: dividirEmTrechos(texto),
       duracaoSeg,
-      nomeArquivoOriginal: arquivo.nomeOriginal.slice(0, MAX_TITULO),
+      nomeArquivoOriginal: semControle(arquivo.nomeOriginal).slice(0, MAX_TITULO),
     });
     return { ...material, caracteres: texto.length, duracaoSeg };
   }
