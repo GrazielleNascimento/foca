@@ -1,0 +1,62 @@
+---
+sidebar_position: 4
+---
+
+# Spec ANI-04: CI, proteção da main e revisor por agente
+
+## 1. Problema
+
+Sem um CI completo e sem a main protegida, código quebrado ou com segredo pode chegar ao produto. A rubrica exige CI com lint, type check, testes e evals, main protegida, agente de revisão nos PRs e nenhum segredo no repositório.
+
+## 2. Solução
+
+O `ci.yml` roda cinco jobs: `quality` (lint, type check, migration em Postgres de container e testes), `e2e` (Playwright com provedores fake), `audit` (bloqueante, com lista de exceções justificadas e com validade), `docs` (build sem link quebrado) e `evals` (só em PR, com a chave do Gemini). O Gemini Code Assist revisa cada PR seguindo `.gemini/styleguide.md`. A proteção da main, o secret scanning e os secrets do GitHub exigem permissão de administração e são feitos pela dona do repositório (seção 5).
+
+## 3. Requisitos (EARS)
+
+| ID    | Critério (EARS)                                                                                                                                                                | Verificado por                    |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- |
+| CI-01 | Quando houver um PR ou um push na main, o CI deve rodar lint, type check, migrations em um Postgres de container e os testes, sem pular nenhum passo por ausência de arquivos. | workflow                          |
+| CI-02 | Quando houver um PR ou um push na main, o CI deve rodar os testes e2e do front com AI_PROVIDER, STT_PROVIDER e TTS_PROVIDER iguais a fake.                                     | workflow                          |
+| CI-03 | Se o `npm audit` de apps/api ou apps/web apontar aviso alto ou crítico que não esteja em `tools/audit-allowlist.json`, ou cuja exceção esteja vencida, então o CI deve falhar. | unitário (`tools/audit.test.mjs`) |
+| CI-04 | Quando houver um PR, o CI deve rodar os evals dos agentes, exceto em PR do Dependabot e em PR de fork, que não recebem secrets.                                                | workflow                          |
+| CI-05 | O CI deve ter permissão apenas de leitura no repositório e cancelar a execução anterior de um PR quando chegar um push novo.                                                   | workflow                          |
+| CI-06 | Quando um PR for aberto, o Gemini Code Assist deve resumi-lo e revisá-lo conforme `.gemini/styleguide.md`.                                                                     | manual (app instalado)            |
+| CI-07 | O sistema não deve aceitar push direto na main nem merge de PR sem os checks `quality`, `e2e`, `audit` e `docs` verdes.                                                        | manual (proteção de branch)       |
+
+## 4. Como responder aos comentários do agente
+
+1. Leia cada comentário do Gemini. Se for um problema real, corrija em um **commit novo** na mesma branch (não reescreva o histórico) e responda no comentário com o hash do commit.
+2. Se discordar, responda no comentário com o motivo (regra do projeto, decisão registrada, falso positivo). Não ignore em silêncio.
+3. Marque a conversa como resolvida só depois de corrigir ou justificar.
+4. Para pedir nova revisão após os commits, comente `/gemini review` no PR.
+5. Marque no checklist do PR "Comentários do Gemini Code Assist respondidos".
+6. O agente não substitui a revisão de uma pessoa: o merge continua dependendo da aprovação humana.
+
+## 5. Passos manuais da dona do repositório
+
+Exigem permissão de administração do repositório. Rodar com `gh auth login` na conta dona (as chaves nunca vão no chat nem em arquivo versionado).
+
+1. **Proteção da main** (Settings, Branches ou o comando abaixo): exigir PR, checks `quality`, `e2e`, `audit` e `docs` verdes, branch atualizada, sem force push e sem exclusão.
+
+   ```
+   gh api -X PUT repos/GrazielleNascimento/foca/branches/main/protection --input - <<'JSON'
+   {
+     "required_status_checks": { "strict": true, "contexts": ["quality", "e2e", "audit", "docs"] },
+     "enforce_admins": true,
+     "required_pull_request_reviews": { "required_approving_review_count": 1, "dismiss_stale_reviews": true },
+     "restrictions": null,
+     "allow_force_pushes": false,
+     "allow_deletions": false
+   }
+   JSON
+   ```
+
+2. **Secret scanning e push protection** (Settings, Code security): ativar os dois. Conferir o Dependabot (já configurado em `.github/dependabot.yml`).
+3. **Secrets do Actions:** `gh secret set GEMINI_API_KEY` e `gh secret set GROQ_API_KEY` (o comando pede o valor no terminal). **Variável:** `gh variable set AI_MODEL --body <modelo>`.
+4. **Gemini Code Assist:** instalar o app em https://github.com/apps/gemini-code-assist para o repositório. A configuração já está em `.gemini/`.
+5. Confirmar com um PR de teste que os quatro checks aparecem como obrigatórios e que o push direto na main é recusado.
+
+## 6. Fora desta base
+
+Os evals só rodam de verdade quando existir `evals/` e o script `npm run evals` (etapa dos agentes); até lá o passo é pulado. Os avisos que ficaram na lista de exceções são dependências de teste ou do Prisma CLI, com validade e motivo.

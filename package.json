@@ -24,7 +24,8 @@
     "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,cjs,json,css}\"",
     "test": "npm run test --workspaces --if-present && npm run test:tools",
     "test:tools": "node --test tools/commitlint.test.mjs",
-    "test:e2e": "npm run test:e2e -w apps/web"
+    "test:e2e": "npm run test:e2e -w apps/web",
+    "audit:ci": "node tools/audit.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "~21.3.0",

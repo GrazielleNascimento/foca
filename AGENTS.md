@@ -24,6 +24,7 @@ A versão fica fixada em `.nvmrc` (hoje 26, a LTS). O CI lê esse arquivo e o `e
 | `npm run db:migrate` | `prisma migrate dev` em apps/api |
 | `npm run db:migrate:deploy` | `prisma migrate deploy` (CI e produção) |
 | `npm run db:studio` | Prisma Studio |
+| `npm run audit:ci` | Auditoria de dependências (bloqueia aviso alto ou crítico fora de `tools/audit-allowlist.json`) |
 | `npm run db:seed` | Dados de demonstração (usuário `usuario-demo`; não roda em produção; pode repetir) |
 | `npm run agent:log -- <runId>` | Mostra uma execução de agente passo a passo |
 | `npm run docs:dev` | Site da documentação em modo desenvolvimento (Docusaurus) |
@@ -38,6 +39,12 @@ Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda
 - Ao terminar, rode `npm run lint && npm run typecheck && npm test`, faça push da branch e abra um Pull Request para a `main`, usando o template e citando os IDs da spec.
 - Nunca faça merge direto na `main` (ela é protegida). O merge é feito por mim, após a revisão do PR.
 - Pode criar branch, commitar, fazer push e abrir PR sem pedir permissão.
+
+## CI e revisão por agente
+- O CI (`.github/workflows/ci.yml`) tem os jobs `quality`, `e2e`, `audit`, `docs` e `evals` (só em PR). Os quatro primeiros são obrigatórios para o merge; reproduza localmente com os comandos da tabela acima.
+- Aviso do `npm audit` que não dá para corrigir só entra em `tools/audit-allowlist.json` com motivo e data de validade.
+- O Gemini Code Assist comenta em cada PR (regras em `.gemini/styleguide.md`). Responda cada comentário: corrija em **commit novo** e cite o hash na resposta, ou explique por que discorda. Nada de force push para sumir com comentário. Para nova revisão, comente `/gemini review`. Detalhes em specs/ANI-04-ci-e-protecao.md.
+- Proteção da main, secret scanning e secrets do GitHub são configurados pela dona do repositório.
 
 ## Estrutura
 - apps/web: React + Vite + TS, por funcionalidade em src/features/ (components, hooks, services, types); código compartilhado em src/lib/ (api, datas, layout, ui do shadcn, mocks), conforme docs/arquitetura.md. Os testes ficam ao lado do código e começam com o ID do critério.
@@ -54,6 +61,7 @@ Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda
 - Erros: lance `AppError` ou suas subclasses (`ValidationError` 400, `UnauthorizedError` 401, `ForbiddenError` 403, `NotFoundError` 404) de `src/lib/errors.ts`. O `middlewares/error-handler.ts` converte para `{ "error": { "code", "message" } }`; erro inesperado vira 500 genérico e o detalhe fica só no log.
 - Autenticação: rotas privadas usam o `requireAuth` de `middlewares/require-auth.ts` e leem o usuário com `currentUser(req).id`. Nunca leia userId do corpo ou da URL. Em testes, `NODE_ENV=test` aceita o cabeçalho `x-test-user-id` (fora de teste ele é ignorado); a sessão real (Better Auth) entra na ANI-05 pelo `resolveSession` do `createApp`.
 - Módulo novo: crie `src/modules/<nome>/` com routes, controller, service, repository e schemas (copie `modules/tasks/`, o modelo de camadas) e registre o router em `src/modules/index.ts`.
+- IA de texto: use a interface `LlmProvider` de `src/providers/llm/` (`createLlmProvider(config)`). Em teste, `FakeLlmProvider` com fila de respostas (`step.text`, `step.toolCalls`, `step.json`, `step.invalidJson`, `step.error`). Falha do provedor é `AiUnavailableError` (503 `AI_UNAVAILABLE`). Guia em docs/agentes/visao-geral.md.
 - Banco (Prisma 7, fixado: nunca 8): o esquema único está em `apps/api/prisma/schema.prisma` e **só a Anica altera** (migrations incluídas); precisou de mudança, abra um card pequeno para ela. O cliente é gerado em `src/generated/prisma` (fora do Git) pelo `postinstall`; se faltar, rode `npx prisma generate -w apps/api`. Use `createPrismaClient(url)` de `src/lib/prisma.ts` e só nos repositories. `userId` é texto sem chave estrangeira até a ANI-05 (Better Auth).
 - Banco de desenvolvimento no Neon: a branch `production` do projeto é a do produto no ar e **ninguém roda seed nem migration manual nela** (a migration chega pelo deploy, ANI-06). Cada pessoa trabalha na própria branch: `neon checkout <seu-nome> --create` (instale com `npm i -g neon@latest` e faça `neon login`). O comando grava `DATABASE_URL`, `DATABASE_URL_UNPOOLED` e outras em `.env.local` e o `.neon` guarda a branch atual; os dois ficam fora do Git e nunca se compartilham. O Prisma CLI e o seed usam `DATABASE_URL_UNPOOLED` (o pooler não serve para migrations) e a API usa `DATABASE_URL`. Branch `dev` compartilhada: já criada, com migration e seed aplicados.
 - Banco local sem Neon: aponte `DATABASE_URL` (no `.env` da raiz) para um Postgres seu ou, com Docker, `docker run --name estudos-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 -d postgres:17` com `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres`. Depois `npm run db:migrate` e `npm run db:seed`.

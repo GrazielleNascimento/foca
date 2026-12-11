@@ -25,6 +25,11 @@ export function createErrorHandler(logger: Logger): ErrorRequestHandler {
     }
 
     if (err instanceof AppError) {
+      // Falha do servidor (ex.: AI_UNAVAILABLE 503): o cliente recebe só a mensagem genérica,
+      // mas o log guarda o erro com a `cause` (cota, chave inválida, timeout, JSON fora do schema).
+      if (err.status >= 500) {
+        logger.error({ err, code: err.code, status: err.status, cause: err.cause }, 'erro de servidor');
+      }
       enviar(res, err.status, err.code, err.message);
       return;
     }

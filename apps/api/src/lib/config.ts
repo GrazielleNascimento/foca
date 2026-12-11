@@ -15,16 +15,31 @@ const envSchema = z
     BETTER_AUTH_URL: opcional(z.url()),
     // Monitoramento de erros (plano gratuito do Sentry). Sem valor, o envio fica desligado.
     SENTRY_DSN: opcional(z.url()),
+    // IA de texto (providers/llm). A chave do Gemini só é exigida ao criar o provedor, não ao subir a API.
+    AI_PROVIDER: z.enum(['gemini', 'fake']).default('gemini'),
+    AI_MODEL: z.string().min(1).default('gemini-3.5-flash'),
+    GEMINI_API_KEY: opcional(z.string().min(1)),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;
+    if (env.AI_PROVIDER === 'fake') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['AI_PROVIDER'],
+        message: 'o provedor fake é só para testes e não pode ser usado em produção',
+      });
+    }
     for (const chave of ['DATABASE_URL', 'BETTER_AUTH_SECRET', 'BETTER_AUTH_URL'] as const) {
       if (!env[chave]) {
         ctx.addIssue({ code: 'custom', path: [chave], message: 'obrigatória em produção' });
       }
     }
     if (env.BETTER_AUTH_SECRET && env.BETTER_AUTH_SECRET.length < 32) {
-      ctx.addIssue({ code: 'custom', path: ['BETTER_AUTH_SECRET'], message: 'precisa ter ao menos 32 caracteres em produção' });
+      ctx.addIssue({
+        code: 'custom',
+        path: ['BETTER_AUTH_SECRET'],
+        message: 'precisa ter ao menos 32 caracteres em produção',
+      });
     }
   });
 
