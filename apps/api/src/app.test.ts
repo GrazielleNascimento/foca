@@ -1,8 +1,15 @@
 import express from 'express';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from './lib/config.js';
-import { createLogger } from './lib/logger.js';
-import { AppError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from './lib/errors.js';
+import { createLogger, type Logger } from './lib/logger.js';
+import {
+  AiUnavailableError,
+  AppError,
+  ForbiddenError,
+  NotFoundError,
+  UnauthorizedError,
+  ValidationError,
+} from './lib/errors.js';
 import { createErrorHandler, notFoundHandler } from './middlewares/error-handler.js';
 import { criarBancoDeTeste, type BancoDeTeste } from './test/banco.js';
 import { buildTestApp, request } from './test/helpers.js';
@@ -70,6 +77,40 @@ describe('error handler', () => {
     const res = await request(appComRotaQueFalha(erro)).get('/falha');
     expect(res.status).toBe(status);
     expect(res.body).toEqual({ error: { code, message: erro.message } });
+  });
+
+  it('API-04: AppError 5xx é registrado no log com a causa e o cliente recebe só a mensagem genérica', async () => {
+    const causa = new Error('429 quota exceeded for gemini');
+    const erro = new AiUnavailableError(undefined, { cause: causa });
+    const error = vi.fn();
+    const app = express();
+    app.get('/falha', () => {
+      throw erro;
+    });
+    app.use(createErrorHandler({ error } as unknown as Logger));
+
+    const res = await request(app).get('/falha');
+
+    expect(res.status).toBe(503);
+    expect(res.body).toEqual({ error: { code: 'AI_UNAVAILABLE', message: erro.message } });
+    expect(JSON.stringify(res.body)).not.toContain('quota');
+    expect(error).toHaveBeenCalledWith(
+      expect.objectContaining({ err: erro, code: 'AI_UNAVAILABLE', status: 503, cause: causa }),
+      expect.any(String),
+    );
+  });
+
+  it('API-04: AppError 4xx não é registrado como erro de servidor', async () => {
+    const error = vi.fn();
+    const app = express();
+    app.get('/falha', () => {
+      throw new NotFoundError();
+    });
+    app.use(createErrorHandler({ error } as unknown as Logger));
+
+    await request(app).get('/falha');
+
+    expect(error).not.toHaveBeenCalled();
   });
 
   it('API-04: erro inesperado vira 500 genérico, sem vazar a mensagem interna', async () => {

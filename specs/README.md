@@ -22,6 +22,8 @@ Cada critério tem um ID (ex.: TAR-04). Todo teste que valida um critério come�
 | ANI-01-base-api.md | Base da API (tarefa ANI-01): config, erro padrão, requireAuth, health e registro de módulos | API |
 | ANI-05-autenticacao.md | Autenticação com Better Auth (tarefa ANI-05): cadastro, login, sessão e chave estrangeira de userId | SES |
 | ANI-02-schema-prisma.md | Banco de dados (tarefa ANI-02): schema Prisma, migration inicial, busca em português e seed | DB |
+| ANI-04-ci-e-protecao.md | CI, proteção da main e revisor por agente (tarefa ANI-04) | CI |
+| MAR-01-materiais-texto.md | API de materiais de texto (tarefa MAR-01): rotas, trechos indexados e autorização | MMT |
 | tarefas.md | Login e tarefas | TAR |
 | foco.md | Timer de foco | FOC |
 | agente-planejador.md | Agente Planejador | AGE |

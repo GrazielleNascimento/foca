@@ -120,6 +120,16 @@ Toda chamada externa passa por uma interface com implementação fake para teste
 | SttProvider | Transcrever áudio | Groq Whisper (whisper-large-v3-turbo) | STT_PROVIDER, STT_MODEL, GROQ_API_KEY |
 | TtsProvider | Voz natural (WAV) | Gemini TTS (gemini-3.1-flash-tts-preview) | TTS_PROVIDER, TTS_MODEL, TTS_VOICE |
 
+### Como usar o LlmProvider
+
+Código em apps/api/src/providers/llm/ (`types.ts` é o contrato; importe de `providers/llm/index.js`).
+
+- `createLlmProvider(config)` escolhe o provedor por AI_PROVIDER (`gemini` ou `fake`) e AI_MODEL. O Gemini exige GEMINI_API_KEY; o fake é recusado em produção.
+- `generate({ messages, tools, signal })` devolve `{ text, toolCalls, assistantMessage, usage, latencyMs }`. Coloque `assistantMessage` em `messages` e, para cada tool, uma mensagem `{ role: 'tool', toolCallId, name, content }`. Reenvie as tool calls sem alterar (o Gemini usa `providerData`).
+- `generateStructured({ messages, schema, signal })` devolve `{ data, usage, latencyMs }` já validado pelo schema Zod, para resumos e roteiros.
+- Toda falha do provedor (cota, rede, timeout, JSON inválido ou fora do schema) lança `AiUnavailableError`, que o error handler responde como 503 AI_UNAVAILABLE. Nova tentativa para schema inválido (CON-12) é de quem chama.
+- Testes: `new FakeLlmProvider([step.toolCalls('listar_tarefas'), step.text('Pronto')])` responde a fila em ordem. Passos: `step.text`, `step.toolCalls`, `step.json`, `step.invalidJson` e `step.error`. `llm.calls` guarda o que foi recebido e `llm.pending` quantos passos sobraram.
+
 ## Configuração
 
 | Variável | Exemplo | Uso |
