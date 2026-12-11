@@ -49,3 +49,23 @@ export class AiUnavailableError extends AppError {
     super(503, 'AI_UNAVAILABLE', message, options);
   }
 }
+
+/** Limite diário de uso atingido (resumos, execuções de agente, segundos de áudio, caracteres de voz). */
+export class DailyLimitError extends AppError {
+  /** `reinicioEm` é o instante em que o limite volta a valer; a mensagem o mostra em horário de Brasília. */
+  constructor(readonly reinicioEm: Date) {
+    const quando = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: 'America/Sao_Paulo',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(reinicioEm);
+    super(
+      429,
+      'DAILY_LIMIT_REACHED',
+      `Você atingiu o limite de hoje. Ele reinicia em ${quando.replace(',', ' às')} (Brasília).`,
+    );
+  }
+}

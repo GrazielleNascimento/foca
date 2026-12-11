@@ -1,5 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import type { PrismaClient } from '../lib/prisma.js';
+import type { Providers } from '../lib/providers.js';
 import { createHealthRouter } from './health/health.routes.js';
 import { createMaterialsRouter } from './materials/materials.routes.js';
 import { createSubjectsRouter } from './subjects/subjects.routes.js';
@@ -8,6 +9,7 @@ import { createTasksRouter } from './tasks/tasks.routes.js';
 export interface ModuleDeps {
   requireAuth: RequestHandler;
   prisma?: PrismaClient;
+  providers: Providers;
 }
 
 /**
