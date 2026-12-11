@@ -113,7 +113,7 @@ export class SummaryService {
 
   private mensagens(tarefa: string, tamanho: Tamanho, foco: string | undefined, conteudo: string) {
     const parametros = [tarefa, `Tamanho: ${PEDIDO_DE_TAMANHO[tamanho]}.`];
-    if (foco) parametros.push(`Foco: ${neutralizarMarcadores(foco)}`);
+    if (foco) parametros.push(`Foco: ${neutralizarMarcadores(foco).replace(/\s*[\r\n]+\s*/g, ' ')}`);
     return [
       { role: 'system' as const, content: PROMPT_DE_RESUMO.texto },
       {
