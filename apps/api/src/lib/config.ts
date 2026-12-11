@@ -9,7 +9,7 @@ const envSchema = z
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     WEB_ORIGIN: z.url().default('http://localhost:5173'),
-    // Obrigatórias só em produção até o banco (ANI-02) e a autenticação (ANI-05) existirem.
+    // Obrigatórias em produção. Em desenvolvimento, o server.ts exige só DATABASE_URL.
     DATABASE_URL: opcional(z.string().min(1)),
     BETTER_AUTH_SECRET: opcional(z.string().min(1)),
     BETTER_AUTH_URL: opcional(z.url()),

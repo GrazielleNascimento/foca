@@ -1,4 +1,5 @@
 import { createApp } from './app.js';
+import { createAuth, prismaParaAuth } from './lib/auth.js';
 import { loadConfig } from './lib/config.js';
 import { createLogger } from './lib/logger.js';
 import { createPrismaClient } from './lib/prisma.js';
@@ -15,10 +16,13 @@ function carregarConfig() {
 
 const config = carregarConfig();
 const logger = createLogger(config);
-const prisma = config.DATABASE_URL ? createPrismaClient(config.DATABASE_URL) : undefined;
-if (!prisma)
-  logger.warn('DATABASE_URL não definida: as rotas de matérias e tarefas não foram registradas (respondem 404)');
-const app = createApp({ config, logger, prisma });
+if (!config.DATABASE_URL) {
+  console.error('Defina DATABASE_URL (veja .env.example e a seção de banco do AGENTS.md): o login precisa do banco.');
+  process.exit(1);
+}
+const prisma = createPrismaClient(config.DATABASE_URL);
+const auth = createAuth(config, prismaParaAuth(prisma));
+const app = createApp({ config, logger, auth, prisma });
 
 const server = app.listen(config.PORT, () => {
   logger.info({ port: config.PORT, env: config.NODE_ENV }, 'API no ar');
@@ -27,7 +31,7 @@ const server = app.listen(config.PORT, () => {
 function encerrar(sinal: string) {
   logger.info({ sinal }, 'encerrando');
   server.close(() => {
-    void (prisma?.$disconnect() ?? Promise.resolve()).finally(() => process.exit(0));
+    void prisma.$disconnect().finally(() => process.exit(0));
   });
 }
 process.on('SIGTERM', () => encerrar('SIGTERM'));
