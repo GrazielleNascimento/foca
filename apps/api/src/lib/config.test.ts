@@ -18,12 +18,24 @@ describe('config', () => {
     expect(config.WEB_ORIGIN).toBe('http://localhost:5173');
   });
 
+  it('AGE-08: limites e preços dos agentes têm padrão e recusam valor inválido', () => {
+    const config = loadConfig({});
+    expect(config.PLANNER_MAX_ITERATIONS).toBe(6);
+    expect(config.CONTENT_MAX_ITERATIONS).toBe(8);
+    expect(config.AGENT_TIMEOUT_MS).toBe(45000);
+    expect(config.AI_PRICE_INPUT_USD_PER_MTOK).toBe(0);
+    expect(() => loadConfig({ PLANNER_MAX_ITERATIONS: '0' })).toThrowError(/PLANNER_MAX_ITERATIONS/);
+    expect(() => loadConfig({ AI_PRICE_OUTPUT_USD_PER_MTOK: '-1' })).toThrowError(/AI_PRICE_OUTPUT_USD_PER_MTOK/);
+  });
+
   it('API-09: recusa NODE_ENV fora de development, test e production', () => {
     expect(() => loadConfig({ NODE_ENV: 'staging' })).toThrowError(/NODE_ENV/);
   });
 
   it('API-10: em produção exige banco e autenticação', () => {
-    expect(() => loadConfig({ NODE_ENV: 'production' })).toThrowError(/DATABASE_URL[\s\S]*BETTER_AUTH_SECRET|BETTER_AUTH_SECRET[\s\S]*DATABASE_URL/);
+    expect(() => loadConfig({ NODE_ENV: 'production' })).toThrowError(
+      /DATABASE_URL[\s\S]*BETTER_AUTH_SECRET|BETTER_AUTH_SECRET[\s\S]*DATABASE_URL/,
+    );
   });
 
   it('API-10: em produção recusa BETTER_AUTH_SECRET com menos de 32 caracteres', () => {

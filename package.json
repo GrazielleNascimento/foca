@@ -18,6 +18,8 @@
     "db:migrate:deploy": "npm run db:migrate:deploy -w apps/api",
     "db:studio": "npm run db:studio -w apps/api",
     "db:seed": "npm run db:seed -w apps/api",
+    "agent:log": "npm run agent:log -w apps/api --",
+    "agent:purge": "npm run agent:purge -w apps/api",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,cjs,json,css}\"",
