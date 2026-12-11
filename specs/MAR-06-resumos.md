@@ -118,7 +118,8 @@ Cenário: material com instrução escondida (RES-04)
 | `apps/api/package.json` (script `build`: copia `src/agent/prompts` para `dist/`) | aprovado (ponto 3 do OK) |
 | `docs/decisoes.md` | decisões 56 e 57 |
 | `specs/README.md` | uma linha da MAR-06 |
-| `app.ts`, `server.ts`, `test/helpers.ts` | **não mudam**: o commit base já injeta `providers.llm` e `providers.usage` |
+| `server.ts`, `test/helpers.ts` | **não mudam**: o commit base já injeta `providers.llm` e `providers.usage` |
+| `app.ts` | + `config` repassado ao `createModulesRouter` (uma linha): o router de resumos precisa de `SUMMARY_MAX_INPUT_CHARS` |
 
 ## 7. Dependências
 
