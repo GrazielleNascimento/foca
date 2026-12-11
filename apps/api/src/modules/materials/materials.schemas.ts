@@ -13,9 +13,21 @@ export const criarMaterialTextoSchema = z.object({
   subjectId: z.uuid().nullable().optional(),
 });
 
+/** Áudio: até 25 MB (limite do Whisper na Groq). A transcrição, ao contrário do texto colado, não tem teto de caracteres. */
+export const LIMITE_DO_AUDIO_BYTES = 25 * 1024 * 1024;
+
+const vazioParaUndefined = (valor: unknown) => (typeof valor === 'string' && valor.trim() === '' ? undefined : valor);
+
+/** Campos de texto do formulário do áudio. Campo desconhecido (como userId) é descartado. */
+export const criarMaterialAudioSchema = z.object({
+  titulo: z.preprocess(vazioParaUndefined, z.string().trim().min(1).max(200).optional()),
+  subjectId: z.preprocess(vazioParaUndefined, z.uuid().optional()),
+});
+
 export const idDoMaterialSchema = z.object({ id: z.uuid() });
 
 export type CriarMaterialTextoInput = z.infer<typeof criarMaterialTextoSchema>;
+export type CriarMaterialAudioInput = z.infer<typeof criarMaterialAudioSchema>;
 
 /** Material como a lista devolve: sem o texto completo (datas viram ISO UTC no JSON). */
 export interface MaterialResumo {
@@ -29,6 +41,11 @@ export interface MaterialResumo {
 /** Devolvido na criação: o resumo mais o tamanho, sem repetir o texto. */
 export interface MaterialCriado extends MaterialResumo {
   caracteres: number;
+}
+
+/** Devolvido na criação por áudio: acrescenta a duração, em segundos arredondados para cima. */
+export interface MaterialDeAudioCriado extends MaterialCriado {
+  duracaoSeg: number;
 }
 
 /** Devolvido na leitura por id. */

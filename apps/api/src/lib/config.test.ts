@@ -23,7 +23,9 @@ describe('config', () => {
   });
 
   it('API-10: em produção exige banco e autenticação', () => {
-    expect(() => loadConfig({ NODE_ENV: 'production' })).toThrowError(/DATABASE_URL[\s\S]*BETTER_AUTH_SECRET|BETTER_AUTH_SECRET[\s\S]*DATABASE_URL/);
+    expect(() => loadConfig({ NODE_ENV: 'production' })).toThrowError(
+      /DATABASE_URL[\s\S]*BETTER_AUTH_SECRET|BETTER_AUTH_SECRET[\s\S]*DATABASE_URL/,
+    );
   });
 
   it('API-10: em produção recusa BETTER_AUTH_SECRET com menos de 32 caracteres', () => {
@@ -49,5 +51,33 @@ describe('config', () => {
 
   it('API-10: variável vazia (como no .env.example) conta como ausente', () => {
     expect(() => loadConfig({ NODE_ENV: 'production', DATABASE_URL: '' })).toThrowError(/DATABASE_URL/);
+  });
+});
+
+describe('config: transcrição (MAR-03)', () => {
+  const producao = {
+    NODE_ENV: 'production',
+    DATABASE_URL: 'postgresql://x',
+    BETTER_AUTH_SECRET: 'x'.repeat(32),
+    BETTER_AUTH_URL: 'https://api.exemplo.com',
+  };
+
+  it('MAU-08: usa groq e whisper-large-v3-turbo como padrão', () => {
+    const config = loadConfig({});
+    expect(config.STT_PROVIDER).toBe('groq');
+    expect(config.STT_MODEL).toBe('whisper-large-v3-turbo');
+    expect(config.GROQ_API_KEY).toBeUndefined();
+  });
+
+  it('MAU-08: recusa STT_PROVIDER=fake em produção', () => {
+    expect(() => loadConfig({ ...producao, STT_PROVIDER: 'fake' })).toThrowError(/STT_PROVIDER/);
+  });
+
+  it('MAU-08: aceita STT_PROVIDER=fake fora de produção', () => {
+    expect(loadConfig({ STT_PROVIDER: 'fake' }).STT_PROVIDER).toBe('fake');
+  });
+
+  it('MAU-08: recusa STT_PROVIDER desconhecido', () => {
+    expect(() => loadConfig({ STT_PROVIDER: 'openai' })).toThrowError(/STT_PROVIDER/);
   });
 });

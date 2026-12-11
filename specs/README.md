@@ -23,6 +23,7 @@ Cada critério tem um ID (ex.: TAR-04). Todo teste que valida um critério come�
 | ANI-02-schema-prisma.md | Banco de dados (tarefa ANI-02): schema Prisma, migration inicial, busca em português e seed | DB |
 | ANI-04-ci-e-protecao.md | CI, proteção da main e revisor por agente (tarefa ANI-04) | CI |
 | MAR-01-materiais-texto.md | API de materiais de texto (tarefa MAR-01): rotas, trechos indexados e autorização | MMT |
+| MAR-03-transcricao-audio.md | Transcrição de áudio em material (tarefa MAR-03): provedor STT, upload em memória e limite diário | MAU |
 | tarefas.md | Login e tarefas | TAR |
 | foco.md | Timer de foco | FOC |
 | agente-planejador.md | Agente Planejador | AGE |
