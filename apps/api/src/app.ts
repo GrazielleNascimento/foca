@@ -34,6 +34,7 @@ export function createApp({ config, logger, resolveSession, prisma, providers }:
   app.use(
     API_PREFIX,
     createModulesRouter({
+      config,
       requireAuth,
       prisma,
       providers: { ...providers, usage: providers?.usage ?? new StubUsageService() },
