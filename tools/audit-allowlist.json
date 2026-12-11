@@ -1,0 +1,41 @@
+{
+  "comentario": "Avisos conhecidos que o npm audit aponta em apps/api e apps/web e que ainda nao podemos corrigir. Cada item precisa de motivo e de data de validade (AAAA-MM-DD). Passou da data, o CI volta a falhar e alguem precisa reavaliar.",
+  "itens": [
+    {
+      "id": "GHSA-5gmw-xhrv-c9v3",
+      "pacote": "tinypool",
+      "motivo": "Dependencia do vitest, usada so em testes locais e no CI, sem entrada de usuario. Sai com a atualizacao do Vitest (Dependabot).",
+      "expira": "2027-01-31"
+    },
+    {
+      "id": "GHSA-85c8-ppgw-ccpr",
+      "pacote": "tinypool",
+      "motivo": "Dependencia do vitest, usada so em testes locais e no CI, sem entrada de usuario. Sai com a atualizacao do Vitest (Dependabot).",
+      "expira": "2027-01-31"
+    },
+    {
+      "id": "GHSA-82fw-gwwq-j7x9",
+      "pacote": "vitest",
+      "motivo": "Servidor de desenvolvimento do Vitest, nao vai para producao. Sai com a atualizacao do Vitest do front (Dependabot).",
+      "expira": "2027-01-31"
+    },
+    {
+      "id": "GHSA-qxg6-89mg-rqv8",
+      "pacote": "@vitest/mocker",
+      "motivo": "Usado so em testes, nao vai para producao. Sai com a atualizacao do Vitest do front (Dependabot).",
+      "expira": "2027-01-31"
+    },
+    {
+      "id": "GHSA-7589-6fvf-x4pw",
+      "pacote": "effect",
+      "motivo": "Dependencia transitiva do Prisma CLI (so migrations e geracao do cliente), nao roda na API em producao. O Prisma fica fixado na versao 7.",
+      "expira": "2027-01-31"
+    },
+    {
+      "id": "GHSA-mrhx-c7xc-m3w5",
+      "pacote": "zod",
+      "motivo": "Zod 3 do front, usado para validar formularios do proprio usuario. A API usa Zod 4 (corrigido). Migrar o front para Zod 4 fica a cargo de quem cuida do front.",
+      "expira": "2027-01-31"
+    }
+  ]
+}

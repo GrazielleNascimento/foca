@@ -1,6 +1,7 @@
 import { Router, type RequestHandler } from 'express';
 import type { PrismaClient } from '../lib/prisma.js';
 import { createHealthRouter } from './health/health.routes.js';
+import { createMaterialsRouter } from './materials/materials.routes.js';
 import { createSubjectsRouter } from './subjects/subjects.routes.js';
 import { createTasksRouter } from './tasks/tasks.routes.js';
 
@@ -19,7 +20,7 @@ export function createModulesRouter({ requireAuth, prisma }: ModuleDeps): Router
   if (prisma) {
     router.use(createSubjectsRouter(requireAuth, prisma));
     router.use(createTasksRouter(requireAuth, prisma));
+    router.use(createMaterialsRouter(requireAuth, prisma)); // MAR-01
   }
-  // router.use(createMaterialsRouter(requireAuth)); // MAR-01
   return router;
 }
