@@ -1,11 +1,50 @@
-import { NotFoundError } from '../../lib/errors.js';
+import { NoSpeechDetectedError, NotFoundError } from '../../lib/errors.js';
+import type { UsageService } from '../../lib/usage.js';
+import type { ArquivoEnviado } from '../../middlewares/upload.js';
+import type { SttProvider } from '../../providers/stt/index.js';
 import type { MaterialsRepository } from './materials.repository.js';
-import type { CriarMaterialTextoInput, MaterialCriado, MaterialDetalhe, MaterialResumo } from './materials.schemas.js';
+import type {
+  CriarMaterialAudioInput,
+  CriarMaterialTextoInput,
+  MaterialCriado,
+  MaterialDeAudioCriado,
+  MaterialDetalhe,
+  MaterialResumo,
+} from './materials.schemas.js';
 import { dividirEmTrechos } from './trechos.js';
 
 /** Regras dos materiais. Não conhece Express nem Prisma. */
+/** Dependências do áudio (MAR-03). Sem elas, o service só atende texto. */
+export interface AudioDeps {
+  stt: SttProvider;
+  usage: UsageService;
+}
+
+const MAX_TITULO = 200;
+
+/** Nome do arquivo sem a extensão e sem caracteres de controle; vazio se sobrar nada. */
+function tituloDoNome(nome: string): string {
+  // eslint-disable-next-line no-control-regex -- remover caracteres de controle é o objetivo
+  const limpo = nome.replace(/[\u0000-\u001f\u007f]/g, '').trim();
+  const semExtensao = limpo.replace(/\.[^.]*$/, '').trim();
+  return semExtensao.slice(0, MAX_TITULO).trim();
+}
+
+function tituloPelaData(agora = new Date()): string {
+  const data = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(agora);
+  return `Áudio de ${data}`;
+}
+
 export class MaterialsService {
-  constructor(private readonly repository: MaterialsRepository) {}
+  constructor(
+    private readonly repository: MaterialsRepository,
+    private readonly audio?: AudioDeps,
+  ) {}
 
   async criarDeTexto(userId: string, input: CriarMaterialTextoInput): Promise<MaterialCriado> {
     const subjectId = input.subjectId ?? null;
@@ -19,7 +58,51 @@ export class MaterialsService {
       subjectId,
       trechos: dividirEmTrechos(input.texto),
     });
-    return { ...material, caracteres: input.texto.length };
+    // A duração só existe em áudio: a resposta do texto continua com o mesmo formato da MAR-01.
+    const { id, tipo, titulo, criadoEm } = material;
+    return { id, tipo, titulo, subjectId: material.subjectId, criadoEm, caracteres: input.texto.length };
+  }
+
+  /**
+   * Ordem (decisão 7 da spec): matéria (404), limite (429), transcrição, gravação. O upload (413/415) e os
+   * campos (400) já foram conferidos antes de chegar aqui, então nada é transcrito se algo falhar antes.
+   */
+  async criarDeAudio(
+    userId: string,
+    arquivo: ArquivoEnviado,
+    input: CriarMaterialAudioInput,
+  ): Promise<MaterialDeAudioCriado> {
+    if (!this.audio) throw new Error('MaterialsService: transcrição não configurada.');
+    const { stt, usage } = this.audio;
+    const subjectId = input.subjectId ?? null;
+    if (subjectId && !(await this.repository.materiaDoUsuarioExiste(userId, subjectId))) {
+      throw new NotFoundError('Matéria não encontrada.');
+    }
+    await usage.verificar(userId, 'segundos_transcricao');
+
+    const transcricao = await stt.transcribe({
+      audio: arquivo.buffer,
+      mimeType: arquivo.mimeType,
+      nomeArquivo: `audio.${arquivo.formato}`,
+    });
+    // A Groq já gastou a cota, então os segundos contam mesmo que a transcrição venha vazia ou a gravação falhe.
+    const duracaoSeg = Math.ceil(transcricao.durationSec);
+    await usage.registrar(userId, 'segundos_transcricao', duracaoSeg);
+
+    const texto = transcricao.text.trim();
+    if (!texto) throw new NoSpeechDetectedError();
+
+    const titulo = input.titulo ?? (tituloDoNome(arquivo.nomeOriginal) || tituloPelaData());
+    const material = await this.repository.criarComTrechos(userId, {
+      tipo: 'audio',
+      titulo,
+      texto,
+      subjectId,
+      trechos: dividirEmTrechos(texto),
+      duracaoSeg,
+      nomeArquivoOriginal: arquivo.nomeOriginal.slice(0, MAX_TITULO),
+    });
+    return { ...material, caracteres: texto.length, duracaoSeg };
   }
 
   listar(userId: string): Promise<MaterialResumo[]> {

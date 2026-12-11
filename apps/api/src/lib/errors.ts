@@ -83,6 +83,13 @@ export class TranscriptionUnavailableError extends AppError {
   }
 }
 
+/** Áudio sem fala reconhecível (transcrição vazia). */
+export class NoSpeechDetectedError extends AppError {
+  constructor(message = 'Não encontramos fala neste áudio. Confira se a gravação tem som e tente de novo.') {
+    super(400, 'NO_SPEECH_DETECTED', message);
+  }
+}
+
 /** Upload acima do limite de tamanho. */
 export class FileTooLargeError extends AppError {
   constructor(message = 'O arquivo é grande demais.') {

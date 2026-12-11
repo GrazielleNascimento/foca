@@ -16,13 +16,13 @@ export interface ModuleDeps {
  * Registro dos módulos: cada módulo novo adiciona UMA linha aqui.
  * Rotas privadas recebem o requireAuth; rotas públicas (health, auth) não.
  */
-export function createModulesRouter({ requireAuth, prisma }: ModuleDeps): Router {
+export function createModulesRouter({ requireAuth, prisma, providers }: ModuleDeps): Router {
   const router = Router();
   router.use(createHealthRouter());
   if (prisma) {
     router.use(createSubjectsRouter(requireAuth, prisma));
     router.use(createTasksRouter(requireAuth, prisma));
-    router.use(createMaterialsRouter(requireAuth, prisma)); // MAR-01
+    router.use(createMaterialsRouter(requireAuth, prisma, providers)); // MAR-01, MAR-03
   }
   return router;
 }
