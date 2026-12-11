@@ -1,10 +1,11 @@
 import type { Express } from 'express';
-import { describe, expect, it } from 'vitest';
-import { buildAuthTestApp, request } from '../../test/helpers.js';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { criarBancoDeTeste, type BancoDeTeste } from '../../test/banco.js';
+import { buildAuthTestApp as montarApp, request } from '../../test/helpers.js';
 
 const ORIGEM = 'http://localhost:5173';
 const AUTH = '/api/v1/auth';
-const NOTAS = '/api/v1/exemplo/notas';
+const NOTAS = '/api/v1/subjects';
 const SENHA = 'senha-segura-123';
 
 /** Cadastra uma conta e devolve o cookie de sessão pronto para o cabeçalho Cookie. */
@@ -16,6 +17,20 @@ async function cadastrar(app: Express, email: string) {
   const cookie = (res.headers['set-cookie'] as unknown as string[] | undefined)?.map((c) => c.split(';')[0]).join('; ');
   return { res, cookie: cookie ?? '' };
 }
+
+let banco: BancoDeTeste;
+beforeAll(async () => {
+  banco = await criarBancoDeTeste();
+}, 60_000);
+beforeEach(async () => {
+  await banco.limpar();
+});
+afterAll(async () => {
+  await banco.fechar();
+});
+
+/** App com o Better Auth de verdade gravando no mesmo banco das rotas. */
+const buildAuthTestApp = (env: Record<string, string> = {}) => montarApp(env, banco.prisma);
 
 describe('autenticação com sessão real (Better Auth)', () => {
   it('SES-01: cadastro por e-mail e senha cria a conta e abre a sessão em um cookie httpOnly', async () => {
@@ -40,7 +55,10 @@ describe('autenticação com sessão real (Better Auth)', () => {
     const ana = await cadastrar(app, 'ana@example.com');
     const beto = await cadastrar(app, 'beto@example.com');
 
-    const criada = await request(app).post(NOTAS).set('Cookie', ana.cookie).send({ titulo: 'da Ana' });
+    const criada = await request(app)
+      .post(NOTAS)
+      .set('Cookie', ana.cookie)
+      .send({ nome: 'Redes da Ana', cor: '#0EA5E9' });
     expect(criada.status).toBe(201);
 
     const daAna = await request(app).get(NOTAS).set('Cookie', ana.cookie);
@@ -50,9 +68,6 @@ describe('autenticação com sessão real (Better Auth)', () => {
     const doBeto = await request(app).get(NOTAS).set('Cookie', beto.cookie);
     expect(doBeto.status).toBe(200);
     expect(doBeto.body).toEqual([]);
-
-    const cruzada = await request(app).get(`${NOTAS}/${criada.body.id}`).set('Cookie', beto.cookie);
-    expect(cruzada.status).toBe(404);
   });
 
   it('SES-03: login com a senha certa abre sessão; com a senha errada é recusado sem pistas', async () => {

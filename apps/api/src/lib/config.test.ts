@@ -23,7 +23,9 @@ describe('config', () => {
   });
 
   it('API-10: em produção exige banco e autenticação', () => {
-    expect(() => loadConfig({ NODE_ENV: 'production' })).toThrowError(/DATABASE_URL[\s\S]*BETTER_AUTH_SECRET|BETTER_AUTH_SECRET[\s\S]*DATABASE_URL/);
+    expect(() => loadConfig({ NODE_ENV: 'production' })).toThrowError(
+      /DATABASE_URL[\s\S]*BETTER_AUTH_SECRET|BETTER_AUTH_SECRET[\s\S]*DATABASE_URL/,
+    );
   });
 
   it('API-10: em produção recusa BETTER_AUTH_SECRET com menos de 32 caracteres', () => {

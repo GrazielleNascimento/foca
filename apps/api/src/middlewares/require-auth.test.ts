@@ -1,7 +1,19 @@
-import { describe, expect, it } from 'vitest';
-import { buildTestApp, como, request } from '../test/helpers.js';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { criarBancoDeTeste, type BancoDeTeste } from '../test/banco.js';
+import { buildTestApp as montarApp, como, request } from '../test/helpers.js';
 
-const ROTA_PRIVADA = '/api/v1/exemplo/notas';
+const ROTA_PRIVADA = '/api/v1/subjects';
+
+let banco: BancoDeTeste;
+beforeAll(async () => {
+  banco = await criarBancoDeTeste();
+}, 60_000);
+afterAll(async () => {
+  await banco.fechar();
+});
+
+/** Rota privada real (matérias): precisa do banco para existir. */
+const buildTestApp = (env: Record<string, string> = {}) => montarApp(env, banco.prisma);
 
 describe('requireAuth', () => {
   it('API-06: rota privada sem sessão responde 401 no formato padrão', async () => {
@@ -24,16 +36,18 @@ describe('requireAuth', () => {
     expect(res.body).toEqual([]);
   });
 
-  it.each(['development', 'production'])('API-08: com NODE_ENV=%s o x-test-user-id é ignorado e responde 401', async (nodeEnv) => {
-    const { app } = buildTestApp({
-      NODE_ENV: nodeEnv,
-      DATABASE_URL: 'postgresql://x',
-      BETTER_AUTH_SECRET: 'x'.repeat(32),
-      BETTER_AUTH_URL: 'https://api.exemplo.com',
-      TRUST_PROXY: '2',
-    });
-    // Em produção a rota de exemplo nem existe (404); em desenvolvimento ela existe e deve negar o bypass.
-    const res = await request(app).get(ROTA_PRIVADA).set('x-test-user-id', 'u1');
-    expect(res.status).toBe(nodeEnv === 'production' ? 404 : 401);
-  });
+  it.each(['development', 'production'])(
+    'API-08: com NODE_ENV=%s o x-test-user-id é ignorado e responde 401',
+    async (nodeEnv) => {
+      const { app } = buildTestApp({
+        NODE_ENV: nodeEnv,
+        DATABASE_URL: 'postgresql://x',
+        BETTER_AUTH_SECRET: 'x'.repeat(32),
+        BETTER_AUTH_URL: 'https://api.exemplo.com',
+        TRUST_PROXY: '2',
+      });
+      const res = await request(app).get(ROTA_PRIVADA).set('x-test-user-id', 'u1');
+      expect(res.status).toBe(401);
+    },
+  );
 });

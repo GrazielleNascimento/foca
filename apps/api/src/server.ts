@@ -27,7 +27,7 @@ if (!config.DATABASE_URL) {
 }
 const prisma = createPrismaClient(config.DATABASE_URL);
 const auth = createAuth(config, prismaParaAuth(prisma));
-const app = createApp({ config, logger, auth });
+const app = createApp({ config, logger, auth, prisma });
 
 const server = app.listen(config.PORT, () => {
   logger.info({ port: config.PORT, env: config.NODE_ENV }, 'API no ar');
@@ -36,7 +36,7 @@ const server = app.listen(config.PORT, () => {
 function encerrar(sinal: string) {
   logger.info({ sinal }, 'encerrando');
   server.close(() => {
-    void prisma.$disconnect().finally(() => process.exit(0));
+    void (prisma?.$disconnect() ?? Promise.resolve()).finally(() => process.exit(0));
   });
 }
 process.on('SIGTERM', () => encerrar('SIGTERM'));

@@ -8,8 +8,9 @@ export class AppError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
     this.name = new.target.name;
   }
 }
@@ -43,5 +44,15 @@ export class NotFoundError extends AppError {
 export class TooManyRequestsError extends AppError {
   constructor(message = 'Muitas requisições. Aguarde um pouco e tente de novo.') {
     super(429, 'RATE_LIMITED', message);
+  }
+}
+
+/**
+ * Falha do provedor de IA de texto (cota, indisponibilidade, timeout, resposta fora do schema).
+ * A message vai ao cliente e é sempre genérica; o erro original fica só em `cause`, para o log.
+ */
+export class AiUnavailableError extends AppError {
+  constructor(message = 'A IA está indisponível no momento. Tente novamente em instantes.', options?: ErrorOptions) {
+    super(503, 'AI_UNAVAILABLE', message, options);
   }
 }

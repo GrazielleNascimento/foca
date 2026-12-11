@@ -17,10 +17,11 @@ describe('cabeçalhos de segurança', () => {
 describe('rate limit', () => {
   it('SEG-02: estourando o limite geral, responde 429 no formato padrão com Retry-After', async () => {
     const { app } = buildTestApp({ API_RATE_LIMIT_MAX: '3' });
+    // Rota inexistente: o limite conta antes do roteamento, então não precisa de banco.
     for (let i = 0; i < 3; i++) {
-      expect((await como(app, 'u1').get('/api/v1/exemplo/notas')).status).toBe(200);
+      expect((await como(app, 'u1').get('/api/v1/rota-inexistente')).status).toBe(404);
     }
-    const res = await como(app, 'u1').get('/api/v1/exemplo/notas');
+    const res = await como(app, 'u1').get('/api/v1/rota-inexistente');
     expect(res.status).toBe(429);
     expect(res.body.error.code).toBe('RATE_LIMITED');
     expect(res.headers['retry-after']).toBeDefined();
@@ -92,12 +93,11 @@ describe('documentação OpenAPI', () => {
     expect(res.status).toBe(200);
     expect(res.body.openapi).toBe('3.1.0');
     expect(res.body.paths['/health'].get).toBeDefined();
-    const nota = res.body.paths['/exemplo/notas/{id}'].get;
-    expect(nota.security).toEqual([{ sessao: [] }]);
-    expect(nota.parameters[0]).toMatchObject({ name: 'id', in: 'path', required: true });
-    expect(nota.responses['404']).toBeDefined();
+    const lista = res.body.paths['/subjects'].get;
+    expect(lista.security).toEqual([{ sessao: [] }]);
+    expect(lista.responses['200']).toBeDefined();
     expect(
-      res.body.paths['/exemplo/notas'].post.requestBody.content['application/json'].schema.properties.titulo,
+      res.body.paths['/subjects'].post.requestBody.content['application/json'].schema.properties.nome,
     ).toBeDefined();
   });
 
