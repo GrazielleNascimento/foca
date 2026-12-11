@@ -4,6 +4,7 @@ import { createLogger } from './lib/logger.js';
 import { createPrismaClient } from './lib/prisma.js';
 import { StubUsageService } from './lib/usage.js';
 import { createLlmProvider } from './providers/llm/index.js';
+import { createSttProvider } from './providers/stt/index.js';
 
 // Falha ao subir, com a lista de variáveis inválidas, se a configuração estiver errada.
 function carregarConfig() {
@@ -32,7 +33,16 @@ function criarLlm() {
     return undefined;
   }
 }
-const providers = { usage: new StubUsageService(), llm: criarLlm() };
+// Idem para a transcrição: sem GROQ_API_KEY em desenvolvimento, a rota de áudio não é registrada.
+function criarStt() {
+  try {
+    return createSttProvider(config);
+  } catch (erro) {
+    logger.warn({ motivo: (erro as Error).message }, 'Transcrição indisponível: a rota de áudio não foi registrada');
+    return undefined;
+  }
+}
+const providers = { usage: new StubUsageService(), llm: criarLlm(), stt: criarStt() };
 const app = createApp({ config, logger, prisma, providers });
 
 const server = app.listen(config.PORT, () => {

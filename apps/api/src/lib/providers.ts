@@ -1,4 +1,5 @@
 import type { LlmProvider } from '../providers/llm/index.js';
+import type { SttProvider } from '../providers/stt/index.js';
 import type { UsageService } from './usage.js';
 
 /**
@@ -9,4 +10,6 @@ import type { UsageService } from './usage.js';
 export interface Providers {
   usage: UsageService;
   llm?: LlmProvider;
+  /** Transcrição de áudio (MAR-03). Sem GROQ_API_KEY em desenvolvimento, a rota de áudio não é registrada. */
+  stt?: SttProvider;
 }
