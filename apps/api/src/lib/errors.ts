@@ -69,3 +69,30 @@ export class DailyLimitError extends AppError {
     );
   }
 }
+
+/**
+ * Falha do provedor de transcrição (cota, indisponibilidade, timeout, resposta inválida).
+ * A message vai ao cliente e é sempre genérica; o erro original fica só em `cause`, para o log.
+ */
+export class TranscriptionUnavailableError extends AppError {
+  constructor(
+    message = 'A transcrição está indisponível no momento. Tente novamente em instantes.',
+    options?: ErrorOptions,
+  ) {
+    super(503, 'TRANSCRIPTION_UNAVAILABLE', message, options);
+  }
+}
+
+/** Upload acima do limite de tamanho. */
+export class FileTooLargeError extends AppError {
+  constructor(message = 'O arquivo é grande demais.') {
+    super(413, 'FILE_TOO_LARGE', message);
+  }
+}
+
+/** Upload de um formato que a rota não aceita (conferido pelos bytes iniciais). */
+export class UnsupportedFileTypeError extends AppError {
+  constructor(message = 'Formato de arquivo não aceito.') {
+    super(415, 'UNSUPPORTED_FILE_TYPE', message);
+  }
+}
