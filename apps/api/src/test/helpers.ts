@@ -60,3 +60,6 @@ export function como(app: Express, userId: string) {
 }
 
 export { request };
+
+/** Tipo do cliente devolvido por `como(app, userId)`. */
+export type ClienteComo = ReturnType<typeof como>;

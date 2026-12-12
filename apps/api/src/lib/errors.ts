@@ -40,6 +40,13 @@ export class NotFoundError extends AppError {
   }
 }
 
+/** Limite de requisições excedido (rate limit). */
+export class TooManyRequestsError extends AppError {
+  constructor(message = 'Muitas requisições. Aguarde um pouco e tente de novo.') {
+    super(429, 'RATE_LIMITED', message);
+  }
+}
+
 /**
  * Falha do provedor de IA de texto (cota, indisponibilidade, timeout, resposta fora do schema).
  * A message vai ao cliente e é sempre genérica; o erro original fica só em `cause`, para o log.
