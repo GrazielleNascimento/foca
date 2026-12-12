@@ -14,10 +14,22 @@ export function sqlDasMigrations(): string[] {
     .map((nome) => readFileSync(new URL(`${nome}/migration.sql`, PASTA_MIGRATIONS), 'utf8'));
 }
 
+/** Usuários que os testes de rota usam (`como(app, 'u1')`). Todo `userId` tem chave estrangeira para `User` (ANI-05). */
+const USUARIOS_DE_TESTE = ['u1', 'u2', 'u3'];
+
+async function criarUsuariosDeTeste(db: PGlite): Promise<void> {
+  for (const id of USUARIOS_DE_TESTE) {
+    await db.query(
+      `insert into "User" ("id", "name", "email", "updatedAt") values ($1, $2, $3, now()) on conflict do nothing`,
+      [id, `Usuário ${id}`, `${id}@exemplo.test`],
+    );
+  }
+}
+
 export interface BancoDeTeste {
   /** Cliente Prisma ligado ao Postgres em memória, com as migrations aplicadas. */
   prisma: PrismaClient;
-  /** Apaga todos os dados das tabelas, mantendo o esquema (isolamento entre testes). */
+  /** Apaga todos os dados das tabelas, mantendo o esquema, e recria os usuários de teste (isolamento entre testes). */
   limpar(): Promise<void>;
   fechar(): Promise<void>;
 }
@@ -30,6 +42,7 @@ export interface BancoDeTeste {
 export async function criarBancoDeTeste(): Promise<BancoDeTeste> {
   const db = new PGlite();
   for (const sql of sqlDasMigrations()) await db.exec(sql);
+  await criarUsuariosDeTeste(db);
 
   const servidor = new PGLiteSocketServer({ db, port: 0, host: '127.0.0.1' });
   await servidor.start();
@@ -43,6 +56,7 @@ export async function criarBancoDeTeste(): Promise<BancoDeTeste> {
       );
       const tabelas = rows.map((linha) => `"${linha.tablename}"`).join(', ');
       await db.exec(`truncate table ${tabelas} cascade`);
+      await criarUsuariosDeTeste(db);
     },
     async fechar() {
       await prisma.$disconnect();
