@@ -44,6 +44,7 @@ describe('requireAuth', () => {
         DATABASE_URL: 'postgresql://x',
         BETTER_AUTH_SECRET: 'x'.repeat(32),
         BETTER_AUTH_URL: 'https://api.exemplo.com',
+        TRUST_PROXY: '2',
       });
       const res = await request(app).get(ROTA_PRIVADA).set('x-test-user-id', 'u1');
       expect(res.status).toBe(401);
