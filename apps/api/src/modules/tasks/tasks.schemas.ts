@@ -24,6 +24,29 @@ export const idDaTarefaSchema = z.object({ id: z.uuid() });
 export type CriarTarefaInput = z.infer<typeof criarTarefaSchema>;
 export type AtualizarTarefaInput = z.infer<typeof atualizarTarefaSchema>;
 
+/**
+ * Filtros da busca usada pelas tools do Planejador (HOM-05). `de` e `ate` são dias YYYY-MM-DD em Brasília,
+ * inclusivos: a tarefa entra se a data planejada OU o prazo cair no período. `materia` é o NOME da matéria.
+ */
+export interface FiltroDeTarefas {
+  de?: string;
+  ate?: string;
+  status?: (typeof STATUS_DA_TAREFA)[number];
+  materia?: string;
+}
+
+/** Tarefa com o nome da matéria, para quem não conhece ids (o modelo de IA). */
+export interface TarefaDetalhada extends Tarefa {
+  materia: string | null;
+}
+
+export interface ResultadoDaBusca {
+  /** No máximo `limite` tarefas. */
+  tarefas: TarefaDetalhada[];
+  /** Quantas tarefas casam com o filtro no total, mesmo as que ficaram de fora do limite. */
+  total: number;
+}
+
 /** Tarefa como a API devolve: só o que o contrato da GRA-04 prevê (datas viram ISO UTC no JSON). */
 export interface Tarefa {
   id: string;
