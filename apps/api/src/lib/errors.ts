@@ -41,6 +41,19 @@ export class NotFoundError extends AppError {
 }
 
 /**
+ * Limite diário de uso atingido (resumos, execuções dos agentes, transcrição, voz natural). Responde 429 e a
+ * message já informa quando o limite reinicia. `reiniciaEm` é o instante exato (UTC), para quem trata o erro no código.
+ */
+export class DailyLimitExceededError extends AppError {
+  constructor(
+    message: string,
+    readonly reiniciaEm: Date,
+  ) {
+    super(429, 'DAILY_LIMIT_EXCEEDED', message);
+  }
+}
+
+/**
  * Falha do provedor de IA de texto (cota, indisponibilidade, timeout, resposta fora do schema).
  * A message vai ao cliente e é sempre genérica; o erro original fica só em `cause`, para o log.
  */
