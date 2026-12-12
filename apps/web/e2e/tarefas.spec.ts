@@ -33,15 +33,15 @@ test.describe('tela de tarefas', () => {
     await criarTarefa(page, 'Ler capítulo 3');
 
     const status = page.getByRole('listitem').getByRole('combobox');
-    await status.selectOption('done');
-    await expect(status).toHaveValue('done');
+    await status.selectOption('concluida');
+    await expect(status).toHaveValue('concluida');
   });
 
   test('TTA-04: filtro sem resultado avisa e permite limpar os filtros', async ({ page }) => {
     await criarContaEEntrar(page);
     await criarTarefa(page, 'Resolver lista');
 
-    await page.getByLabel('Filtrar por status').selectOption('done');
+    await page.getByLabel('Filtrar por status').selectOption('concluida');
     await expect(page.getByText('Nenhuma tarefa atende aos filtros.')).toBeVisible();
 
     await page.getByRole('button', { name: 'Limpar filtros' }).click();
