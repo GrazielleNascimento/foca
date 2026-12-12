@@ -36,6 +36,7 @@ O front chama `/api/...` no próprio domínio e a Vercel repassa para a API (rew
 | `DATABASE_URL_UNPOOLED` | Neon `production`, conexão direta (migrations) |
 | `BETTER_AUTH_SECRET` | 32 ou mais caracteres, gerado pelo Render |
 | `BETTER_AUTH_URL` e `WEB_ORIGIN` | URL pública da Vercel |
+| `TRUST_PROXY` | `2` (Vercel e Render na frente da API); já vem no `render.yaml`. Obrigatória em produção |
 | `SENTRY_DSN` | opcional |
 
 As chaves de IA (`GEMINI_API_KEY`, `GROQ_API_KEY` e demais) entram quando os agentes forem publicados.
