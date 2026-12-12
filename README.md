@@ -67,6 +67,9 @@ Testes: `npm test`, `npm run test:e2e` e `npm run evals`. Documentação local: 
 
 Limitações do plano gratuito: a API dorme sem uso e leva cerca de 1 minuto para voltar; no plano gratuito do Gemini o Google pode usar os dados enviados; a voz natural está em preview e pode mudar. O log do agente registra quanto cada execução custaria num plano pago: [preencher com a média].
 
+## Aviso para a demonstração
+A API roda no plano gratuito do Render, que dorme após 15 minutos sem uso e leva cerca de 1 minuto para acordar. Abra o produto alguns minutos antes de apresentar e espere a primeira resposta. Publicação, variáveis e backup: docs/deploy.md.
+
 ## Documentação
 Site publicado: [link do GitHub Pages]. No repositório:
 - docs/problema.md, docs/escopo.md, docs/decisoes.md, docs/arquitetura.md, docs/agentes/, docs/seguranca-e-qualidade.md
