@@ -11,7 +11,9 @@ export type LimitesDeUso = Record<TipoDeUso, number>;
 
 /** Resultado de um consumo aceito. */
 export interface ResultadoDoConsumo {
-  /** Total usado hoje, já contando este consumo. */
+  /** Dia do produto (AAAA-MM-DD, Brasília) em que o consumo foi gravado. Passe-o a `devolver` para o estorno cair no dia certo. */
+  dia: string;
+  /** Total usado nesse dia, já contando este consumo. */
   usado: number;
   limite: number;
   restante: number;

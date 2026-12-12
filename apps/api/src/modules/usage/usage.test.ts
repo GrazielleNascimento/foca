@@ -2,7 +2,7 @@ import express from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../../lib/config.js';
-import { DailyLimitExceededError } from '../../lib/errors.js';
+import { DailyLimitError } from '../../lib/errors.js';
 import { createLogger } from '../../lib/logger.js';
 import { createErrorHandler } from '../../middlewares/error-handler.js';
 import { criarBancoDeTeste, type BancoDeTeste } from '../../test/banco.js';
@@ -38,8 +38,8 @@ afterAll(async () => {
 
 describe('UsageService: contagem e limite', () => {
   it('HOM-04: soma o consumo e informa usado, limite e restante', async () => {
-    expect(await usage.consume('u1', 'resumo')).toEqual({ usado: 1, limite: 3, restante: 2 });
-    expect(await usage.consume('u1', 'resumo')).toEqual({ usado: 2, limite: 3, restante: 1 });
+    expect(await usage.consume('u1', 'resumo')).toEqual({ dia: '2026-12-11', usado: 1, limite: 3, restante: 2 });
+    expect(await usage.consume('u1', 'resumo')).toEqual({ dia: '2026-12-11', usado: 2, limite: 3, restante: 1 });
   });
 
   it('HOM-04: aceita consumo em quantidade (segundos de áudio e caracteres de voz)', async () => {
@@ -51,31 +51,31 @@ describe('UsageService: contagem e limite', () => {
     await usage.consume('u1', 'planejador');
     await usage.consume('u1', 'planejador');
 
-    await expect(usage.consume('u1', 'planejador')).rejects.toBeInstanceOf(DailyLimitExceededError);
+    await expect(usage.consume('u1', 'planejador')).rejects.toBeInstanceOf(DailyLimitError);
     // a tentativa recusada não pode ter aumentado a contagem
     expect(await new UsageRepository(banco.prisma).usoDoDia('u1', 'planejador', '2026-12-11')).toBe(2);
   });
 
   it('HOM-04: consumo maior que o limite restante é recusado inteiro, sem uso parcial', async () => {
     await usage.consume('u1', 'caracteres_tts', 900);
-    await expect(usage.consume('u1', 'caracteres_tts', 200)).rejects.toBeInstanceOf(DailyLimitExceededError);
+    await expect(usage.consume('u1', 'caracteres_tts', 200)).rejects.toBeInstanceOf(DailyLimitError);
     expect(await usage.consume('u1', 'caracteres_tts', 100)).toMatchObject({ usado: 1000, restante: 0 });
   });
 
   it('HOM-04: pedido maior que o limite inteiro é recusado já na primeira vez e não grava nada', async () => {
-    await expect(usage.consume('u1', 'caracteres_tts', 1001)).rejects.toBeInstanceOf(DailyLimitExceededError);
+    await expect(usage.consume('u1', 'caracteres_tts', 1001)).rejects.toBeInstanceOf(DailyLimitError);
     expect(await banco.prisma.aiUsage.count()).toBe(0);
   });
 
   it('HOM-04: limite 0 desliga o recurso', async () => {
     const desligado = new UsageService(new UsageRepository(banco.prisma), { ...LIMITES, resumo: 0 }, () => agora);
-    await expect(desligado.consume('u1', 'resumo')).rejects.toBeInstanceOf(DailyLimitExceededError);
+    await expect(desligado.consume('u1', 'resumo')).rejects.toBeInstanceOf(DailyLimitError);
   });
 
   it('HOM-04: a contagem é por pessoa e por tipo', async () => {
     await usage.consume('u1', 'planejador');
     await usage.consume('u1', 'planejador');
-    await expect(usage.consume('u1', 'planejador')).rejects.toBeInstanceOf(DailyLimitExceededError);
+    await expect(usage.consume('u1', 'planejador')).rejects.toBeInstanceOf(DailyLimitError);
 
     expect(await usage.consume('u2', 'planejador')).toMatchObject({ usado: 1 }); // outra pessoa
     expect(await usage.consume('u1', 'conteudos')).toMatchObject({ usado: 1 }); // outro tipo
@@ -95,7 +95,7 @@ describe('UsageService: dia e reinício', () => {
     await usage.consume('u1', 'planejador');
 
     agora = new Date('2026-12-12T02:59:59Z'); // ainda dia 11
-    await expect(usage.consume('u1', 'planejador')).rejects.toBeInstanceOf(DailyLimitExceededError);
+    await expect(usage.consume('u1', 'planejador')).rejects.toBeInstanceOf(DailyLimitError);
 
     agora = new Date('2026-12-12T03:00:00Z'); // 00:00 do dia 12
     expect(await usage.consume('u1', 'planejador')).toMatchObject({ usado: 1 });
@@ -105,10 +105,10 @@ describe('UsageService: dia e reinício', () => {
     await usage.consume('u1', 'resumo', 3);
     const erro = await usage.consume('u1', 'resumo').catch((e: unknown) => e);
 
-    expect(erro).toBeInstanceOf(DailyLimitExceededError);
-    const limite = erro as DailyLimitExceededError;
+    expect(erro).toBeInstanceOf(DailyLimitError);
+    const limite = erro as DailyLimitError;
     expect(limite.status).toBe(429);
-    expect(limite.code).toBe('DAILY_LIMIT_EXCEEDED');
+    expect(limite.code).toBe('DAILY_LIMIT_REACHED');
     expect(limite.reiniciaEm.toISOString()).toBe('2026-12-12T03:00:00.000Z');
     expect(limite.message).toBe(
       'Você atingiu o limite diário de resumos. Ele reinicia em 12/12/2026 às 00:00 (horário de Brasília).',
@@ -121,6 +121,60 @@ describe('UsageService: dia e reinício', () => {
 // provaria nada sobre a query. A atomicidade vem do Postgres (INSERT ... ON CONFLICT DO UPDATE ... WHERE trava a
 // linha do dia); para conferir na prática, rode 12 consume() em paralelo contra um Postgres real (branch dev do
 // Neon) e espere exatamente `limite` sucessos.
+
+describe('UsageService: devolver, verificar e registrar', () => {
+  const repo = () => new UsageRepository(banco.prisma);
+
+  it('HOM-04: devolver estorna o consumo', async () => {
+    const { dia } = await usage.consume('u1', 'resumo');
+    await usage.devolver('u1', 'resumo', 1, dia);
+    expect(await repo().usoDoDia('u1', 'resumo', dia)).toBe(0);
+  });
+
+  it('HOM-04: devolver nunca deixa o total negativo e não cria linha', async () => {
+    await usage.devolver('u1', 'resumo');
+    expect(await banco.prisma.aiUsage.count()).toBe(0);
+    await usage.consume('u1', 'segundos_transcricao', 10);
+    await usage.devolver('u1', 'segundos_transcricao', 50);
+    expect(await repo().usoDoDia('u1', 'segundos_transcricao', '2026-12-11')).toBe(0);
+  });
+
+  it('HOM-04: devolver cai no dia do consumo mesmo depois da meia-noite', async () => {
+    agora = new Date('2026-12-12T02:59:00Z'); // dia 11 em Brasília
+    const { dia } = await usage.consume('u1', 'resumo');
+    agora = new Date('2026-12-12T03:01:00Z'); // já é dia 12
+    await usage.consume('u1', 'resumo');
+    await usage.devolver('u1', 'resumo', 1, dia);
+    expect(await repo().usoDoDia('u1', 'resumo', '2026-12-11')).toBe(0);
+    expect(await repo().usoDoDia('u1', 'resumo', '2026-12-12')).toBe(1);
+  });
+
+  it('HOM-04: verificar passa com saldo e recusa quando o saldo do dia acabou, sem gravar', async () => {
+    await usage.verificar('u1', 'segundos_transcricao');
+    await usage.registrar('u1', 'segundos_transcricao', 100);
+    await expect(usage.verificar('u1', 'segundos_transcricao')).rejects.toBeInstanceOf(DailyLimitError);
+    expect(await repo().usoDoDia('u1', 'segundos_transcricao', '2026-12-11')).toBe(100);
+  });
+
+  it('HOM-04: verificar com limite 0 recusa', async () => {
+    const desligado = new UsageService(new UsageRepository(banco.prisma), { ...LIMITES, resumo: 0 }, () => agora);
+    await expect(desligado.verificar('u1', 'resumo')).rejects.toBeInstanceOf(DailyLimitError);
+  });
+
+  it('HOM-04: registrar soma o uso real mesmo passando do limite (o último áudio do dia é contado)', async () => {
+    await usage.registrar('u1', 'segundos_transcricao', 90);
+    await usage.registrar('u1', 'segundos_transcricao', 60); // 150 > 100: grava mesmo assim
+    expect(await repo().usoDoDia('u1', 'segundos_transcricao', '2026-12-11')).toBe(150);
+    await expect(usage.consume('u1', 'segundos_transcricao', 1)).rejects.toBeInstanceOf(DailyLimitError);
+  });
+
+  it('HOM-04: registrar ignora quantidade 0 e recusa quantidade inválida', async () => {
+    await usage.registrar('u1', 'segundos_transcricao', 0);
+    expect(await banco.prisma.aiUsage.count()).toBe(0);
+    await expect(usage.registrar('u1', 'segundos_transcricao', -1)).rejects.toBeInstanceOf(RangeError);
+    await expect(usage.registrar('u1', 'segundos_transcricao', 1.5)).rejects.toBeInstanceOf(RangeError);
+  });
+});
 
 describe('UsageService: resposta HTTP e configuração', () => {
   it('HOM-04: o error handler responde 429 no formato padrão { error: { code, message } }', async () => {
@@ -138,7 +192,7 @@ describe('UsageService: resposta HTTP e configuração', () => {
     expect(res.status).toBe(429);
     expect(res.body).toEqual({
       error: {
-        code: 'DAILY_LIMIT_EXCEEDED',
+        code: 'DAILY_LIMIT_REACHED',
         message: expect.stringContaining('Ele reinicia em 12/12/2026 às 00:00 (horário de Brasília)'),
       },
     });
@@ -164,5 +218,8 @@ describe('UsageService: resposta HTTP e configuração', () => {
   it('HOM-04: o stub usageSemLimite sempre permite', async () => {
     for (let i = 0; i < 100; i++) await usageSemLimite.consume('u1', 'resumo');
     expect(await usageSemLimite.consume('u1', 'resumo')).toMatchObject({ restante: Number.POSITIVE_INFINITY });
+    await expect(usageSemLimite.verificar('u1', 'resumo')).resolves.toBeUndefined();
+    await expect(usageSemLimite.registrar('u1', 'resumo', 5)).resolves.toBeUndefined();
+    await expect(usageSemLimite.devolver('u1', 'resumo')).resolves.toBeUndefined();
   });
 });

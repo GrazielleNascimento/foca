@@ -47,4 +47,26 @@ export class UsageRepository {
     `;
     return linhas[0]?.quantidade ?? 0;
   }
+
+  /**
+   * Soma `quantidade` ao uso do dia SEM olhar o limite (o consumo já aconteceu, então tem de ser contado, mesmo
+   * que passe do limite). Uma instrução só (upsert), pelo mesmo motivo do `consumirAteOLimite`.
+   */
+  async somar(userId: string, tipo: TipoDeUso, dia: string, quantidade: number): Promise<void> {
+    await this.prisma.$executeRaw`
+      INSERT INTO "AiUsage" ("id", "userId", "tipo", "dia", "quantidade")
+      VALUES (${randomUUID()}, ${userId}, ${tipo}::"UsoTipo", ${dia}::date, ${quantidade}::int)
+      ON CONFLICT ("userId", "tipo", "dia") DO UPDATE
+        SET "quantidade" = "AiUsage"."quantidade" + EXCLUDED."quantidade"
+    `;
+  }
+
+  /** Tira `quantidade` do uso do dia, sem nunca deixar o total negativo. Sem linha no dia, não faz nada. */
+  async subtrair(userId: string, tipo: TipoDeUso, dia: string, quantidade: number): Promise<void> {
+    await this.prisma.$executeRaw`
+      UPDATE "AiUsage"
+      SET "quantidade" = GREATEST("quantidade" - ${quantidade}::int, 0)
+      WHERE "userId" = ${userId} AND "tipo" = ${tipo}::"UsoTipo" AND "dia" = ${dia}::date
+    `;
+  }
 }
