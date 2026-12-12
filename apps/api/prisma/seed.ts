@@ -3,7 +3,7 @@ import { createPrismaClient } from '../src/lib/prisma.js';
 /**
  * Dados de demonstração para ensaio e e2e. Roda com `npm run db:seed`.
  * Não roda em produção e pode ser repetido: apaga e recria só os dados do usuário de demonstração.
- * Até a ANI-05 não há tabela de usuários, então o userId é um valor fixo.
+ * O usuário de demonstração é uma linha em User (sem senha: para entrar na interface, cadastre uma conta).
  */
 export const DEMO_USER_ID = 'usuario-demo';
 
@@ -38,6 +38,12 @@ async function main() {
       await tx.task.deleteMany({ where: { userId } });
       await tx.subject.deleteMany({ where: { userId } });
       await tx.aiUsage.deleteMany({ where: { userId } });
+      // userId tem chave estrangeira para User: o usuário de demonstração precisa existir.
+      await tx.user.upsert({
+        where: { id: userId },
+        update: {},
+        create: { id: userId, name: 'Usuário de demonstração', email: 'demo@foca.example' },
+      });
 
       const [bd, redes, algoritmos] = await Promise.all(
         ['Banco de Dados', 'Redes de Computadores', 'Algoritmos'].map((nome) =>

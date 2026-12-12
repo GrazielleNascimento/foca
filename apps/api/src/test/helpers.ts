@@ -1,6 +1,8 @@
 import type { Express } from 'express';
 import request from 'supertest';
+import { memoryAdapter } from 'better-auth/adapters/memory';
 import { createApp } from '../app.js';
+import { createAuth, prismaParaAuth } from '../lib/auth.js';
 import { loadConfig, type Config } from '../lib/config.js';
 import { createLogger } from '../lib/logger.js';
 import type { PrismaClient } from '../lib/prisma.js';
@@ -13,6 +15,36 @@ export function buildTestApp(
 ): { app: Express; config: Config } {
   const config = loadConfig({ NODE_ENV: 'test', ...env });
   const app = createApp({ config, logger: createLogger({ NODE_ENV: 'test', LOG_LEVEL: 'silent' }), prisma });
+  return { app, config };
+}
+
+/**
+ * Monta o app com o Better Auth de verdade (cadastro, login e sessão em cookie), mas com o banco
+ * em memória (ou o Prisma de teste, se passado, para as rotas que dependem do banco). Use quando o teste precisa de sessão real; para o resto, prefira buildTestApp e como().
+ */
+export function buildAuthTestApp(
+  env: Record<string, string> = {},
+  prisma?: PrismaClient,
+): {
+  app: Express;
+  config: Config;
+} {
+  const config = loadConfig({ NODE_ENV: 'test', ...env });
+  const banco = prisma
+    ? prismaParaAuth(prisma)
+    : memoryAdapter({
+        user: [],
+        session: [],
+        account: [],
+        verification: [],
+      });
+  const auth = createAuth(config, banco);
+  const app = createApp({
+    config,
+    logger: createLogger({ NODE_ENV: 'test', LOG_LEVEL: 'silent' }),
+    auth,
+    prisma,
+  });
   return { app, config };
 }
 

@@ -56,7 +56,20 @@ jobs:
     name: e2e
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Postgres descartável só para a suíte da pilha real (ANI-08); ela apaga contas e2e-*@exemplo.test
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: estudos_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     env:
+      E2E_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/estudos_e2e
       AI_PROVIDER: fake
       STT_PROVIDER: fake
       TTS_PROVIDER: fake
