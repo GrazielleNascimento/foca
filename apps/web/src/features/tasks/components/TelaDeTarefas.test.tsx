@@ -31,18 +31,18 @@ function renderizar() {
   );
 }
 
-const MATEMATICA: Materia = { id: 'materia-1', name: 'Matemática', color: '#4F46E5' };
-const HISTORIA: Materia = { id: 'materia-2', name: 'História', color: '#15803D' };
+const MATEMATICA: Materia = { id: 'materia-1', nome: 'Matemática', cor: '#4F46E5' };
+const HISTORIA: Materia = { id: 'materia-2', nome: 'História', cor: '#15803D' };
 
 function tarefa(parcial: Partial<Tarefa> = {}): Tarefa {
   return {
     id: 'tarefa-1',
-    title: 'Lista de derivadas',
+    titulo: 'Lista de derivadas',
     subjectId: MATEMATICA.id,
-    dueDate: '2026-12-10T15:00:00.000Z',
-    plannedDate: '2026-12-08T12:30:00.000Z',
-    estimatedMinutes: 45,
-    status: 'pending',
+    prazo: '2026-12-10T15:00:00.000Z',
+    dataPlanejada: '2026-12-08T12:30:00.000Z',
+    duracaoEstimadaMin: 45,
+    status: 'pendente',
     ...parcial,
   };
 }
@@ -64,7 +64,7 @@ describe('TelaDeTarefas: lista', () => {
   it('TTA-01: tarefa sem matéria, sem data planejada e sem duração mostra que não foram definidas', async () => {
     salvarDadosDoMock(idPessoa, {
       materias: [],
-      tarefas: [tarefa({ subjectId: null, plannedDate: null, estimatedMinutes: null })],
+      tarefas: [tarefa({ subjectId: null, dataPlanejada: null, duracaoEstimadaMin: null })],
     });
     renderizar();
 
@@ -74,7 +74,7 @@ describe('TelaDeTarefas: lista', () => {
   });
 
   it('TTA-01: não mostra tarefas de outra pessoa', async () => {
-    salvarDadosDoMock('outra-pessoa', { materias: [], tarefas: [tarefa({ title: 'Tarefa alheia' })] });
+    salvarDadosDoMock('outra-pessoa', { materias: [], tarefas: [tarefa({ titulo: 'Tarefa alheia' })] });
     renderizar();
 
     expect(await screen.findByText('Você ainda não tem tarefas.')).toBeInTheDocument();
@@ -85,7 +85,7 @@ describe('TelaDeTarefas: lista', () => {
     // 02:30 UTC do dia 10 ainda é dia 09 em São Paulo.
     salvarDadosDoMock(idPessoa, {
       materias: [MATEMATICA],
-      tarefas: [tarefa({ dueDate: '2026-12-10T02:30:00.000Z', plannedDate: null })],
+      tarefas: [tarefa({ prazo: '2026-12-10T02:30:00.000Z', dataPlanejada: null })],
     });
     renderizar();
 
@@ -119,7 +119,10 @@ describe('TelaDeTarefas: lista', () => {
     salvarDadosDoMock(idPessoa, { materias: [MATEMATICA], tarefas: [tarefa()] });
     mock.usarHandler(
       http.get('*/api/v1/tasks', () =>
-        HttpResponse.json({ error: { code: 'INTERNAL', message: 'Não foi possível carregar as tarefas.' } }, { status: 500 }),
+        HttpResponse.json(
+          { error: { code: 'INTERNAL', message: 'Não foi possível carregar as tarefas.' } },
+          { status: 500 },
+        ),
       ),
     );
     const usuario = userEvent.setup();
@@ -227,10 +230,10 @@ describe('TelaDeTarefas: criação', () => {
     expect(item).toHaveTextContent('Pendente');
 
     const selectorStatus = within(item).getByRole('combobox');
-    await usuario.selectOptions(selectorStatus, 'in_progress');
+    await usuario.selectOptions(selectorStatus, 'em_andamento');
 
     await waitFor(() => {
-      expect(within(item).getByRole('combobox')).toHaveValue('in_progress');
+      expect(within(item).getByRole('combobox')).toHaveValue('em_andamento');
     });
   });
 
@@ -265,10 +268,10 @@ describe('TelaDeTarefas: criação', () => {
     renderizar();
 
     const item = await screen.findByRole('listitem');
-    await usuario.selectOptions(within(item).getByRole('combobox'), 'done');
+    await usuario.selectOptions(within(item).getByRole('combobox'), 'concluida');
 
     expect(await within(item).findByRole('alert')).toHaveTextContent('Não foi possível salvar o status.');
-    expect(within(item).getByRole('combobox')).toHaveValue('pending');
+    expect(within(item).getByRole('combobox')).toHaveValue('pendente');
   });
 
   it('TTA-05: erro na criação mantém os dados digitados e mostra mensagem', async () => {
@@ -308,8 +311,8 @@ describe('TelaDeTarefas: filtros', () => {
     salvarDadosDoMock(idPessoa, {
       materias: [MATEMATICA, HISTORIA],
       tarefas: [
-        tarefa({ id: 't1', title: 'Derivadas', subjectId: MATEMATICA.id, status: 'pending' }),
-        tarefa({ id: 't2', title: 'Revolução Francesa', subjectId: HISTORIA.id, status: 'done' }),
+        tarefa({ id: 't1', titulo: 'Derivadas', subjectId: MATEMATICA.id, status: 'pendente' }),
+        tarefa({ id: 't2', titulo: 'Revolução Francesa', subjectId: HISTORIA.id, status: 'concluida' }),
       ],
     });
     const usuario = userEvent.setup();
@@ -321,11 +324,87 @@ describe('TelaDeTarefas: filtros', () => {
     expect(screen.queryByRole('heading', { name: 'Derivadas' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Revolução Francesa' })).toBeInTheDocument();
 
-    await usuario.selectOptions(screen.getByLabelText('Filtrar por status'), 'pending');
+    await usuario.selectOptions(screen.getByLabelText('Filtrar por status'), 'pendente');
     expect(screen.getByText('Nenhuma tarefa atende aos filtros.')).toBeInTheDocument();
 
     await usuario.click(screen.getByRole('button', { name: 'Limpar filtros' }));
     expect(screen.getByRole('heading', { name: 'Derivadas' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Revolução Francesa' })).toBeInTheDocument();
+  });
+});
+
+describe('TelaDeTarefas: filtro sem resultado', () => {
+  it('TTA-04: com filtro sem resultado, mostra só o aviso, sem o estado de quem não tem tarefas', async () => {
+    salvarDadosDoMock(idPessoa, {
+      materias: [MATEMATICA],
+      tarefas: [tarefa({ id: 't1', titulo: 'Derivadas', status: 'pendente' })],
+    });
+    const usuario = userEvent.setup();
+    renderizar();
+
+    await screen.findByRole('heading', { name: 'Derivadas' });
+    // A região de aviso já existe (vazia) antes do filtro: leitor de tela só anuncia texto que
+    // muda dentro de uma região já montada.
+    const aviso = screen.getByRole('status');
+    expect(aviso).toHaveTextContent('');
+    await usuario.selectOptions(screen.getByLabelText('Filtrar por status'), 'concluida');
+
+    expect(screen.getByRole('status')).toBe(aviso);
+    expect(aviso).toHaveTextContent('Nenhuma tarefa atende aos filtros.');
+    expect(screen.queryByText('Você ainda não tem tarefas.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Criar primeira tarefa' })).not.toBeInTheDocument();
+  });
+});
+
+describe('TelaDeTarefas: contrato da API', () => {
+  it('TAP-17: tarefa sem prazo vinda da API (ex.: criada pelo Planejador) aparece com o prazo não definido', async () => {
+    salvarDadosDoMock(idPessoa, { materias: [], tarefas: [tarefa({ prazo: null, subjectId: null })] });
+    renderizar();
+
+    const item = await screen.findByRole('listitem');
+    expect(within(item).getByRole('heading', { name: 'Lista de derivadas' })).toBeInTheDocument();
+    expect(item).toHaveTextContent('PrazoNão definido');
+  });
+
+  it('TAP-17: cria e altera a tarefa com os nomes do contrato da API (titulo, prazo, dataPlanejada, duracaoEstimadaMin, status)', async () => {
+    salvarDadosDoMock(idPessoa, { materias: [MATEMATICA], tarefas: [tarefa()] });
+    const corpos: unknown[] = [];
+    mock.usarHandler(
+      http.post('*/api/v1/tasks', async ({ request }) => {
+        corpos.push(await request.json());
+        return HttpResponse.json(tarefa({ id: 'nova', titulo: 'Nova' }), { status: 201 });
+      }),
+      http.patch('*/api/v1/tasks/:id', async ({ request }) => {
+        corpos.push(await request.json());
+        return HttpResponse.json(tarefa({ status: 'concluida' }));
+      }),
+    );
+    const usuario = userEvent.setup();
+    renderizar();
+
+    const item = await screen.findByRole('listitem');
+    await usuario.selectOptions(within(item).getByRole('combobox'), 'concluida');
+    await waitFor(() => {
+      expect(corpos).toHaveLength(1);
+    });
+    expect(corpos[0]).toEqual({ status: 'concluida' });
+
+    await usuario.click(screen.getByRole('button', { name: /Nova tarefa/ }));
+    await usuario.type(screen.getByLabelText('Título *'), 'Nova');
+    await usuario.type(screen.getByLabelText(/Prazo.*dia/i), '10/12/2026');
+    await usuario.type(screen.getByLabelText(/Prazo.*hora/i), '15:00');
+    await usuario.type(screen.getByLabelText(/Duração/i), '30');
+    await usuario.click(screen.getByRole('button', { name: 'Salvar tarefa' }));
+
+    await waitFor(() => {
+      expect(corpos).toHaveLength(2);
+    });
+    expect(corpos[1]).toEqual({
+      titulo: 'Nova',
+      subjectId: null,
+      prazo: '2026-12-10T18:00:00.000Z',
+      dataPlanejada: null,
+      duracaoEstimadaMin: 30,
+    });
   });
 });

@@ -29,7 +29,12 @@ function ListaOuVazio({ tarefas, materias, aoAbrirFormulario, aoEditar }: PropsL
   return (
     <ul className="flex flex-col gap-3">
       {tarefas.map((tarefa) => (
-        <ItemDeTarefa key={tarefa.id} tarefa={tarefa} materia={materias.find((m) => m.id === tarefa.subjectId)} aoEditar={aoEditar} />
+        <ItemDeTarefa
+          key={tarefa.id}
+          tarefa={tarefa}
+          materia={materias.find((m) => m.id === tarefa.subjectId)}
+          aoEditar={aoEditar}
+        />
       ))}
     </ul>
   );
@@ -43,11 +48,12 @@ export function TelaDeTarefas() {
   const [filtroStatus, setFiltroStatus] = useState('');
   const dados = estado.status === 'sucesso' ? estado.dados : null;
 
-  const tarefasFiltradas = dados?.tarefas.filter((t) => {
-    if (filtroMateria && t.subjectId !== filtroMateria) return false;
-    if (filtroStatus && t.status !== filtroStatus) return false;
-    return true;
-  }) ?? [];
+  const tarefasFiltradas =
+    dados?.tarefas.filter((t) => {
+      if (filtroMateria && t.subjectId !== filtroMateria) return false;
+      if (filtroStatus && t.status !== filtroStatus) return false;
+      return true;
+    }) ?? [];
 
   return (
     <div className="mt-6 max-w-3xl">
@@ -65,7 +71,7 @@ export function TelaDeTarefas() {
               <option value="">Todas as matérias</option>
               {dados.materias.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.name}
+                  {m.nome}
                 </option>
               ))}
             </select>
@@ -78,9 +84,9 @@ export function TelaDeTarefas() {
               className="px-3 py-2 border rounded bg-background text-sm"
             >
               <option value="">Todos os status</option>
-              <option value="pending">Pendente</option>
-              <option value="in_progress">Em andamento</option>
-              <option value="done">Concluída</option>
+              <option value="pendente">Pendente</option>
+              <option value="em_andamento">Em andamento</option>
+              <option value="concluida">Concluída</option>
             </select>
             {(filtroMateria || filtroStatus) && (
               <Button
@@ -94,7 +100,11 @@ export function TelaDeTarefas() {
                 Limpar filtros
               </Button>
             )}
-            <Button onClick={() => { setFormularioAberto(true); }}>
+            <Button
+              onClick={() => {
+                setFormularioAberto(true);
+              }}
+            >
               <Plus className="size-4 mr-2" aria-hidden="true" />
               Nova tarefa
             </Button>
@@ -104,27 +114,31 @@ export function TelaDeTarefas() {
 
       <Consulta estado={estado} tentarNovamente={tentarNovamente}>
         {(dados) => {
-          const temFiltro = filtroMateria || filtroStatus;
-          const mostarAviso = temFiltro && tarefasFiltradas.length === 0;
+          // Filtro sem resultado: só o aviso. O estado vazio é para quem ainda não tem nenhuma tarefa.
+          const semResultado = Boolean(filtroMateria || filtroStatus) && tarefasFiltradas.length === 0;
           return (
             <>
-              {mostarAviso && (
-                <div className="mb-4 p-3 border border-dashed rounded bg-muted text-sm">
-                  Nenhuma tarefa atende aos filtros.
-                </div>
+              {/* Sempre montada: leitor de tela só anuncia texto que muda numa região já presente. */}
+              <div
+                role="status"
+                className={semResultado ? 'mb-4 p-3 border border-dashed rounded bg-muted text-sm' : 'sr-only'}
+              >
+                {semResultado ? 'Nenhuma tarefa atende aos filtros.' : ''}
+              </div>
+              {!semResultado && (
+                <ListaOuVazio
+                  tarefas={tarefasFiltradas}
+                  materias={dados.materias}
+                  aoAbrirFormulario={() => {
+                    setTarefaEditando(null);
+                    setFormularioAberto(true);
+                  }}
+                  aoEditar={(tarefa) => {
+                    setTarefaEditando(tarefa);
+                    setFormularioAberto(true);
+                  }}
+                />
               )}
-              <ListaOuVazio
-                tarefas={tarefasFiltradas}
-                materias={dados.materias}
-                aoAbrirFormulario={() => {
-                  setTarefaEditando(null);
-                  setFormularioAberto(true);
-                }}
-                aoEditar={(tarefa) => {
-                  setTarefaEditando(tarefa);
-                  setFormularioAberto(true);
-                }}
-              />
             </>
           );
         }}
@@ -135,11 +149,7 @@ export function TelaDeTarefas() {
           key={tarefaEditando?.id ?? 'nova'}
           materias={dados.materias}
           aberto={formularioAberto}
-          tarefaInicial={
-            tarefaEditando
-              ? { title: tarefaEditando.title, subjectId: tarefaEditando.subjectId, dueDate: tarefaEditando.dueDate, plannedDate: tarefaEditando.plannedDate, estimatedMinutes: tarefaEditando.estimatedMinutes }
-              : undefined
-          }
+          tarefaInicial={tarefaEditando ?? undefined}
           tarefaId={tarefaEditando?.id}
           aoFechar={() => {
             setFormularioAberto(false);

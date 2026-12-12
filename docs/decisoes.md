@@ -130,6 +130,10 @@ Prisma fica fixado na versão 7: o adaptador do Better Auth ainda não suporta o
 
 
 
+## Decisões de 12/12/2026
+
+54. **Front ligado à API real de tarefas (GRA-03, F5): contrato em português no front, prazo opcional na leitura e mock mantido até os e2e reais.** O front da GRA-04 ainda usava os nomes em inglês do rascunho de contrato; passou a usar os da API (`titulo`, `prazo`, `dataPlanejada`, `duracaoEstimadaMin`, `pendente`, `nome`, `cor`), e a seção 6 da `specs/GRA-04-tela-tarefas.md` foi corrigida. O front aceita `prazo` nulo na leitura, porque o banco permite e o Planejador cria tarefas só com data planejada: sem isso, uma única tarefa assim derrubava a lista inteira. `handlersDeTarefas` continua no mock: os e2e do front sobem com o login simulado (`handlersDeAuth`); os dois saem juntos num PR próprio, que leva os e2e de tarefas para a suíte da pilha real (ANI-08, decisão 52), para este não misturar a troca de contrato com a troca dos testes. A verificação foi feita no navegador contra a API real com Postgres 17 no Docker, e não com o PGlite: o servidor de socket do PGlite derrubou conexões quando o front fez chamadas em paralelo, um limite dele que não afeta os testes da API (uma requisição por vez). Spec: `specs/GRA-03-api-tarefas.md`, F5.
+
 ## Pendências
 - Validar a dor com pessoas reais e preencher problema.md (até 04/12)
 - Confirmar no AI Studio a cota do modelo de texto e do modelo de TTS antes das etapas 3 e 5 e ajustar os limites diários
