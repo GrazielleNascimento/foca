@@ -36,7 +36,7 @@ const server = app.listen(config.PORT, () => {
 function encerrar(sinal: string) {
   logger.info({ sinal }, 'encerrando');
   server.close(() => {
-    void (prisma?.$disconnect() ?? Promise.resolve()).finally(() => process.exit(0));
+    void prisma.$disconnect().finally(() => process.exit(0));
   });
 }
 process.on('SIGTERM', () => encerrar('SIGTERM'));

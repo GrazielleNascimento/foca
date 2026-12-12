@@ -20,14 +20,16 @@ export function buildTestApp(
 
 /**
  * Monta o app com o Better Auth de verdade (cadastro, login e sessão em cookie), mas com o banco
- * em memória (ou o `prisma` informado). Use quando o teste precisa de sessão real; para o resto, prefira buildTestApp e como().
+ * em memória (ou o Prisma de teste, se passado, para as rotas que dependem do banco). Use quando o teste precisa de sessão real; para o resto, prefira buildTestApp e como().
  */
 export function buildAuthTestApp(
   env: Record<string, string> = {},
   prisma?: PrismaClient,
-): { app: Express; config: Config } {
+): {
+  app: Express;
+  config: Config;
+} {
   const config = loadConfig({ NODE_ENV: 'test', ...env });
-  // Com `prisma`, o Better Auth grava no mesmo banco das rotas (as chaves estrangeiras de userId exigem o usuário).
   const banco = prisma
     ? prismaParaAuth(prisma)
     : memoryAdapter({
