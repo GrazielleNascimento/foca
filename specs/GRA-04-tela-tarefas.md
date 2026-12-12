@@ -104,11 +104,12 @@ Plano definido antes de implementar. A ordem é 1, 2, 3 e 4; cada fatia termina 
 ## 6. Decisões de implementação
 
 - Contrato usado pelo mock e proposto para o GRA-03 (rotas de `docs/arquitetura.md`, prefixo `/api/v1`):
-  - `GET /subjects` devolve `[{ id, name, color }]`.
-  - `GET /tasks` devolve `[{ id, title, subjectId, dueDate, plannedDate, estimatedMinutes, status }]`, ordenado pelo prazo.
-  - `POST /tasks` recebe `{ title, subjectId, dueDate, plannedDate, estimatedMinutes }` e devolve 201 com a tarefa criada com status `pending`.
+  - Os campos usam os mesmos nomes do schema Prisma (ANI-02), em português, para a API não precisar de camada de mapeamento. Só `subjectId` mantém o nome da relação. É o contrato implementado na GRA-03.
+  - `GET /subjects` devolve `[{ id, nome, cor }]`.
+  - `GET /tasks` devolve `[{ id, titulo, subjectId, prazo, dataPlanejada, duracaoEstimadaMin, status }]`, ordenado pelo prazo.
+  - `POST /tasks` recebe `{ titulo, subjectId, prazo, dataPlanejada, duracaoEstimadaMin }` e devolve 201 com a tarefa criada com status `pendente`.
   - `PATCH /tasks/:id` recebe qualquer subconjunto dos campos, incluindo `status`, e devolve a tarefa.
-  - `status` é `pending`, `in_progress` ou `done` (na tela: Pendente, Em andamento, Concluída). Datas em ISO 8601 UTC; `subjectId`, `plannedDate` e `estimatedMinutes` podem ser `null`.
+  - `status` é `pendente`, `em_andamento` ou `concluida` (na tela: Pendente, Em andamento, Concluída). Datas em ISO 8601 UTC; `subjectId`, `dataPlanejada` e `duracaoEstimadaMin` podem ser `null`. Na leitura, `prazo` também pode vir `null` (tarefa criada fora da tela, como pelo Planejador); a lista mostra "Não definido". Ao editar uma tarefa assim, o formulário pede o prazo para salvar, porque a API exige `prazo` na escrita.
   - Erros no formato padrão `{ "error": { "code", "message" } }`: 400 `VALIDATION_ERROR`, 401 `UNAUTHORIZED`, 404 `NOT_FOUND`.
 - Matéria é opcional na tarefa ("Sem matéria"): TAR-05 só exige título e prazo, e o cadastro de matérias (TAR-09 a TAR-12) não está neste card. O seletor lista as matérias que a API devolver.
 - Prazo é obrigatório; data planejada e duração estimada são opcionais. A duração é em minutos, inteiro de 1 a 1.440.
@@ -116,7 +117,7 @@ Plano definido antes de implementar. A ordem é 1, 2, 3 e 4; cada fatia termina 
 - Os filtros são aplicados no front sobre a lista já carregada. A lista de uma pessoa é pequena e isso evita outra rodada à API a cada troca.
 - O formulário é um painel na própria tela, não um modal: fecha com Esc ou Cancelar e devolve o foco ao botão que o abriu.
 - A lista usa a consulta do GRA-01 (`useRequisicao`, com limite de 90 segundos), agora com chave fixa para que criar, editar e mudar o status atualizem a lista pelo cache do TanStack Query, sem recarregar a página.
-- O mock guarda matérias e tarefas no `localStorage`, separadas pela pessoa da sessão do mock, e responde 401 sem sessão. Marcado `TODO(GRA-03)`; sai junto com a entrada da API real.
+- O mock guarda matérias e tarefas no `localStorage`, separadas pela pessoa da sessão do mock, e responde 401 sem sessão. Marcado `TODO(GRA-03)`; sai junto com o `handlersDeAuth`, quando os e2e rodarem contra a API real (ver F5 em `specs/GRA-03-api-tarefas.md`).
 
 ## 7. Fora de escopo
 

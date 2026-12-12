@@ -6,7 +6,7 @@ import { Button } from '@/lib/ui/button';
 import { Input } from '@/lib/ui/input';
 import { FUSO_DO_USUARIO, paraFusoDoUsuario, paraUtc } from '@/lib/datas/datas';
 import { cn } from '@/lib/utils';
-import type { Materia, DadosDeTarefa } from '../types/tarefa';
+import type { DadosDeTarefa, Materia, Tarefa } from '../types/tarefa';
 import { CHAVE_DAS_TAREFAS } from '../hooks/useTarefas';
 import { criarTarefa, atualizarTarefa } from '../services/tarefas';
 
@@ -14,15 +14,16 @@ interface PropsFormularioDeTarefa {
   materias: Materia[];
   aberto: boolean;
   aoFechar: () => void;
-  tarefaInicial?: DadosDeTarefa;
+  /** Na edição, a tarefa como veio da API (o prazo pode vir vazio). */
+  tarefaInicial?: Omit<Tarefa, 'id' | 'status'>;
   tarefaId?: string;
 }
 
 interface Erros {
   titulo?: string;
-  dueDate?: string;
-  plannedDate?: string;
-  estimatedMinutes?: string;
+  prazo?: string;
+  dataPlanejada?: string;
+  duracaoEstimadaMin?: string;
 }
 
 const MENSAGEM_PRAZO_INVALIDO = 'Prazo inválido. Use o formato 25/12/2026 e 14:30.';
@@ -58,15 +59,15 @@ export function FormularioDeTarefa({ materias, aberto, aoFechar, tarefaInicial, 
   const refPlanejadaDia = useRef<HTMLInputElement>(null);
   const refDuracao = useRef<HTMLInputElement>(null);
 
-  const [titulo, setTitulo] = useState(tarefaInicial?.title ?? '');
+  const [titulo, setTitulo] = useState(tarefaInicial?.titulo ?? '');
   const [subjectId, setSubjectId] = useState(tarefaInicial?.subjectId ?? '');
-  const prazoInicial = dividirDataLocal(tarefaInicial?.dueDate);
-  const planejadaInicial = dividirDataLocal(tarefaInicial?.plannedDate);
+  const prazoInicial = dividirDataLocal(tarefaInicial?.prazo);
+  const planejadaInicial = dividirDataLocal(tarefaInicial?.dataPlanejada);
   const [prazoDia, setPrazoDia] = useState(prazoInicial.dia);
   const [prazoHora, setPrazoHora] = useState(prazoInicial.hora);
-  const [plannedDateDia, setPlannedDateDia] = useState(planejadaInicial.dia);
-  const [plannedDateHora, setPlannedDateHora] = useState(planejadaInicial.hora);
-  const [estimatedMinutes, setEstimatedMinutes] = useState(tarefaInicial?.estimatedMinutes?.toString() ?? '');
+  const [dataPlanejadaDia, setDataPlanejadaDia] = useState(planejadaInicial.dia);
+  const [dataPlanejadaHora, setDataPlanejadaHora] = useState(planejadaInicial.hora);
+  const [duracaoEstimadaMin, setDuracaoEstimadaMin] = useState(tarefaInicial?.duracaoEstimadaMin?.toString() ?? '');
   const [erros, setErros] = useState<Erros>({});
   const [erroGeral, setErroGeral] = useState('');
 
@@ -101,23 +102,23 @@ export function FormularioDeTarefa({ materias, aberto, aoFechar, tarefaInicial, 
       novoErros.titulo = 'Título é obrigatório';
     }
 
-    const dueDateIso = paraIsoLocal(prazoDia, prazoHora);
+    const prazoIso = paraIsoLocal(prazoDia, prazoHora);
     if (!prazoDia || !prazoHora) {
-      novoErros.dueDate = 'Prazo é obrigatório';
-    } else if (!dueDateIso) {
-      novoErros.dueDate = MENSAGEM_PRAZO_INVALIDO;
+      novoErros.prazo = 'Prazo é obrigatório';
+    } else if (!prazoIso) {
+      novoErros.prazo = MENSAGEM_PRAZO_INVALIDO;
     }
 
-    const temPlanejada = plannedDateDia !== '' || plannedDateHora !== '';
-    const plannedDateIso = temPlanejada ? paraIsoLocal(plannedDateDia, plannedDateHora) : null;
-    if (temPlanejada && !plannedDateIso) {
-      novoErros.plannedDate = MENSAGEM_PLANEJADA_INVALIDA;
+    const temPlanejada = dataPlanejadaDia !== '' || dataPlanejadaHora !== '';
+    const dataPlanejadaIso = temPlanejada ? paraIsoLocal(dataPlanejadaDia, dataPlanejadaHora) : null;
+    if (temPlanejada && !dataPlanejadaIso) {
+      novoErros.dataPlanejada = MENSAGEM_PLANEJADA_INVALIDA;
     }
 
-    if (estimatedMinutes) {
-      const minutos = parseInt(estimatedMinutes, 10);
+    if (duracaoEstimadaMin) {
+      const minutos = parseInt(duracaoEstimadaMin, 10);
       if (isNaN(minutos) || minutos < 1 || minutos > 1440) {
-        novoErros.estimatedMinutes = 'Duração deve estar entre 1 e 1440 minutos';
+        novoErros.duracaoEstimadaMin = 'Duração deve estar entre 1 e 1440 minutos';
       }
     }
 
@@ -126,27 +127,27 @@ export function FormularioDeTarefa({ materias, aberto, aoFechar, tarefaInicial, 
     if (Object.keys(novoErros).length > 0) {
       if (novoErros.titulo) {
         refTitulo.current?.focus();
-      } else if (novoErros.dueDate) {
+      } else if (novoErros.prazo) {
         refPrazoDia.current?.focus();
-      } else if (novoErros.plannedDate) {
+      } else if (novoErros.dataPlanejada) {
         refPlanejadaDia.current?.focus();
-      } else if (novoErros.estimatedMinutes) {
+      } else if (novoErros.duracaoEstimadaMin) {
         refDuracao.current?.focus();
       }
       return;
     }
 
-    if (!dueDateIso) return;
+    if (!prazoIso) return;
 
-    const dueDate = paraUtc(dueDateIso, FUSO_DO_USUARIO);
-    const plannedDate = plannedDateIso ? paraUtc(plannedDateIso, FUSO_DO_USUARIO) : null;
+    const prazo = paraUtc(prazoIso, FUSO_DO_USUARIO);
+    const dataPlanejada = dataPlanejadaIso ? paraUtc(dataPlanejadaIso, FUSO_DO_USUARIO) : null;
 
     const dados: DadosDeTarefa = {
-      title: titulo,
+      titulo,
       subjectId: subjectId || null,
-      dueDate,
-      plannedDate,
-      estimatedMinutes: estimatedMinutes ? parseInt(estimatedMinutes, 10) : null,
+      prazo,
+      dataPlanejada,
+      duracaoEstimadaMin: duracaoEstimadaMin ? parseInt(duracaoEstimadaMin, 10) : null,
     };
 
     salvar(dados);
@@ -218,7 +219,7 @@ export function FormularioDeTarefa({ materias, aberto, aoFechar, tarefaInicial, 
                 <option value="">Sem matéria</option>
                 {materias.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.name}
+                    {m.nome}
                   </option>
                 ))}
               </select>
@@ -246,9 +247,9 @@ export function FormularioDeTarefa({ materias, aberto, aoFechar, tarefaInicial, 
                 onChange={(e) => {
                   setPrazoDia(e.target.value);
                 }}
-                aria-invalid={!!erros.dueDate}
-                aria-describedby={erros.dueDate ? 'erro-dueDate' : undefined}
-                className={cn(erros.dueDate && 'border-destructive')}
+                aria-invalid={!!erros.prazo}
+                aria-describedby={erros.prazo ? 'erro-prazo' : undefined}
+                className={cn(erros.prazo && 'border-destructive')}
               />
             </div>
             <div>
@@ -266,63 +267,63 @@ export function FormularioDeTarefa({ materias, aberto, aoFechar, tarefaInicial, 
                 onChange={(e) => {
                   setPrazoHora(e.target.value);
                 }}
-                aria-invalid={!!erros.dueDate}
-                aria-describedby={erros.dueDate ? 'erro-dueDate' : undefined}
-                className={cn(erros.dueDate && 'border-destructive')}
+                aria-invalid={!!erros.prazo}
+                aria-describedby={erros.prazo ? 'erro-prazo' : undefined}
+                className={cn(erros.prazo && 'border-destructive')}
               />
             </div>
           </div>
-          {erros.dueDate && (
-            <div id="erro-dueDate" role="alert" className="text-destructive text-sm">
-              {erros.dueDate}
+          {erros.prazo && (
+            <div id="erro-prazo" role="alert" className="text-destructive text-sm">
+              {erros.prazo}
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label htmlFor="plannedDate-dia" className="block text-sm font-medium mb-1">
+              <label htmlFor="dataPlanejada-dia" className="block text-sm font-medium mb-1">
                 Data planejada dia
               </label>
               <Input
                 ref={refPlanejadaDia}
-                id="plannedDate-dia"
-                name="plannedDate-dia"
+                id="dataPlanejada-dia"
+                name="dataPlanejada-dia"
                 type="text"
                 autoComplete="off"
                 inputMode="numeric"
-                aria-invalid={!!erros.plannedDate}
-                aria-describedby={erros.plannedDate ? 'erro-plannedDate' : undefined}
+                aria-invalid={!!erros.dataPlanejada}
+                aria-describedby={erros.dataPlanejada ? 'erro-dataPlanejada' : undefined}
                 placeholder="24/12/2026…"
-                value={plannedDateDia}
+                value={dataPlanejadaDia}
                 onChange={(e) => {
-                  setPlannedDateDia(e.target.value);
+                  setDataPlanejadaDia(e.target.value);
                 }}
               />
             </div>
             <div>
-              <label htmlFor="plannedDate-hora" className="block text-sm font-medium mb-1">
+              <label htmlFor="dataPlanejada-hora" className="block text-sm font-medium mb-1">
                 Data planejada hora
               </label>
               <Input
-                id="plannedDate-hora"
-                name="plannedDate-hora"
+                id="dataPlanejada-hora"
+                name="dataPlanejada-hora"
                 type="text"
                 autoComplete="off"
                 inputMode="numeric"
-                aria-invalid={!!erros.plannedDate}
-                aria-describedby={erros.plannedDate ? 'erro-plannedDate' : undefined}
+                aria-invalid={!!erros.dataPlanejada}
+                aria-describedby={erros.dataPlanejada ? 'erro-dataPlanejada' : undefined}
                 placeholder="09:00…"
-                value={plannedDateHora}
+                value={dataPlanejadaHora}
                 onChange={(e) => {
-                  setPlannedDateHora(e.target.value);
+                  setDataPlanejadaHora(e.target.value);
                 }}
               />
             </div>
           </div>
 
-          {erros.plannedDate && (
-            <div id="erro-plannedDate" role="alert" className="text-destructive text-sm">
-              {erros.plannedDate}
+          {erros.dataPlanejada && (
+            <div id="erro-dataPlanejada" role="alert" className="text-destructive text-sm">
+              {erros.dataPlanejada}
             </div>
           )}
 
@@ -338,17 +339,17 @@ export function FormularioDeTarefa({ materias, aberto, aoFechar, tarefaInicial, 
               inputMode="numeric"
               autoComplete="off"
               placeholder="45…"
-              value={estimatedMinutes}
+              value={duracaoEstimadaMin}
               onChange={(e) => {
-                setEstimatedMinutes(e.target.value);
+                setDuracaoEstimadaMin(e.target.value);
               }}
-              aria-invalid={!!erros.estimatedMinutes}
-              aria-describedby={erros.estimatedMinutes ? 'erro-estimatedMinutes' : undefined}
-              className={cn(erros.estimatedMinutes && 'border-destructive')}
+              aria-invalid={!!erros.duracaoEstimadaMin}
+              aria-describedby={erros.duracaoEstimadaMin ? 'erro-duracaoEstimadaMin' : undefined}
+              className={cn(erros.duracaoEstimadaMin && 'border-destructive')}
             />
-            {erros.estimatedMinutes && (
-              <div id="erro-estimatedMinutes" role="alert" className="text-destructive text-sm mt-1">
-                {erros.estimatedMinutes}
+            {erros.duracaoEstimadaMin && (
+              <div id="erro-duracaoEstimadaMin" role="alert" className="text-destructive text-sm mt-1">
+                {erros.duracaoEstimadaMin}
               </div>
             )}
           </div>

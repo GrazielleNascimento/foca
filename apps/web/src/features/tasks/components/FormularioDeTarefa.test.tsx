@@ -34,7 +34,7 @@ function renderizar(props: Partial<React.ComponentProps<typeof FormularioDeTaref
   );
 }
 
-const MATEMATICA: Materia = { id: 'materia-1', name: 'Matemática', color: '#4F46E5' };
+const MATEMATICA: Materia = { id: 'materia-1', nome: 'Matemática', cor: '#4F46E5' };
 
 describe('FormularioDeTarefa', () => {
   it('TAR-05: valida título obrigatório', async () => {
