@@ -6,6 +6,8 @@ import { Button } from '@/lib/ui/button';
 import { Input } from '@/lib/ui/input';
 import { FUSO_DO_USUARIO, paraFusoDoUsuario, paraUtc } from '@/lib/datas/datas';
 import { cn } from '@/lib/utils';
+import { MicButton } from '@/features/voice/components/MicButton';
+import { acrescentarDitado } from '@/features/voice/services/texto';
 import type { DadosDeTarefa, Materia, Tarefa } from '../types/tarefa';
 import { CHAVE_DAS_TAREFAS } from '../hooks/useTarefas';
 import { criarTarefa, atualizarTarefa } from '../services/tarefas';
@@ -181,20 +183,29 @@ export function FormularioDeTarefa({ materias, aberto, aoFechar, tarefaInicial, 
             <label htmlFor="titulo" className="block text-sm font-medium mb-1">
               Título *
             </label>
-            <Input
-              ref={refTitulo}
-              id="titulo"
-              name="titulo"
-              type="text"
-              autoComplete="off"
-              value={titulo}
-              onChange={(e) => {
-                setTitulo(e.target.value);
-              }}
-              aria-invalid={!!erros.titulo}
-              aria-describedby={erros.titulo ? 'erro-titulo' : undefined}
-              className={cn(erros.titulo && 'border-destructive')}
-            />
+            <div className="flex items-start gap-2">
+              <Input
+                ref={refTitulo}
+                id="titulo"
+                name="titulo"
+                type="text"
+                autoComplete="off"
+                value={titulo}
+                onChange={(e) => {
+                  setTitulo(e.target.value);
+                }}
+                aria-invalid={!!erros.titulo}
+                aria-describedby={erros.titulo ? 'erro-titulo' : undefined}
+                className={cn(erros.titulo && 'border-destructive')}
+              />
+              {/* Ditado no título (GRA-08, MAT-11); some se o navegador não suportar. */}
+              <MicButton
+                campo="Título"
+                aoTranscrever={(fala) => {
+                  setTitulo((atual) => acrescentarDitado(atual, fala));
+                }}
+              />
+            </div>
             {erros.titulo && (
               <div id="erro-titulo" role="alert" className="text-destructive text-sm mt-1">
                 {erros.titulo}
