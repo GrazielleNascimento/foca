@@ -6,7 +6,7 @@
 /** Fuso de exibição padrão do FOCA (AGENTS.md: datas em UTC no banco, exibição em America/Sao_Paulo). */
 export const FUSO_DO_USUARIO = 'America/Sao_Paulo';
 
-type Partes =Record<'year' | 'month' | 'day' | 'hour' | 'minute' | 'second', number>;
+type Partes = Record<'year' | 'month' | 'day' | 'hour' | 'minute' | 'second', number>;
 
 function partesNoFuso(instante: Date, fuso: string): Partes {
   const formatador = new Intl.DateTimeFormat('en-US', {
@@ -41,6 +41,13 @@ export function paraUtc(dataHoraLocal: string, fuso: string): string {
   const comoSeFosseUtc = new Date(`${dataHoraLocal}:00Z`);
   const instante = new Date(comoSeFosseUtc.getTime() - deslocamentoMs(comoSeFosseUtc, fuso));
   return instante.toISOString();
+}
+
+/** Devolve o dia "AAAA-MM-DD" daquele instante no fuso informado. */
+export function diaNoFuso(instante: Date, fuso: string): string {
+  const p = partesNoFuso(instante, fuso);
+  const dois = (n: number) => String(n).padStart(2, '0');
+  return `${String(p.year)}-${dois(p.month)}-${dois(p.day)}`;
 }
 
 /** Recebe um instante UTC e devolve "DD/MM/AAAA HH:mm" na hora do fuso informado. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { paraFusoDoUsuario, paraUtc } from './datas';
+import { diaNoFuso, paraFusoDoUsuario, paraUtc } from './datas';
 
 const SAO_PAULO = 'America/Sao_Paulo';
 const LISBOA = 'Europe/Lisbon';
@@ -24,5 +24,13 @@ describe('datas', () => {
     const salva = paraUtc(original, LISBOA);
 
     expect(paraFusoDoUsuario(salva, LISBOA)).toBe('15/07/2026 09:45');
+  });
+
+  it('TFO-04: o dia de um instante segue o fuso, não o UTC', () => {
+    // 02:30 UTC do dia 11 ainda é dia 10 em São Paulo, e já é dia 11 em Lisboa.
+    const instante = new Date('2026-12-11T02:30:00.000Z');
+
+    expect(diaNoFuso(instante, SAO_PAULO)).toBe('2026-12-10');
+    expect(diaNoFuso(instante, LISBOA)).toBe('2026-12-11');
   });
 });

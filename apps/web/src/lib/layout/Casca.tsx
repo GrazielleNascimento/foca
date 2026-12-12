@@ -1,4 +1,15 @@
-import { BookOpen, CalendarDays, ListChecks, LogOut, Menu, Moon, Sparkles, Timer, X, type LucideIcon } from 'lucide-react';
+import {
+  BookOpen,
+  CalendarDays,
+  ListChecks,
+  LogOut,
+  Menu,
+  Moon,
+  Sparkles,
+  Timer,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useAcaoSair } from '@/features/auth/hooks/useAcaoSair';
 import { LinkDePrivacidade } from '@/features/privacidade/LinkDePrivacidade';
@@ -49,17 +60,18 @@ export function Casca({ telas = {} }: PropsCasca) {
           setMenuAberto((aberto) => !aberto);
         }}
       >
-        {menuAberto ? <X data-icon="inline-start" aria-hidden="true" /> : <Menu data-icon="inline-start" aria-hidden="true" />}
+        {menuAberto ? (
+          <X data-icon="inline-start" aria-hidden="true" />
+        ) : (
+          <Menu data-icon="inline-start" aria-hidden="true" />
+        )}
         {menuAberto ? 'Fechar menu' : 'Abrir menu'}
       </Button>
 
       <nav
         id="menu-areas"
         aria-label="Áreas do FOCA"
-        className={cn(
-          'flex flex-col gap-1 bg-card p-4 min-[481px]:border-r',
-          !menuAberto && 'max-[480px]:hidden',
-        )}
+        className={cn('flex flex-col gap-1 bg-card p-4 min-[481px]:border-r', !menuAberto && 'max-[480px]:hidden')}
       >
         {ABAS.map((aba) => {
           const Icone = ICONES_DAS_ABAS[aba];
@@ -105,7 +117,12 @@ export function Casca({ telas = {} }: PropsCasca) {
         {ABAS_EM_BREVE.includes(abaAtual) && (
           <p className="mt-2 text-muted-foreground">A funcionalidade chega em breve.</p>
         )}
-        {telas[abaAtual]}
+        {/* Telas ficam montadas e as inativas, escondidas: o timer de foco segue ao trocar de aba (TFO-05). */}
+        {(Object.entries(telas) as [Aba, ReactNode][]).map(([aba, tela]) => (
+          <div key={aba} hidden={aba !== abaAtual}>
+            {tela}
+          </div>
+        ))}
         <footer className="mt-8 border-t pt-4">
           <LinkDePrivacidade />
         </footer>
