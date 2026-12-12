@@ -1,6 +1,7 @@
 import { BookOpen, CalendarDays, ListChecks, LogOut, Menu, Moon, Sparkles, Timer, X, type LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useAcaoSair } from '@/features/auth/hooks/useAcaoSair';
+import { LinkDePrivacidade } from '@/features/privacidade/LinkDePrivacidade';
 import { Button } from '@/lib/ui/button';
 import { cn } from '@/lib/utils';
 import { useTema } from './useTema';
@@ -105,6 +106,9 @@ export function Casca({ telas = {} }: PropsCasca) {
           <p className="mt-2 text-muted-foreground">A funcionalidade chega em breve.</p>
         )}
         {telas[abaAtual]}
+        <footer className="mt-8 border-t pt-4">
+          <LinkDePrivacidade />
+        </footer>
       </main>
     </div>
   );
