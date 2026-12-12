@@ -2,6 +2,7 @@ import { createApp } from './app.js';
 import { createAuth, prismaParaAuth } from './lib/auth.js';
 import { loadConfig } from './lib/config.js';
 import { createLogger } from './lib/logger.js';
+import { iniciarSentry } from './lib/sentry.js';
 import { createPrismaClient } from './lib/prisma.js';
 
 // Falha ao subir, com a lista de variáveis inválidas, se a configuração estiver errada.
@@ -21,6 +22,7 @@ if (config.NODE_ENV === 'test') {
   process.exit(1);
 }
 const logger = createLogger(config);
+iniciarSentry(config);
 if (!config.DATABASE_URL) {
   console.error('Defina DATABASE_URL (veja .env.example e a seção de banco do AGENTS.md): o login precisa do banco.');
   process.exit(1);
