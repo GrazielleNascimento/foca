@@ -26,6 +26,8 @@ services:
         sync: false
       - key: WEB_ORIGIN # mesma URL da Vercel
         sync: false
+      - key: TRUST_PROXY # Vercel e Render na frente da API: o IP real do rate limit vem de X-Forwarded-For
+        value: '2'
       - key: SENTRY_DSN
         sync: false
       - key: LOG_LEVEL

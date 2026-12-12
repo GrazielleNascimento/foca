@@ -16,6 +16,11 @@ function carregarConfig() {
 }
 
 const config = carregarConfig();
+if (config.NODE_ENV === 'test') {
+  // Em modo de teste o requireAuth aceita o cabeçalho x-test-user-id: o servidor real nunca pode subir assim.
+  console.error('NODE_ENV=test não é permitido ao subir o servidor.');
+  process.exit(1);
+}
 const logger = createLogger(config);
 iniciarSentry(config);
 if (!config.DATABASE_URL) {
