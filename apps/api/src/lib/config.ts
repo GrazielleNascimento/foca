@@ -9,6 +9,12 @@ const envSchema = z
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     WEB_ORIGIN: z.url().default('http://localhost:5173'),
+    // Quantos proxies ficam na frente da API (Vercel e Render em produção: 2). Define de onde vem o IP do rate limit.
+    // Em produção é obrigatória (sem padrão silencioso): errada, o rate limit bloqueia todo mundo junto ou deixa forjar o IP.
+    TRUST_PROXY: opcional(z.coerce.number().int().min(0).max(5)),
+    // Rate limit: requisições por minuto por IP em toda a API, e tentativas de cadastro e login por IP em 15 minutos.
+    API_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(120),
+    AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(20),
     // Obrigatórias em produção. Em desenvolvimento, o server.ts exige só DATABASE_URL.
     DATABASE_URL: opcional(z.string().min(1)),
     BETTER_AUTH_SECRET: opcional(z.string().min(1)),
@@ -27,8 +33,9 @@ const envSchema = z
         message: 'o provedor fake é só para testes e não pode ser usado em produção',
       });
     }
-    for (const chave of ['DATABASE_URL', 'BETTER_AUTH_SECRET', 'BETTER_AUTH_URL'] as const) {
-      if (!env[chave]) {
+    // TRUST_PROXY=0 é válido (sem proxy): só a ausência do valor é erro.
+    for (const chave of ['DATABASE_URL', 'BETTER_AUTH_SECRET', 'BETTER_AUTH_URL', 'TRUST_PROXY'] as const) {
+      if (env[chave] === undefined || env[chave] === '') {
         ctx.addIssue({ code: 'custom', path: [chave], message: 'obrigatória em produção' });
       }
     }

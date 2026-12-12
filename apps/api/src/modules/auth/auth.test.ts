@@ -56,7 +56,10 @@ describe('autenticação com sessão real (Better Auth)', () => {
     const ana = await cadastrar(app, 'ana@example.com');
     const beto = await cadastrar(app, 'beto@example.com');
 
-    const criada = await request(app).post(TAREFAS).set('Cookie', ana.cookie).send({ titulo: 'da Ana', prazo: '2026-12-20T12:00:00Z' });
+    const criada = await request(app)
+      .post(TAREFAS)
+      .set('Cookie', ana.cookie)
+      .send({ titulo: 'da Ana', prazo: '2026-12-20T12:00:00Z' });
     expect(criada.status).toBe(201);
 
     const daAna = await request(app).get(TAREFAS).set('Cookie', ana.cookie);
@@ -144,6 +147,7 @@ describe('autenticação com sessão real (Better Auth)', () => {
       BETTER_AUTH_SECRET: 'x'.repeat(32),
       BETTER_AUTH_URL: 'https://foca.example',
       WEB_ORIGIN: 'https://foca.example',
+      TRUST_PROXY: '1',
     });
     const res = await request(app)
       .post(`${AUTH}/sign-up/email`)
