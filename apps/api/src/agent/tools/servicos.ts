@@ -1,0 +1,42 @@
+import type { FiltroDeTarefas, ResultadoDaBusca } from '../../modules/tasks/tasks.schemas.js';
+import type { ToolContext } from './define-tool.js';
+
+/**
+ * Portas: o que as tools de leitura esperam dos services. Ficam aqui (e não nos módulos) para a tool depender só
+ * do formato de que precisa. Os services reais as cumprem por estrutura (o TasksService já cumpre
+ * `TarefasParaTools`), e nos testes entra um fake. O loop monta `ctx.services = { tasks, focus, ... }`.
+ */
+
+export interface TarefasParaTools {
+  buscar(userId: string, filtro: FiltroDeTarefas, limite: number): Promise<ResultadoDaBusca>;
+}
+
+/** Foco de um dia (dia civil em Brasília). Dias sem nenhuma sessão não precisam aparecer. */
+export interface FocoDoDia {
+  /** YYYY-MM-DD */
+  dia: string;
+  /** Soma dos segundos efetivos das sessões do dia. */
+  segundosEfetivos: number;
+  /** Soma das distrações (saídas da aba) das sessões do dia. */
+  distracoes: number;
+  sessoes: number;
+}
+
+/**
+ * Contrato que o serviço de foco (GRA-05) precisa cumprir para a tool `consultar_foco`.
+ * `de` e `ate` são dias YYYY-MM-DD em Brasília, inclusivos. Só conta sessões do `userId`, agrupadas pelo dia em
+ * que começaram, em ordem crescente de dia.
+ */
+export interface FocoParaTools {
+  resumoPorDia(userId: string, de: string, ate: string): Promise<FocoDoDia[]>;
+}
+
+/**
+ * Pega um service do contexto. Service que falta é erro de montagem do agente (não culpa do modelo ou da pessoa):
+ * lança Error comum, que o `executeTool` devolve como INTERNAL_ERROR genérico e registra no log com o detalhe.
+ */
+export function obterServico<T>(ctx: ToolContext, nome: string): T {
+  const servico = ctx.services[nome];
+  if (!servico) throw new Error(`service "${nome}" não foi configurado no contexto da tool`);
+  return servico as T;
+}

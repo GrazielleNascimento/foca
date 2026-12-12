@@ -19,12 +19,15 @@ O agente consulta os dados por tools, explica o diagnóstico e, quando faz senti
 
 | Tool | Tipo | Parâmetros | Retorno |
 |---|---|---|---|
-| listar_tarefas | leitura | de?, ate? (data), status?, materia? | Até 50 tarefas com id, título, matéria, prazo, data planejada, duração e status |
-| consultar_foco | leitura | de, ate | Minutos focados e distrações por dia |
+| listar_tarefas | leitura | de?, ate? (data AAAA-MM-DD), status?, materia? (nome) | Até 50 tarefas com id, título, matéria, prazo, data planejada, duração e status, mais o `total` que casa com o filtro (e um `aviso` quando há mais que 50) |
+| consultar_foco | leitura | de, ate (data AAAA-MM-DD, no máximo 92 dias) | Minutos focados, distrações e sessões por dia, mais os totais do período |
 | ler_material | leitura (compartilhada) | materialId, parte? | Título, tipo e um trecho do texto do material, entre delimitadores |
 | propor_plano | escrita indireta | explicacao; itens (até 20): acao criar ou reagendar, tarefaId?, titulo?, materia?, dataPlanejada, duracaoMin | Id da proposta pendente |
 
 Regras específicas:
+- `de` e `ate` são dias inclusivos no horário de Brasília. Em `listar_tarefas`, a tarefa entra se a data planejada **ou** o prazo cair no período; só `de` ou só `ate` deixa o outro lado aberto. As tarefas vêm com o prazo mais próximo primeiro, e `materia` casa pelo nome, sem diferenciar maiúsculas, só entre as matérias da própria pessoa.
+- O título e a matéria voltam entre `<conteudo_do_usuario>`: são texto escrito pela pessoa e o modelo os trata como dado.
+- As duas tools chamam services, nunca o Prisma: `TasksService.buscar` e o serviço de foco (`FocoParaTools.resumoPorDia`, em `agent/tools/servicos.ts`).
 - propor_plano recusa datas no passado, mais de 20 itens, reagendamento de tarefa concluída e mais horas por dia do que o limite configurado.
 - propor_plano salva uma PlanProposal pendente. Quem aplica é a rota POST /agent/proposals/:id/confirm, chamada pelo botão Confirmar, dentro de uma transação.
 
