@@ -14,7 +14,11 @@ export interface Usuario {
  */
 export function novoUsuario(rotulo = 'pessoa'): Usuario {
   const id = randomUUID().slice(0, 8);
-  return { nome: `E2E ${rotulo}`, email: `${PREFIXO_EMAIL}${rotulo}-${id}${DOMINIO_EMAIL}`, senha: 'senha-e2e-segura-1' };
+  return {
+    nome: `E2E ${rotulo}`,
+    email: `${PREFIXO_EMAIL}${rotulo}-${id}${DOMINIO_EMAIL}`,
+    senha: 'senha-e2e-segura-1',
+  };
 }
 
 // O Better Auth confere a origem de requisições com cookie; o navegador a envia sozinho, a API de teste não.

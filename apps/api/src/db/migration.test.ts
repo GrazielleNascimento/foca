@@ -201,7 +201,9 @@ describe('migration de autenticação em banco com dados', () => {
     try {
       await antigo.exec(lerArquivo('../../prisma/migrations/20261205120000_init/migration.sql'));
       await antigo.exec(`insert into "Subject"(id, "userId", nome) values ('s1', 'usuario-demo', 'Redes')`);
-      await antigo.exec(`insert into "Task"(id, "userId", titulo, "atualizadaEm") values ('t1', 'usuario-demo', 'Revisar', now())`);
+      await antigo.exec(
+        `insert into "Task"(id, "userId", titulo, "atualizadaEm") values ('t1', 'usuario-demo', 'Revisar', now())`,
+      );
 
       await antigo.exec(lerArquivo('../../prisma/migrations/20261205180000_auth/migration.sql'));
 

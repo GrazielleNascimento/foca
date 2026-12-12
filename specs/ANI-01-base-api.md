@@ -10,7 +10,7 @@ O time precisa de uma API onde cada pessoa plugue o seu módulo. Hoje não exist
 
 ## 2. Solução
 
-Um app Express 5 em `apps/api`, com configuração validada na subida, erro padrão `{ "error": { "code", "message" } }`, middleware `requireAuth` com a interface final (`req.user.id`), bypass de teste restrito a `NODE_ENV=test`, logger, prefixo `/api/v1`, rota `/api/v1/health` e um registro único de módulos (`modules/index.ts`). Um módulo de exemplo (`modules/exemplo`) mostra o padrão routes, controller, service e repository para os outros copiarem.
+Um app Express 5 em `apps/api`, com configuração validada na subida, erro padrão `{ "error": { "code", "message" } }`, middleware `requireAuth` com a interface final (`req.user.id`), bypass de teste restrito a `NODE_ENV=test`, logger, prefixo `/api/v1`, rota `/api/v1/health` e um registro único de módulos (`modules/index.ts`). O padrão routes, controller, service e repository nasceu num módulo de exemplo (`modules/exemplo`), removido na GRA-03; hoje o modelo é `modules/tasks`.
 
 Esta base não tem banco nem autenticação real: o schema do Prisma vem na ANI-02 e o Better Auth na ANI-05.
 
@@ -31,14 +31,14 @@ Esta base não tem banco nem autenticação real: o schema do Prisma vem na ANI-
 | API-11 | Se um usuário tentar ler um recurso de outro usuário, então o sistema deve responder 404 sem revelar que ele existe. | rota (autorização) |
 | API-12 | Se o corpo da requisição não passar na validação com Zod, então o sistema deve responder 400 com os nomes dos campos inválidos e sem repetir os valores enviados. | rota |
 
-Os critérios API-11 e API-12 são verificados no módulo de exemplo e servem de modelo para os módulos reais (TAR-04 e TAR-05 usam o mesmo padrão).
+Os critérios API-11 e API-12 eram verificados no módulo de exemplo; desde a GRA-03 são exercitados nos módulos reais (`tasks.test.ts` e `subjects.test.ts`: TAP-07, TAP-14, TAP-15 e TAP-04). Os testes de `requireAuth` e do corpo JSON usam a rota `/api/v1/subjects`.
 
 ## 4. Cenários BDD
 
 ```
 Cenário: rota privada sem sessão (API-06)
   Dado que a pessoa não está autenticada
-  Quando ela chama GET /api/v1/exemplo/notas
+  Quando ela chama GET /api/v1/subjects
   Então a resposta é 401 com { "error": { "code": "UNAUTHORIZED", "message": "..." } }
 
 Cenário: bypass de teste só existe em teste (API-07, API-08)
@@ -49,9 +49,9 @@ Cenário: bypass de teste só existe em teste (API-07, API-08)
   Então o cabeçalho é ignorado e a resposta é 401
 
 Cenário: recurso de outro usuário (API-11)
-  Dado que o usuário u1 criou uma nota
-  Quando o usuário u2 pede essa nota pelo id
-  Então a resposta é 404 e a nota continua intacta para u1
+  Dado que o usuário u1 criou uma tarefa
+  Quando o usuário u2 tenta alterar essa tarefa pelo id
+  Então a resposta é 404 e a tarefa continua intacta para u1
 
 Cenário: configuração inválida (API-09)
   Dado que PORT=abc

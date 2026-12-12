@@ -22,7 +22,7 @@ if (!config.DATABASE_URL) {
 }
 const prisma = createPrismaClient(config.DATABASE_URL);
 const auth = createAuth(config, prismaParaAuth(prisma));
-const app = createApp({ config, logger, auth });
+const app = createApp({ config, logger, auth, prisma });
 
 const server = app.listen(config.PORT, () => {
   logger.info({ port: config.PORT, env: config.NODE_ENV }, 'API no ar');

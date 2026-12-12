@@ -8,6 +8,7 @@
     "node": ">=26 <27"
   },
   "scripts": {
+    "prepare": "husky",
     "docs:dev": "npm run start -w apps/docs",
     "docs:build": "npm run build -w apps/docs",
     "docs:serve": "npm run serve -w apps/docs",
@@ -19,18 +20,28 @@
     "db:seed": "npm run db:seed -w apps/api",
     "lint": "npm run lint --workspaces --if-present && eslint e2e",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p e2e",
-    "test": "npm run test --workspaces --if-present",
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,cjs,json,css}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,cjs,json,css}\"",
+    "test": "npm run test --workspaces --if-present && npm run test:tools",
+    "test:tools": "node --test tools/commitlint.test.mjs",
     "test:e2e": "npm run test:e2e:mock && npm run test:e2e:real",
     "test:e2e:mock": "npm run test:e2e -w apps/web",
-    "test:e2e:real": "playwright test -c e2e/playwright.config.ts"
+    "test:e2e:real": "playwright test -c e2e/playwright.config.ts",
+    "audit:ci": "node tools/audit.mjs"
   },
   "devDependencies": {
+    "@commitlint/cli": "~21.3.0",
+    "@commitlint/lint": "~21.3.0",
+    "@commitlint/load": "~21.3.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
     "@types/pg": "~8.23.1",
     "eslint": "^10.16.0",
     "pg": "~8.23.1",
+    "eslint-config-prettier": "~10.1.9",
+    "husky": "~9.1.7",
+    "prettier": "~3.10.2",
     "typescript-eslint": "^8.74.0"
   }
 }

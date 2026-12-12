@@ -1,10 +1,11 @@
 import type { Express } from 'express';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { criarBancoDeTeste, type BancoDeTeste } from '../../test/banco.js';
 import { buildAuthTestApp, request } from '../../test/helpers.js';
 
 const ORIGEM = 'http://localhost:5173';
 const AUTH = '/api/v1/auth';
-const NOTAS = '/api/v1/exemplo/notas';
+const TAREFAS = '/api/v1/tasks';
 const SENHA = 'senha-segura-123';
 
 /** Cadastra uma conta e devolve o cookie de sessão pronto para o cabeçalho Cookie. */
@@ -16,6 +17,21 @@ async function cadastrar(app: Express, email: string) {
   const cookie = (res.headers['set-cookie'] as unknown as string[] | undefined)?.map((c) => c.split(';')[0]).join('; ');
   return { res, cookie: cookie ?? '' };
 }
+
+let banco: BancoDeTeste;
+
+// As rotas privadas (tarefas) usam o Prisma de verdade sobre um Postgres em memória.
+beforeAll(async () => {
+  banco = await criarBancoDeTeste();
+}, 60_000);
+
+beforeEach(async () => {
+  await banco.limpar();
+});
+
+afterAll(async () => {
+  await banco.fechar();
+});
 
 describe('autenticação com sessão real (Better Auth)', () => {
   it('SES-01: cadastro por e-mail e senha cria a conta e abre a sessão em um cookie httpOnly', async () => {
@@ -29,29 +45,35 @@ describe('autenticação com sessão real (Better Auth)', () => {
   });
 
   it('TAR-02: rota privada sem sessão responde 401 no formato padrão', async () => {
-    const { app } = buildAuthTestApp();
-    const res = await request(app).get(NOTAS);
+    const { app } = buildAuthTestApp({}, banco.prisma);
+    const res = await request(app).get(TAREFAS);
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe('UNAUTHORIZED');
   });
 
   it('SES-02: com o cookie da sessão, a rota privada responde e os dados ficam separados por pessoa', async () => {
-    const { app } = buildAuthTestApp();
+    const { app } = buildAuthTestApp({}, banco.prisma);
     const ana = await cadastrar(app, 'ana@example.com');
     const beto = await cadastrar(app, 'beto@example.com');
 
-    const criada = await request(app).post(NOTAS).set('Cookie', ana.cookie).send({ titulo: 'da Ana' });
+    const criada = await request(app)
+      .post(TAREFAS)
+      .set('Cookie', ana.cookie)
+      .send({ titulo: 'da Ana', prazo: '2026-12-20T12:00:00Z' });
     expect(criada.status).toBe(201);
 
-    const daAna = await request(app).get(NOTAS).set('Cookie', ana.cookie);
+    const daAna = await request(app).get(TAREFAS).set('Cookie', ana.cookie);
     expect(daAna.status).toBe(200);
     expect(daAna.body).toHaveLength(1);
 
-    const doBeto = await request(app).get(NOTAS).set('Cookie', beto.cookie);
+    const doBeto = await request(app).get(TAREFAS).set('Cookie', beto.cookie);
     expect(doBeto.status).toBe(200);
     expect(doBeto.body).toEqual([]);
 
-    const cruzada = await request(app).get(`${NOTAS}/${criada.body.id}`).set('Cookie', beto.cookie);
+    const cruzada = await request(app)
+      .patch(`${TAREFAS}/${criada.body.id}`)
+      .set('Cookie', beto.cookie)
+      .send({ titulo: 'invadida', prazo: '2026-12-20T12:00:00Z', status: 'concluida' });
     expect(cruzada.status).toBe(404);
   });
 
@@ -92,13 +114,13 @@ describe('autenticação com sessão real (Better Auth)', () => {
   });
 
   it('SES-05: sair encerra a sessão: o mesmo cookie deixa de valer', async () => {
-    const { app } = buildAuthTestApp();
+    const { app } = buildAuthTestApp({}, banco.prisma);
     const { cookie } = await cadastrar(app, 'ana@example.com');
-    expect((await request(app).get(NOTAS).set('Cookie', cookie)).status).toBe(200);
+    expect((await request(app).get(TAREFAS).set('Cookie', cookie)).status).toBe(200);
 
     const saida = await request(app).post(`${AUTH}/sign-out`).set('Origin', ORIGEM).set('Cookie', cookie).send({});
     expect(saida.status).toBe(200);
-    expect((await request(app).get(NOTAS).set('Cookie', cookie)).status).toBe(401);
+    expect((await request(app).get(TAREFAS).set('Cookie', cookie)).status).toBe(401);
   });
 
   it('SES-06: o CORS só libera a origem do front (WEB_ORIGIN), com cookies', async () => {

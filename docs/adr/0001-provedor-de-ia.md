@@ -9,7 +9,7 @@ O produto precisa de um LLM para resumos e para o Agente Planejador, com custo z
 
 ## Decisão
 - Usar o Google Gemini no plano gratuito do AI Studio, pelo SDK oficial, com AI_MODEL=gemini-3.5-flash como padrão inicial.
-- Toda chamada passa pela interface LlmProvider (apps/api/src/agent/llm/), com três implementações: gemini, groq e fake.
+- Toda chamada passa pela interface LlmProvider (apps/api/src/providers/llm/), com as implementações gemini e fake (groq fica como alternativa futura).
 - O provedor é escolhido por AI_PROVIDER. Testes unitários e e2e usam fake; os evals usam o provedor real.
 - A mesma ideia vale para voz (atualização de 02/12/2026): SttProvider para transcrição (groq ou fake, escolhido por STT_PROVIDER) e TtsProvider para síntese (gemini ou fake, por TTS_PROVIDER).
 

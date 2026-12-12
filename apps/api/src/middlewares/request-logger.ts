@@ -7,7 +7,10 @@ export function createRequestLogger(logger: Logger): RequestHandler {
     const inicio = process.hrtime.bigint();
     res.on('finish', () => {
       const ms = Number(process.hrtime.bigint() - inicio) / 1e6;
-      logger.info({ method: req.method, path: req.originalUrl.split('?')[0], status: res.statusCode, ms: Math.round(ms) }, 'requisição');
+      logger.info(
+        { method: req.method, path: req.originalUrl.split('?')[0], status: res.statusCode, ms: Math.round(ms) },
+        'requisição',
+      );
     });
     next();
   };
