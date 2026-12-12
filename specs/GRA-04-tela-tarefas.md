@@ -35,10 +35,10 @@ Verificado por (testes):
 |---|---|
 | TTA-01 | `apps/web/src/features/tasks/components/TelaDeTarefas.test.tsx` |
 | TTA-02 | `TelaDeTarefas.test.tsx` |
-| TAR-03 | `apps/web/src/features/tasks/components/TelaDeTarefas.test.tsx` e `apps/web/e2e/tarefas.spec.ts` |
-| TAR-05 | `FormularioDeTarefa.test.tsx` e `apps/web/e2e/tarefas.spec.ts` |
+| TAR-03 | `apps/web/src/features/tasks/components/TelaDeTarefas.test.tsx`, `apps/web/e2e/tarefas.spec.ts` e `e2e/tests/tarefas.spec.ts` (API real, GRA-07) |
+| TAR-05 | `FormularioDeTarefa.test.tsx`, `apps/web/e2e/tarefas.spec.ts` e `e2e/tests/tarefas.spec.ts` (API real, GRA-07) |
 | TTA-03 | `TelaDeTarefas.test.tsx` |
-| TAR-06 | `TelaDeTarefas.test.tsx` e `apps/web/e2e/tarefas.spec.ts` |
+| TAR-06 | `TelaDeTarefas.test.tsx`, `apps/web/e2e/tarefas.spec.ts` e `e2e/tests/tarefas.spec.ts` (API real, GRA-07) |
 | TTA-04 | `TelaDeTarefas.test.tsx` e `apps/web/e2e/tarefas.spec.ts` |
 | TTA-05 | `TelaDeTarefas.test.tsx` |
 | TAR-07 | `TelaDeTarefas.test.tsx` |
