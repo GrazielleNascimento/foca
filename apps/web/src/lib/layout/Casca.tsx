@@ -114,7 +114,7 @@ export function Casca({ telas = {} }: PropsCasca) {
           </Button>
         </div>
         <h1 className="mt-4 text-2xl font-semibold">{abaAtual}</h1>
-        {ABAS_EM_BREVE.includes(abaAtual) && (
+        {ABAS_EM_BREVE.includes(abaAtual) && !(abaAtual in telas) && (
           <p className="mt-2 text-muted-foreground">A funcionalidade chega em breve.</p>
         )}
         {/* Telas ficam montadas e as inativas, escondidas: o timer de foco segue ao trocar de aba (TFO-05). */}
