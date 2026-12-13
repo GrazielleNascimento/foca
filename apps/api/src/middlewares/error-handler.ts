@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError } from 'zod';
-import { AppError, NotFoundError } from '../lib/errors.js';
+import { AiUnavailableError, AppError, NotFoundError } from '../lib/errors.js';
+import { descreverCausa } from '../lib/log-seguro.js';
 import type { Logger } from '../lib/logger.js';
 import { registrarErro } from '../lib/sentry.js';
 
@@ -17,7 +18,10 @@ export const notFoundHandler: RequestHandler = (_req, _res, next) => {
  * Último middleware. Converte qualquer erro em { "error": { "code", "message" } }.
  * Erros inesperados viram 500 genérico e só o log do servidor guarda o detalhe.
  */
-export function createErrorHandler(logger: Logger): ErrorRequestHandler {
+export function createErrorHandler(
+  logger: Logger,
+  segredos: readonly (string | undefined)[] = [],
+): ErrorRequestHandler {
   return (err, _req, res, next) => {
     if (res.headersSent) {
       next(err);
@@ -27,7 +31,14 @@ export function createErrorHandler(logger: Logger): ErrorRequestHandler {
     if (err instanceof AppError) {
       // Falha do servidor (ex.: AI_UNAVAILABLE 503): o cliente recebe só a mensagem genérica,
       // mas o log guarda o erro com a `cause` (cota, chave inválida, timeout, JSON fora do schema).
-      if (err.status >= 500) {
+      if (err instanceof AiUnavailableError) {
+        // A causa vai descrita (tipo, status, códigos), nunca crua: a mensagem de um SyntaxError traz trecho da resposta
+        // do modelo, que vem do material da pessoa, e um erro de rede pode trazer a chave (TLM-07, TLM-08).
+        logger.error(
+          { code: err.code, status: err.status, causa: descreverCausa(err.cause, segredos) },
+          'erro de servidor',
+        );
+      } else if (err.status >= 500) {
         logger.error({ err, code: err.code, status: err.status, cause: err.cause }, 'erro de servidor');
       }
       enviar(res, err.status, err.code, err.message);

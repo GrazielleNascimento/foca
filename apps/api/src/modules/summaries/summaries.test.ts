@@ -1,7 +1,10 @@
 import { PrismaPg } from '@prisma/adapter-pg';
+import { pino } from 'pino';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { FakeLlmProvider, step } from '../../providers/llm/index.js';
 import { PrismaClient } from '../../generated/prisma/client.js';
+import { createApp } from '../../app.js';
+import { loadConfig } from '../../lib/config.js';
 import { criarBancoDeTeste, type BancoDeTeste } from '../../test/banco.js';
 import { buildTestApp, como, request } from '../../test/helpers.js';
 
@@ -290,6 +293,82 @@ describe('resumos: sem provedor de IA (RES-16)', () => {
     const materialId = await criarMaterial('u1');
     expect((await resumir('u2', { materialId })).status).toBe(404);
     expect((await resumir('u1', { materialId: 'abc' })).status).toBe(400);
+  });
+});
+
+describe('resumos: tempo limite do pedido pela rota (TLM-04, TLM-06, TLM-08, TLM-09)', () => {
+  const CHAVE_FALSA = 'sk_live_9f8e7d6c5b4a3210zzYYxx';
+  const TRECHO_DO_MATERIAL = 'segredo-do-aluno-ana-123';
+
+  /** App com orçamento de 150 ms (a config recusa menos de 10 s, então o teste passa o valor direto ao createApp). */
+  function appComOrcamento(llmDoTeste: FakeLlmProvider, linhasDeLog: string[]) {
+    const config = { ...loadConfig({ NODE_ENV: 'test', GEMINI_API_KEY: CHAVE_FALSA }), SUMMARY_TIMEOUT_MS: 150 };
+    const logger = pino({ level: 'info' }, { write: (linha: string) => linhasDeLog.push(linha) });
+    return createApp({ config, logger, prisma: banco.prisma, llm: llmDoTeste });
+  }
+
+  it('TLM-09: POST /summaries com modelo que não responde devolve 503 AI_UNAVAILABLE no prazo, sem salvar e sem gastar cota', async () => {
+    const linhas: string[] = [];
+    llm = new FakeLlmProvider([step.hang()]);
+    app = appComOrcamento(llm, linhas);
+    const materialId = await criarMaterial('u1');
+
+    const inicio = Date.now();
+    const res = await resumir('u1', { materialId });
+
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe('AI_UNAVAILABLE');
+    expect(Date.now() - inicio).toBeLessThan(3_000);
+    expect(await contarResumos()).toBe(0);
+    expect(await usoDeResumos()).toBe(0);
+    // O modelo foi chamado uma vez só e o resto da API segue de pé.
+    expect(llm.calls).toHaveLength(1);
+    expect((await como(app, 'u1').get(BASE)).status).toBe(200);
+  });
+
+  it('TLM-06: depois do estouro do orçamento, a pessoa pode tentar de novo no limite 1 (o uso foi devolvido)', async () => {
+    llm = new FakeLlmProvider([step.hang(), step.json(resumoValido())]);
+    const config = { ...loadConfig({ NODE_ENV: 'test', SUMMARY_DAILY_LIMIT: '1' }), SUMMARY_TIMEOUT_MS: 150 };
+    app = createApp({ config, logger: pino({ level: 'silent' }), prisma: banco.prisma, llm });
+    const materialId = await criarMaterial('u1');
+
+    expect((await resumir('u1', { materialId })).status).toBe(503);
+    expect((await resumir('u1', { materialId })).status).toBe(201);
+    expect(await usoDeResumos()).toBe(1);
+  });
+
+  it('TLM-08: o log do 503 traz a causa descrita (tipo e status), sem a chave configurada nem o texto do material', async () => {
+    const linhas: string[] = [];
+    const erroDoGemini = Object.assign(
+      new Error(
+        JSON.stringify({ error: { code: 503, message: `Alta demanda (${CHAVE_FALSA})`, status: 'UNAVAILABLE' } }),
+      ),
+      { name: 'ApiError', status: 503 },
+    );
+    llm = new FakeLlmProvider([step.error(erroDoGemini)]);
+    app = appComOrcamento(llm, linhas);
+    const materialId = (
+      await como(app, 'u1')
+        .post(MATERIAIS)
+        .send({ titulo: 'Aula', texto: `Conteúdo com ${TRECHO_DO_MATERIAL}.` })
+    ).body.id as string;
+
+    const res = await resumir('u1', { materialId });
+
+    expect(res.status).toBe(503);
+    const todas = linhas.join('');
+    const erroDeServidor = linhas
+      .map((l) => JSON.parse(l) as Record<string, unknown>)
+      .find((l) => l.msg === 'erro de servidor');
+    expect(erroDeServidor).toMatchObject({
+      code: 'AI_UNAVAILABLE',
+      status: 503,
+      causa: { tipo: 'provedor', status: 503 },
+    });
+    expect(todas).not.toContain(CHAVE_FALSA);
+    expect(todas).not.toContain(TRECHO_DO_MATERIAL);
+    // A resposta ao cliente também é genérica.
+    expect(JSON.stringify(res.body)).not.toContain(CHAVE_FALSA);
   });
 });
 

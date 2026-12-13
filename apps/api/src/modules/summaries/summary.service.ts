@@ -1,5 +1,7 @@
 import { AiUnavailableError, NotFoundError, ValidationError } from '../../lib/errors.js';
 import type { Logger } from '../../lib/logger.js';
+import { descreverCausa } from '../../lib/log-seguro.js';
+import { LlmTimeoutError } from '../../providers/llm/erros.js';
 import type { UsageGate } from '../usage/usage.service.js';
 import type { LlmProvider } from '../../providers/llm/index.js';
 import type { SummariesStore } from './summaries.repository.js';
@@ -27,13 +29,44 @@ export interface GerarResumoInput {
 
 /** Opções de montagem do service. */
 export interface SummaryServiceOpcoes {
-  /** Para registrar a falha de um estorno sem trocar o erro original. */
+  /** Para registrar a falha de um estorno e a causa de cada falha do modelo, sem trocar o erro original. */
   logger?: Logger | undefined;
+  /** Valores que nunca podem ir ao log (ex.: GEMINI_API_KEY), em qualquer formato (TLM-07). */
+  segredos?: readonly (string | undefined)[] | undefined;
 }
 
 export interface SummaryConfig {
   /** SUMMARY_MAX_INPUT_CHARS: nenhuma chamada recebe mais que isso de texto do material. */
   maxInputChars: number;
+  /** SUMMARY_TIMEOUT_MS: orçamento de tempo do pedido inteiro, somando todas as chamadas ao modelo (TLM-04). */
+  timeoutMs?: number;
+}
+
+/** Orçamento padrão de um pedido de resumo: 10 s abaixo dos 90 s em que o front desiste (RSF-13). */
+export const ORCAMENTO_PADRAO_DO_PEDIDO_MS = 80_000;
+
+/**
+ * Orçamento de tempo do pedido combinado com o signal de quem chamou, num sinal só (TLM-04, TLM-05): o primeiro a
+ * disparar vence, e o motivo (`LlmTimeoutError` ou o do chamador) vira a causa da falha. Usa setTimeout, e não
+ * AbortSignal.timeout, para os testes controlarem o relógio.
+ */
+function criarOrcamento(chamador: AbortSignal | undefined, timeoutMs: number) {
+  const controle = new AbortController();
+  const limite = setTimeout(() => {
+    controle.abort(new LlmTimeoutError(timeoutMs, 'pedido'));
+  }, timeoutMs);
+  const aoCancelar = () => {
+    controle.abort(chamador?.reason);
+  };
+  if (chamador?.aborted) controle.abort(chamador.reason);
+  else chamador?.addEventListener('abort', aoCancelar, { once: true });
+  return {
+    sinal: controle.signal,
+    encerrar() {
+      clearTimeout(limite);
+      chamador?.removeEventListener('abort', aoCancelar);
+    },
+  };
 }
 
 /** Teto de partes de um material longo (decisão 4 da spec): limita o gasto de cota por pedido. */
@@ -77,19 +110,32 @@ export class SummaryService {
     // Sem IA configurada não há o que consumir: 503 antes do `consume`.
     if (!this.llm) throw new AiUnavailableError();
     const consumo = await this.usage.consume(userId, 'resumo');
+    const orcamento = criarOrcamento(signal, this.config.timeoutMs ?? ORCAMENTO_PADRAO_DO_PEDIDO_MS);
+    const sinal = orcamento.sinal;
 
     try {
       const resumo =
         partes.length === 1
-          ? await this.chamar(this.mensagens(`Tarefa: resumo completo.`, input.tamanho, input.foco, partes[0]!), signal)
-          : await this.resumirPorPartes(partes, input, signal);
-      // Cancelado enquanto o modelo respondia: não salva.
-      if (signal?.aborted) throw new AiUnavailableError(MENSAGEM_DE_FALHA, { cause: signal.reason });
+          ? await this.chamar(
+              this.mensagens(`Tarefa: resumo completo.`, input.tamanho, input.foco, partes[0]!),
+              sinal,
+              'resumo completo',
+            )
+          : await this.resumirPorPartes(partes, input, sinal);
+      // Cancelado ou sem tempo enquanto o modelo respondia: não salva (TLM-06).
+      this.exigirAtivo(sinal);
       return await this.store.salvar(userId, material.id, resumo);
     } catch (erro) {
       await this.estornar(userId, consumo.dia);
       throw erro;
+    } finally {
+      orcamento.encerrar();
     }
+  }
+
+  /** O pedido foi cancelado (agente) ou estourou o orçamento: para sem chamar o modelo de novo. */
+  private exigirAtivo(sinal: AbortSignal): void {
+    if (sinal.aborted) throw new AiUnavailableError(MENSAGEM_DE_FALHA, { cause: sinal.reason });
   }
 
   private async estornar(userId: string, dia: string): Promise<void> {
@@ -124,17 +170,23 @@ export class SummaryService {
   private async resumirPorPartes(
     partes: string[],
     input: Pick<GerarResumoInput, 'tamanho' | 'foco'>,
-    signal?: AbortSignal,
+    sinal: AbortSignal,
   ): Promise<ResumoGerado> {
     const parciais: ResumoGerado[] = [];
     for (const [i, parte] of partes.entries()) {
       const tarefa = `Tarefa: parte ${i + 1} de ${partes.length} de um material longo.`;
       // Parciais curtos mantêm a junção dentro do limite.
-      parciais.push(await this.chamar(this.mensagens(tarefa, 'curto', input.foco, parte), signal));
+      parciais.push(
+        await this.chamar(
+          this.mensagens(tarefa, 'curto', input.foco, parte),
+          sinal,
+          `parte ${String(i + 1)} de ${String(partes.length)}`,
+        ),
+      );
     }
     const tarefa = `Tarefa: junção dos ${parciais.length} resumos parciais, em ordem, de um material longo.`;
     const juncao = juntarParciais(parciais, this.config.maxInputChars);
-    return this.chamar(this.mensagens(tarefa, input.tamanho, input.foco, juncao), signal);
+    return this.chamar(this.mensagens(tarefa, input.tamanho, input.foco, juncao), sinal, 'junção');
   }
 
   private mensagens(tarefa: string, tamanho: Tamanho, foco: string | undefined, conteudo: string) {
@@ -153,17 +205,45 @@ export class SummaryService {
    * Uma chamada ao modelo. Resposta fora do schema (a causa é SyntaxError ou ZodError) ganha exatamente
    * mais uma tentativa; erro do provedor (cota, rede, timeout) não é repetido e sai como veio (503).
    */
-  private async chamar(messages: ReturnType<SummaryService['mensagens']>, signal?: AbortSignal): Promise<ResumoGerado> {
+  private async chamar(
+    messages: ReturnType<SummaryService['mensagens']>,
+    sinal: AbortSignal,
+    etapa: string,
+  ): Promise<ResumoGerado> {
     const llm = this.llm;
     if (!llm) throw new AiUnavailableError();
     for (let tentativa = 1; ; tentativa++) {
+      // Sem tempo ou cancelado: não começa outra chamada (nem outra parte, nem a repetição por schema).
+      this.exigirAtivo(sinal);
+      const inicio = performance.now();
       try {
-        return (await llm.generateStructured({ messages, schema: ResumoSchema, ...(signal ? { signal } : {}) })).data;
+        return (await llm.generateStructured({ messages, schema: ResumoSchema, signal: sinal })).data;
       } catch (erro) {
+        this.registrarFalha(erro, {
+          etapa,
+          tentativa,
+          duracaoMs: Math.round(performance.now() - inicio),
+          modelo: llm.model,
+        });
         if (!(erro instanceof AiUnavailableError) || !respostaForaDoSchema(erro)) throw erro;
         if (tentativa === 2) throw new AiUnavailableError(MENSAGEM_DE_FALHA, { cause: erro });
       }
     }
+  }
+
+  /**
+   * Log da causa de cada falha do modelo (TLM-07): tipo, classe, status e códigos, sem o texto do material, sem a
+   * mensagem crua do erro e sem o valor dos segredos configurados.
+   */
+  private registrarFalha(
+    erro: unknown,
+    contexto: { etapa: string; tentativa: number; duracaoMs: number; modelo: string },
+  ): void {
+    const causa = descreverCausa(erro instanceof AiUnavailableError ? erro.cause : erro, this.deps.segredos ?? []);
+    this.deps.logger?.warn(
+      { evento: 'resumo_chamada_falhou', ...causa, ...contexto },
+      'chamada ao modelo para resumo falhou',
+    );
   }
 }
 
