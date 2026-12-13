@@ -4,6 +4,17 @@ const vazioParaUndefined = (valor: unknown) => (valor === '' ? undefined : valor
 const opcional = <T extends z.ZodType>(schema: T) => z.preprocess(vazioParaUndefined, schema.optional());
 /** Limite diário de uso: inteiro de 0 para cima (0 desliga o recurso). */
 const limite = (padrao: number) => z.coerce.number().int().min(0).default(padrao);
+/** Prazo em milissegundos: inteiro de 10.000 (10 s) para cima; vazio usa o padrão. */
+export const PRAZO_MINIMO_MS = 10_000;
+const prazoEmMs = (padrao: number) =>
+  z.preprocess(
+    vazioParaUndefined,
+    z.coerce
+      .number()
+      .int()
+      .min(PRAZO_MINIMO_MS, `deve ser no mínimo ${String(PRAZO_MINIMO_MS)} (10 s)`)
+      .default(padrao),
+  );
 
 const envSchema = z
   .object({
@@ -27,6 +38,10 @@ const envSchema = z
     AI_PROVIDER: z.enum(['gemini', 'fake']).default('gemini'),
     AI_MODEL: z.string().min(1).default('gemini-3.5-flash'),
     GEMINI_API_KEY: opcional(z.string().min(1)),
+    // Tempo limite por chamada ao modelo e orçamento total de um pedido de resumo (TLM-01, TLM-04). O front desiste em
+    // 90 s, então o total fica abaixo disso. Mínimo de 10 s: prazo menor derruba chamadas legítimas e o Gemini pode recusá-lo.
+    AI_CALL_TIMEOUT_MS: prazoEmMs(60_000),
+    SUMMARY_TIMEOUT_MS: prazoEmMs(80_000),
     // Resumos (MAR-06): teto de caracteres do material por chamada ao modelo. Acima disso, resume por partes.
     SUMMARY_MAX_INPUT_CHARS: z.preprocess(vazioParaUndefined, z.coerce.number().int().min(500).default(30_000)),
 

@@ -17,7 +17,8 @@ import { createTasksRouter } from './tasks/tasks.routes.js';
 
 export interface ModuleDeps {
   requireAuth: RequestHandler;
-  config: Pick<Config, 'SUMMARY_MAX_INPUT_CHARS' | 'PLANNER_MAX_HOURS_PER_DAY'>;
+  config: Pick<Config, 'SUMMARY_MAX_INPUT_CHARS' | 'PLANNER_MAX_HOURS_PER_DAY' | 'SUMMARY_TIMEOUT_MS'> &
+    Partial<Pick<Config, 'GEMINI_API_KEY'>>;
   logger?: Logger;
   prisma?: PrismaClient;
   /** Voz natural. Sem ele, a rota de áudio não é registrada. */

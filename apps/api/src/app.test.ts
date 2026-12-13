@@ -79,7 +79,7 @@ describe('error handler', () => {
     expect(res.body).toEqual({ error: { code, message: erro.message } });
   });
 
-  it('API-04: AppError 5xx é registrado no log com a causa e o cliente recebe só a mensagem genérica', async () => {
+  it('API-04 e TLM-08: AiUnavailableError é registrado no log com a causa descrita e o cliente recebe só a mensagem genérica', async () => {
     const causa = new Error('429 quota exceeded for gemini');
     const erro = new AiUnavailableError(undefined, { cause: causa });
     const error = vi.fn();
@@ -94,10 +94,16 @@ describe('error handler', () => {
     expect(res.status).toBe(503);
     expect(res.body).toEqual({ error: { code: 'AI_UNAVAILABLE', message: erro.message } });
     expect(JSON.stringify(res.body)).not.toContain('quota');
+    // TLM-08: a causa vai descrita (tipo e classe), nunca crua: a mensagem do erro não vai ao log.
     expect(error).toHaveBeenCalledWith(
-      expect.objectContaining({ err: erro, code: 'AI_UNAVAILABLE', status: 503, cause: causa }),
+      expect.objectContaining({
+        code: 'AI_UNAVAILABLE',
+        status: 503,
+        causa: { tipo: 'desconhecido', classe: 'Error' },
+      }),
       expect.any(String),
     );
+    expect(JSON.stringify(error.mock.calls)).not.toContain('quota');
   });
 
   it('API-04: AppError 4xx não é registrado como erro de servidor', async () => {
