@@ -76,3 +76,31 @@ describe('config', () => {
     expect(() => loadConfig({ NODE_ENV: 'production', DATABASE_URL: '' })).toThrowError(/DATABASE_URL/);
   });
 });
+
+describe('config: transcrição (MAR-03)', () => {
+  const producao = {
+    NODE_ENV: 'production',
+    DATABASE_URL: 'postgresql://x',
+    BETTER_AUTH_SECRET: 'x'.repeat(32),
+    BETTER_AUTH_URL: 'https://api.exemplo.com',
+  };
+
+  it('MAU-08: usa groq e whisper-large-v3-turbo como padrão', () => {
+    const config = loadConfig({});
+    expect(config.STT_PROVIDER).toBe('groq');
+    expect(config.STT_MODEL).toBe('whisper-large-v3-turbo');
+    expect(config.GROQ_API_KEY).toBeUndefined();
+  });
+
+  it('MAU-08: recusa STT_PROVIDER=fake em produção', () => {
+    expect(() => loadConfig({ ...producao, STT_PROVIDER: 'fake' })).toThrowError(/STT_PROVIDER/);
+  });
+
+  it('MAU-08: aceita STT_PROVIDER=fake fora de produção', () => {
+    expect(loadConfig({ STT_PROVIDER: 'fake' }).STT_PROVIDER).toBe('fake');
+  });
+
+  it('MAU-08: recusa STT_PROVIDER desconhecido', () => {
+    expect(() => loadConfig({ STT_PROVIDER: 'openai' })).toThrowError(/STT_PROVIDER/);
+  });
+});

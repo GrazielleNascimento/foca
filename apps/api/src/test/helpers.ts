@@ -7,13 +7,15 @@ import { loadConfig, type Config } from '../lib/config.js';
 import { createLogger } from '../lib/logger.js';
 import type { PrismaClient } from '../lib/prisma.js';
 import { TEST_USER_HEADER } from '../middlewares/require-auth.js';
+import type { UsageGate } from '../modules/usage/usage.service.js';
+import type { SttProvider } from '../providers/stt/types.js';
 import type { TtsProvider } from '../providers/tts/types.js';
 
 /** Monta o app para testes de rota. O padrão é NODE_ENV=test (logger silencioso e bypass de autenticação ligado). */
 export function buildTestApp(
   env: Record<string, string> = {},
   prisma?: PrismaClient,
-  extras: { tts?: TtsProvider } = {},
+  extras: { tts?: TtsProvider; stt?: SttProvider; usage?: UsageGate } = {},
 ): { app: Express; config: Config } {
   const config = loadConfig({ NODE_ENV: 'test', ...env });
   const app = createApp({
@@ -21,6 +23,9 @@ export function buildTestApp(
     logger: createLogger({ NODE_ENV: 'test', LOG_LEVEL: 'silent' }),
     prisma,
     tts: extras.tts,
+    stt: extras.stt,
+    // Testes de rota sem banco não limitam; com banco e sem `usage`, vale o serviço real (app.ts).
+    usage: extras.usage,
   });
   return { app, config };
 }

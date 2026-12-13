@@ -9,7 +9,9 @@ import type { Logger } from './lib/logger.js';
 import { docs } from './lib/openapi.js';
 import type { PrismaClient } from './lib/prisma.js';
 import { createTtsProvider } from './providers/tts/index.js';
+import type { SttProvider } from './providers/stt/types.js';
 import type { TtsProvider } from './providers/tts/types.js';
+import { createUsageService, usageSemLimite, type UsageGate } from './modules/usage/usage.service.js';
 import { createErrorHandler, notFoundHandler } from './middlewares/error-handler.js';
 import { createRateLimit } from './middlewares/rate-limit.js';
 import { createRequestLogger } from './middlewares/request-logger.js';
@@ -28,12 +30,16 @@ export interface AppDeps {
   prisma?: PrismaClient;
   /** Voz natural (GRA-09). Padrão: o provedor de TTS_PROVIDER; os testes passam o FakeTtsProvider. */
   tts?: TtsProvider;
+  /** Transcrição de áudio (MAR-03). Sem ele, a rota de áudio dos materiais não é registrada. */
+  stt?: SttProvider;
+  /** Limite diário. Padrão: o serviço real (createUsageService) quando há banco; sem banco, sem limite. */
+  usage?: UsageGate;
 }
 
 export const API_PREFIX = '/api/v1';
 
 /** Monta o app Express sem abrir a porta, para os testes usarem com Supertest. */
-export function createApp({ config, logger, auth, resolveSession, prisma, tts }: AppDeps): Express {
+export function createApp({ config, logger, auth, resolveSession, prisma, tts, stt, usage }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   // Atrás de proxies (Vercel e Render), o IP real vem de X-Forwarded-For; o rate limit depende disso.
@@ -79,7 +85,12 @@ export function createApp({ config, logger, auth, resolveSession, prisma, tts }:
   app.use(express.json({ limit: '1mb' }));
 
   const requireAuth = createRequireAuth(config, resolveSession ?? (auth && createSessionResolver(auth)));
-  app.use(API_PREFIX, createModulesRouter({ requireAuth, prisma, tts: tts ?? createTtsProvider(config) }));
+  // Sem `usage` explícito, o limite real vale sempre que há banco: ele não fica desligado por esquecimento.
+  const usageEfetivo = usage ?? (prisma ? createUsageService(prisma, config) : usageSemLimite);
+  app.use(
+    API_PREFIX,
+    createModulesRouter({ requireAuth, prisma, tts: tts ?? createTtsProvider(config), stt, usage: usageEfetivo }),
+  );
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(logger));

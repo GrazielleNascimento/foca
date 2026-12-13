@@ -4,6 +4,8 @@ import { loadConfig } from './lib/config.js';
 import { createLogger } from './lib/logger.js';
 import { iniciarSentry } from './lib/sentry.js';
 import { createPrismaClient } from './lib/prisma.js';
+import { createUsageService } from './modules/usage/usage.service.js';
+import { createSttProvider } from './providers/stt/index.js';
 
 // Falha ao subir, com a lista de variáveis inválidas, se a configuração estiver errada.
 function carregarConfig() {
@@ -29,7 +31,16 @@ if (!config.DATABASE_URL) {
 }
 const prisma = createPrismaClient(config.DATABASE_URL);
 const auth = createAuth(config, prismaParaAuth(prisma));
-const app = createApp({ config, logger, auth, prisma });
+// Sem GROQ_API_KEY em desenvolvimento a API sobe, mas a rota de áudio dos materiais não é registrada.
+function criarStt() {
+  try {
+    return createSttProvider(config);
+  } catch (erro) {
+    logger.warn({ motivo: (erro as Error).message }, 'Transcrição indisponível: a rota de áudio não foi registrada');
+    return undefined;
+  }
+}
+const app = createApp({ config, logger, auth, prisma, stt: criarStt(), usage: createUsageService(prisma, config) });
 
 const server = app.listen(config.PORT, () => {
   logger.info({ port: config.PORT, env: config.NODE_ENV }, 'API no ar');
