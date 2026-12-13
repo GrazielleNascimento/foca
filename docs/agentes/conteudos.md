@@ -111,4 +111,4 @@ Paradas: resposta final, três erros de tool seguidos ou CONTENT_MAX_ITERATIONS.
 ## 7. Interface
 - Aba Materiais: enviar texto, PDF ou áudio, gravar áudio, ver a lista com o texto e a transcrição
 - Aba Conteúdos: chat do agente, com cartões de resumo (com Ouvir e Voz natural), de áudio (player e Baixar) e de vídeo (Apresentar e Exportar)
-- Aviso antes do primeiro envio: textos passam pela IA do Google; áudios, pela Groq
+- Aviso antes do primeiro envio: textos e áudios passam pela Groq; o texto da voz natural passa pelo Google
