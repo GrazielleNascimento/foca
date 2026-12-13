@@ -124,7 +124,7 @@ describe('createLlmProvider', () => {
   });
 
   it('AGE-11: a config recusa AI_PROVIDER desconhecido e o fake em produção', () => {
-    expect(() => loadConfig({ AI_PROVIDER: 'groq' })).toThrowError(/AI_PROVIDER/);
+    expect(() => loadConfig({ AI_PROVIDER: 'openai' })).toThrowError(/AI_PROVIDER/);
     expect(() =>
       loadConfig({
         NODE_ENV: 'production',

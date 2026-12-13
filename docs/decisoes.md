@@ -32,6 +32,8 @@ Formato: decisão, motivo e data. Ao mudar uma decisão, não apagar: registrar 
 
 12. **Documentação dividida em instruções enxutas + arquivos de referência.** Os arquivos vão para docs/ do repositório, que passa a ser a fonte da verdade.
 
+60. **Groq como segundo provedor de IA de texto (AI_PROVIDER=groq), por `fetch`, sem SDK.** O `GroqLlmProvider` cumpre a mesma interface `LlmProvider` (function calling e JSON mode da API de chat compatível com a OpenAI), e o modelo padrão do provedor é `llama-3.3-70b-versatile` quando AI_MODEL não é definido. O padrão continua sendo o Gemini. Motivo: dá um caminho para rodar os agentes e os evals quando a chave do Gemini não está disponível, usando a GROQ_API_KEY que o projeto já tem para a transcrição. Cuidados: os limites do plano gratuito da Groq por minuto são menores e os modelos abertos seguem as tools de forma diferente; um eval que reprova só com um dos provedores é sinal para ajustar o prompt ou o critério. Complementa as decisões 7 e 22.
+
 ## Pendências fechadas (01/12/2026)
 
 13. **Banco: Neon.** Descartado: Supabase, que pausa o projeto após 1 semana sem uso e só volta por ação manual. O Neon acorda em milissegundos, oferece 1 GB por projeto e restauração das últimas 6 horas. ADR 0003.

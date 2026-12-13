@@ -5,6 +5,13 @@ const opcional = <T extends z.ZodType>(schema: T) => z.preprocess(vazioParaUndef
 /** Limite diário de uso: inteiro de 0 para cima (0 desliga o recurso). */
 const limite = (padrao: number) => z.coerce.number().int().min(0).default(padrao);
 
+/** Modelo de IA de texto de cada provedor, quando AI_MODEL não é definido. Confirme os nomes nos consoles. */
+export const MODELO_PADRAO_DA_IA = {
+  gemini: 'gemini-3.5-flash',
+  groq: 'llama-3.3-70b-versatile',
+  fake: 'fake',
+} as const;
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -24,8 +31,9 @@ const envSchema = z
     // Monitoramento de erros (plano gratuito do Sentry). Sem valor, o envio fica desligado.
     SENTRY_DSN: opcional(z.url()),
     // IA de texto (providers/llm). A chave do Gemini só é exigida ao criar o provedor, não ao subir a API.
-    AI_PROVIDER: z.enum(['gemini', 'fake']).default('gemini'),
-    AI_MODEL: z.string().min(1).default('gemini-3.5-flash'),
+    AI_PROVIDER: z.enum(['gemini', 'groq', 'fake']).default('gemini'),
+    // Sem AI_MODEL, vale o modelo padrão do provedor escolhido (MODELO_PADRAO_DA_IA).
+    AI_MODEL: opcional(z.string().min(1)),
     GEMINI_API_KEY: opcional(z.string().min(1)),
     // Resumos (MAR-06): teto de caracteres do material por chamada ao modelo. Acima disso, resume por partes.
     SUMMARY_MAX_INPUT_CHARS: z.preprocess(vazioParaUndefined, z.coerce.number().int().min(500).default(30_000)),
@@ -85,9 +93,10 @@ const envSchema = z
         message: 'precisa ter ao menos 32 caracteres em produção',
       });
     }
-  });
+  })
+  .transform((env) => ({ ...env, AI_MODEL: env.AI_MODEL ?? MODELO_PADRAO_DA_IA[env.AI_PROVIDER] }));
 
-export type Config = z.infer<typeof envSchema>;
+export type Config = z.output<typeof envSchema>;
 
 /**
  * Valida as variáveis de ambiente. Recebe o objeto por parâmetro (em vez de ler process.env)
