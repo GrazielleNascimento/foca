@@ -31,6 +31,9 @@
     "test:e2e:real": "playwright test -c e2e/playwright.config.ts",
     "audit:ci": "node tools/audit.mjs"
   },
+  "overrides": {
+    "vite": "8.4.2"
+  },
   "devDependencies": {
     "@commitlint/cli": "~21.3.0",
     "@commitlint/lint": "~21.3.0",
@@ -44,6 +47,7 @@
     "eslint-config-prettier": "~10.1.9",
     "husky": "~9.1.7",
     "prettier": "~3.10.2",
-    "typescript-eslint": "^8.74.0"
+    "typescript-eslint": "^8.74.0",
+    "vite": "8.4.2"
   }
 }
