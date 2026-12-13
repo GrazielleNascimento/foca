@@ -7,14 +7,21 @@ import { loadConfig, type Config } from '../lib/config.js';
 import { createLogger } from '../lib/logger.js';
 import type { PrismaClient } from '../lib/prisma.js';
 import { TEST_USER_HEADER } from '../middlewares/require-auth.js';
+import type { TtsProvider } from '../providers/tts/types.js';
 
 /** Monta o app para testes de rota. O padrão é NODE_ENV=test (logger silencioso e bypass de autenticação ligado). */
 export function buildTestApp(
   env: Record<string, string> = {},
   prisma?: PrismaClient,
+  extras: { tts?: TtsProvider } = {},
 ): { app: Express; config: Config } {
   const config = loadConfig({ NODE_ENV: 'test', ...env });
-  const app = createApp({ config, logger: createLogger({ NODE_ENV: 'test', LOG_LEVEL: 'silent' }), prisma });
+  const app = createApp({
+    config,
+    logger: createLogger({ NODE_ENV: 'test', LOG_LEVEL: 'silent' }),
+    prisma,
+    tts: extras.tts,
+  });
   return { app, config };
 }
 

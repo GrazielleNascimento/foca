@@ -6,6 +6,8 @@ export interface RespostaDoc {
   descricao: string;
   /** Schema Zod do corpo da resposta (opcional: ex. 204 não tem corpo). */
   schema?: z.ZodType;
+  /** Tipo de um corpo binário, no lugar do schema (ex.: 'audio/wav'). */
+  binario?: string;
 }
 
 export interface RotaDoc {
@@ -97,10 +99,12 @@ export class DocsRegistry {
     const parametros = [...this.parametrosDe(rota.parametros, 'path'), ...this.parametrosDe(rota.consulta, 'query')];
     const respostas: Record<string, unknown> = {};
     for (const [status, r] of Object.entries(rota.respostas)) {
-      respostas[status] = {
-        description: r.descricao,
-        ...(r.schema ? { content: { 'application/json': { schema: esquemaDe(r.schema, 'output') } } } : {}),
-      };
+      let content: Esquema | undefined;
+      if (r.schema) content = { 'application/json': { schema: esquemaDe(r.schema, 'output') } };
+      else if (r.binario) content = { [r.binario]: { schema: { type: 'string', format: 'binary' } } };
+      // Erro declarado sem schema (ex.: 503) usa o erro padrão.
+      else if (Number(status) >= 400) content = { 'application/json': { schema: ERRO_PADRAO } };
+      respostas[status] = { description: r.descricao, ...(content ? { content } : {}) };
     }
     const erro = (descricao: string) => ({
       description: descricao,
