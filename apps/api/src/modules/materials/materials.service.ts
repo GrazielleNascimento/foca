@@ -1,13 +1,16 @@
 import { NoSpeechDetectedError, NotFoundError, ValidationError } from '../../lib/errors.js';
+import { extrairTextoDePdf } from '../../lib/pdf.js';
 import type { ArquivoEnviado } from '../../middlewares/upload.js';
 import type { SttProvider } from '../../providers/stt/index.js';
 import type { UsageGate } from '../usage/usage.service.js';
 import type { MaterialsRepository } from './materials.repository.js';
 import type {
   CriarMaterialAudioInput,
+  CriarMaterialPdfInput,
   CriarMaterialTextoInput,
   MaterialCriado,
   MaterialDeAudioCriado,
+  MaterialDePdfCriado,
   MaterialDetalhe,
   MaterialResumo,
   TrechoEncontrado,
@@ -35,14 +38,14 @@ function tituloDoNome(nome: string): string {
   return semExtensao.slice(0, MAX_TITULO).trim();
 }
 
-function tituloPelaData(agora = new Date()): string {
+function tituloPelaData(prefixo: string, agora = new Date()): string {
   const data = new Intl.DateTimeFormat('pt-BR', {
     timeZone: 'America/Sao_Paulo',
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
   }).format(agora);
-  return `Áudio de ${data}`;
+  return `${prefixo} de ${data}`;
 }
 
 export class MaterialsService {
@@ -97,7 +100,7 @@ export class MaterialsService {
     const texto = transcricao.text.trim();
     if (!texto) throw new NoSpeechDetectedError();
 
-    const titulo = input.titulo ?? (tituloDoNome(arquivo.nomeOriginal) || tituloPelaData());
+    const titulo = input.titulo ?? (tituloDoNome(arquivo.nomeOriginal) || tituloPelaData('Áudio'));
     const material = await this.repository.criarComTrechos(userId, {
       tipo: 'audio',
       titulo,
@@ -108,6 +111,44 @@ export class MaterialsService {
       nomeArquivoOriginal: semControle(arquivo.nomeOriginal).slice(0, MAX_TITULO),
     });
     return { ...material, caracteres: texto.length, duracaoSeg };
+  }
+
+  /**
+   * PDF (MAT-02, MAT-03). Ordem: matéria (404), extração (400 se ilegível ou sem texto, 413 se passar de 30
+   * páginas), gravação. O tamanho (413) e a assinatura %PDF (415) já foram conferidos pelo upload. O arquivo só
+   * existe em memória durante a requisição; o que vai ao banco é o texto.
+   */
+  async criarDePdf(
+    userId: string,
+    arquivo: ArquivoEnviado,
+    input: CriarMaterialPdfInput,
+  ): Promise<MaterialDePdfCriado> {
+    const subjectId = input.subjectId ?? null;
+    if (subjectId && !(await this.repository.materiaDoUsuarioExiste(userId, subjectId))) {
+      throw new NotFoundError('Matéria não encontrada.');
+    }
+    const { texto, paginas } = await extrairTextoDePdf(arquivo.buffer);
+
+    const titulo = input.titulo ?? (tituloDoNome(arquivo.nomeOriginal) || tituloPelaData('PDF'));
+    const material = await this.repository.criarComTrechos(userId, {
+      tipo: 'pdf',
+      titulo,
+      texto,
+      subjectId,
+      trechos: dividirEmTrechos(texto),
+      paginas,
+      nomeArquivoOriginal: semControle(arquivo.nomeOriginal).slice(0, MAX_TITULO),
+    });
+    const { id, tipo, titulo: tituloSalvo, criadoEm } = material;
+    return {
+      id,
+      tipo,
+      titulo: tituloSalvo,
+      subjectId: material.subjectId,
+      criadoEm,
+      caracteres: texto.length,
+      paginas,
+    };
   }
 
   listar(userId: string): Promise<MaterialResumo[]> {

@@ -135,6 +135,7 @@ Código em apps/api/src/providers/llm/ (`types.ts` é o contrato; importe de `pr
 | Variável | Exemplo | Uso |
 |---|---|---|
 | PLANNER_MAX_ITERATIONS | 6 | Limite de iterações do Planejador |
+| PLANNER_MAX_HOURS_PER_DAY | 4 | Teto de horas de estudo por dia que uma proposta do Planejador pode somar |
 | CONTENT_MAX_ITERATIONS | 8 | Limite de iterações do Agente de Conteúdos |
 | AGENT_TIMEOUT_MS | 45000 | Timeout total de uma execução |
 | AI_PRICE_INPUT_USD_PER_MTOK | 0.30 | Preço de referência (plano pago) por milhão de tokens de entrada, só para o custo estimado |

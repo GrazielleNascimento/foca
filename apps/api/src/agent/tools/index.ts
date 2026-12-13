@@ -19,12 +19,14 @@ export { gerarResumo } from './gerar-resumo.js';
 export { listarMateriais, LIMITE_DE_MATERIAIS } from './listar-materiais.js';
 export { lerMaterial, TAMANHO_DA_PARTE } from './ler-material.js';
 export { buscarNosMateriais, LIMITE_DE_TRECHOS } from './buscar-nos-materiais.js';
+export { proporPlano } from './propor-plano.js';
 export {
   obterServico,
   type FocoDoDia,
   type FocoParaTools,
   type MaterialParaTools,
   type MateriaisParaTools,
+  type PropostasParaTools,
   type ResumosParaTools,
   type TarefasParaTools,
 } from './servicos.js';

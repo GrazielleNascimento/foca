@@ -8,12 +8,13 @@ const CAMPOS_DO_RESUMO = { id: true, tipo: true, titulo: true, subjectId: true, 
 
 export interface NovoMaterial {
   /** Sem `tipo`, é texto colado (MAR-01). */
-  tipo?: 'texto' | 'audio';
+  tipo?: 'texto' | 'audio' | 'pdf';
   titulo: string;
   texto: string;
   subjectId: string | null;
   trechos: string[];
   duracaoSeg?: number;
+  paginas?: number;
   nomeArquivoOriginal?: string;
 }
 
@@ -35,6 +36,7 @@ export class MaterialsRepository {
           subjectId: novo.subjectId,
           textoCompleto: novo.texto,
           duracaoSeg: novo.duracaoSeg,
+          paginas: novo.paginas,
           nomeArquivoOriginal: novo.nomeArquivoOriginal,
         },
         select: { ...CAMPOS_DO_RESUMO, duracaoSeg: true },

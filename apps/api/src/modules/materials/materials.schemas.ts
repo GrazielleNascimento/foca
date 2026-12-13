@@ -18,16 +18,19 @@ export const LIMITE_DO_AUDIO_BYTES = 25 * 1024 * 1024;
 
 const vazioParaUndefined = (valor: unknown) => (typeof valor === 'string' && valor.trim() === '' ? undefined : valor);
 
-/** Campos de texto do formulário do áudio. Campo desconhecido (como userId) é descartado. */
-export const criarMaterialAudioSchema = z.object({
+/** Campos de texto do formulário de um arquivo (áudio ou PDF). Campo desconhecido (como userId) é descartado. */
+const camposDoArquivoSchema = z.object({
   titulo: z.preprocess(vazioParaUndefined, z.string().trim().min(1).max(200).optional()),
   subjectId: z.preprocess(vazioParaUndefined, z.uuid().optional()),
 });
+export const criarMaterialAudioSchema = camposDoArquivoSchema;
+export const criarMaterialPdfSchema = camposDoArquivoSchema;
 
 export const idDoMaterialSchema = z.object({ id: z.uuid() });
 
 export type CriarMaterialTextoInput = z.infer<typeof criarMaterialTextoSchema>;
 export type CriarMaterialAudioInput = z.infer<typeof criarMaterialAudioSchema>;
+export type CriarMaterialPdfInput = z.infer<typeof criarMaterialPdfSchema>;
 
 /** Material como a lista devolve: sem o texto completo (datas viram ISO UTC no JSON). */
 export interface MaterialResumo {
@@ -46,6 +49,11 @@ export interface MaterialCriado extends MaterialResumo {
 /** Devolvido na criação por áudio: acrescenta a duração, em segundos arredondados para cima. */
 export interface MaterialDeAudioCriado extends MaterialCriado {
   duracaoSeg: number;
+}
+
+/** Devolvido na criação por PDF: acrescenta o número de páginas. */
+export interface MaterialDePdfCriado extends MaterialCriado {
+  paginas: number;
 }
 
 /** Devolvido na leitura por id. */

@@ -18,6 +18,8 @@ export type ToolServices = Record<string, unknown>;
 export interface ToolContext {
   /** Dono da execução, vindo da sessão. Toda consulta das tools filtra por ele. */
   userId: string;
+  /** Execução do agente em andamento (AgentRun). Tools que gravam algo ligado à execução, como propor_plano, usam. */
+  runId?: string;
   /** Cancelamento (timeout total do agente). */
   signal?: AbortSignal;
   /** Registro de falhas inesperadas (o detalhe nunca vai ao modelo). */
