@@ -35,7 +35,7 @@ Antes do agente, o conteúdo entra como Material (decisão 29). Essa etapa é de
 | listar_materiais | leitura | de?, ate?, tipo? (texto, pdf, audio), materia? | Até 30 materiais com id, título, tipo, matéria, data e tamanho |
 | ler_material | leitura (compartilhada) | materialId, parte? | Título, tipo, parte e total de partes, e o trecho (até 8.000 caracteres) entre delimitadores |
 | buscar_nos_materiais | leitura (RAG) | consulta, materialId? | Até 5 trechos mais relevantes com materialId, título e texto, entre delimitadores |
-| gerar_resumo | criação | materialId, foco?, tamanho (curto ou medio) | Id e conteúdo do resumo salvo |
+| gerar_resumo | criação | materialId, foco?, tamanho (curto ou medio) | Id e conteúdo do resumo salvo (implementada no MAR-06, `agent/tools/gerar-resumo.ts`) |
 | preparar_audio | criação | origem (resumoId, materialId ou texto), estilo? (calmo ou animado) | Id do áudio e quantidade de caracteres |
 | gerar_roteiro_video | criação (condicional) | origem (resumoId ou materialId), duracaoAlvoSeg (60 a 180) | Id e cenas do roteiro |
 
@@ -43,6 +43,7 @@ Regras específicas:
 - O agente só cria conteúdo novo; nunca altera nem exclui materiais, resumos ou tarefas.
 - buscar_nos_materiais usa websearch_to_tsquery('portuguese', consulta) com consulta parametrizada ($queryRaw com template do Prisma), sempre filtrada pelo userId. É o "RAG sobre base própria" da rubrica (decisão 32).
 - gerar_resumo e gerar_roteiro_video chamam services que usam structured output (abaixo). A tool só orquestra.
+- gerar_resumo lê o `SummaryService` de `ctx.services.summaries` (o mesmo da rota `POST /summaries`, montado por `createSummaryService`), valida com os mesmos campos de `criarResumoSchema` e passa `ctx.signal`: se o agente for cancelado, nada é salvo e o uso diário é devolvido. Um resumo gasta 1 uso de `resumo` (não de `conteudos`). Material longo pode precisar de até 9 chamadas ao modelo em sequência e estourar o `AGENT_TIMEOUT_MS` (limite conhecido).
 - preparar_audio salva apenas o texto final (AudioScript). O WAV é gerado quando a pessoa aperta Ouvir com voz natural, e não é guardado (decisão 30).
 - Se a pessoa pedir algo fora disso (baixar vídeo da internet, gerar imagem realista, responder sem material salvo como se fosse fonte), o agente recusa e explica.
 
