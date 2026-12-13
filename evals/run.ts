@@ -19,7 +19,8 @@ function lerOnly(argumentos: string[]): string[] | undefined {
 async function main(): Promise<number> {
   // Variável vazia vale como não definida: o CI entrega `${{ vars.X }}` como "" quando a variável não existe no repositório.
   const ambiente = Object.fromEntries(Object.entries(process.env).filter(([, valor]) => valor !== ''));
-  const config = loadConfig({ ...ambiente, NODE_ENV: ambiente.NODE_ENV ?? 'test' });
+  // Uma execução pode esperar o limite por minuto do plano gratuito (o provedor repete depois de um 429): dá mais tempo.
+  const config = loadConfig({ AGENT_TIMEOUT_MS: '240000', ...ambiente, NODE_ENV: ambiente.NODE_ENV ?? 'test' });
   if (config.AI_PROVIDER === 'fake') {
     console.error('Os evals usam o provedor real: defina AI_PROVIDER=gemini.');
     return 1;
@@ -53,6 +54,7 @@ async function main(): Promise<number> {
       const repetiu = r.tentativas > 1 ? ` (${r.tentativas} tentativas)` : '';
       console.log(`${marca}  ${r.nome}${repetiu}  [${r.duracaoMs} ms]`);
       console.log(`      tools: ${r.ferramentas}`);
+      r.falhasAnteriores.forEach((motivo, i) => console.log(`      tentativa ${i + 1} falhou: ${motivo}`));
       if (!r.ok) console.log(`      motivo: ${r.motivo}`);
     }
   } finally {

@@ -25,6 +25,8 @@ export interface ResultadoDoCaso {
   duracaoMs: number;
   /** Quantas tentativas foram feitas (um eval que falha é repetido uma vez). */
   tentativas: number;
+  /** Motivo de cada tentativa que falhou antes da última, para registrar no PR o que falhou e foi corrigido. */
+  falhasAnteriores: string[];
 }
 
 type Executor = (amb: AmbienteDeEval, mensagem: string, dia: (n: number) => string) => Promise<RespostaDaExecucao>;
@@ -77,7 +79,9 @@ async function umaTentativa(caso: Eval, amb: AmbienteDeEval): Promise<{ veredito
     });
     return { veredito, ferramentas };
   } catch (erro) {
-    const motivo = erro instanceof Error ? `${erro.name}: ${erro.message}` : String(erro);
+    // A `cause` dos provedores guarda só o status HTTP ou o nome do erro (nunca chave nem corpo): serve para diagnosticar.
+    const causa = erro instanceof Error && typeof erro.cause === 'string' ? ` (${erro.cause})` : '';
+    const motivo = erro instanceof Error ? `${erro.name}: ${erro.message}${causa}` : String(erro);
     return { veredito: { ok: false, motivo: `erro durante a execução: ${motivo}` }, ferramentas };
   }
 }
@@ -87,10 +91,12 @@ export async function executarCaso(caso: Eval, amb: AmbienteDeEval, tentativasMa
   const inicio = performance.now();
   let ultimo: Awaited<ReturnType<typeof umaTentativa>> | undefined;
   let tentativas = 0;
+  const falhasAnteriores: string[] = [];
   while (tentativas < tentativasMax) {
     tentativas += 1;
     ultimo = await umaTentativa(caso, amb);
     if (ultimo.veredito.ok) break;
+    if (tentativas < tentativasMax) falhasAnteriores.push(`${ultimo.veredito.motivo} [tools: ${ultimo.ferramentas}]`);
   }
   const { veredito, ferramentas } = ultimo!;
   return {
@@ -100,6 +106,7 @@ export async function executarCaso(caso: Eval, amb: AmbienteDeEval, tentativasMa
     ferramentas,
     duracaoMs: Math.round(performance.now() - inicio),
     tentativas,
+    falhasAnteriores,
   };
 }
 
