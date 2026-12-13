@@ -4,14 +4,15 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { criarSessaoNoMock, handlersDeAuth } from '@/lib/mocks/auth';
 import { handlersDeFoco } from '@/lib/mocks/foco';
+import { handlersDeMateriais } from '@/lib/mocks/materiais';
 import { handlersDeTarefas } from '@/lib/mocks/tarefas';
 import { instalarFetchDoMock } from '@/test/fetchDoMock';
 import { App } from '../../App';
 import { criarListaDeMidia } from '../../test/matchMedia';
 
-// As abas Tarefas (GRA-04) e Foco (GRA-06) consultam a API: o App precisa do provedor e do mock.
+// As abas Tarefas (GRA-04), Foco (GRA-06) e Materiais (MAR-06) consultam a API: o App precisa do provedor e do mock.
 beforeEach(() => {
-  instalarFetchDoMock([...handlersDeAuth, ...handlersDeTarefas, ...handlersDeFoco]);
+  instalarFetchDoMock([...handlersDeAuth, ...handlersDeTarefas, ...handlersDeFoco, ...handlersDeMateriais]);
   criarSessaoNoMock('ana@exemplo.com');
 });
 
@@ -62,7 +63,8 @@ describe('casca navegável', () => {
     expect(focadosNaNavegacao).toEqual(ABAS);
   });
 
-  it.each(['Materiais', 'Planejar', 'Conteúdos'])(
+  // Materiais deixou de ser página vazia no MAR-06 (TelaDeMateriais.test.tsx).
+  it.each(['Planejar', 'Conteúdos'])(
     'FRO-03: a aba %s mostra página vazia com o nome da aba e a indicação de que chega em breve',
     async (aba) => {
       const usuario = userEvent.setup();
