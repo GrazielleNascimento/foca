@@ -4,9 +4,9 @@ import type { Resumo } from '../types/material';
  * Título, resumo, pontos-chave e perguntas de revisão (RSF-06). Tudo entra como texto puro: o React escapa o
  * conteúdo, e o resumo vem de um modelo a partir de texto da pessoa, então nunca vira HTML (RSF-11).
  */
-export function ResumoExibido({ resumo }: { resumo: Resumo }) {
+export function ResumoExibido({ resumo, id }: { resumo: Resumo; id?: string }) {
   return (
-    <section aria-label={`Resumo: ${resumo.titulo}`} className="mt-3 rounded-lg border bg-muted/40 p-4">
+    <section id={id} aria-label={`Resumo: ${resumo.titulo}`} className="mt-3 rounded-lg border bg-muted/40 p-4">
       <h3 className="text-base font-semibold break-words">{resumo.titulo}</h3>
       <p className="mt-2 text-sm whitespace-pre-line break-words">{resumo.resumo}</p>
 

@@ -313,6 +313,80 @@ describe('TelaDeMateriais: último resumo (RSF-07)', () => {
   });
 });
 
+describe('TelaDeMateriais: ocultar resumo (RSF-14)', () => {
+  it('RSF-14: Ocultar recolhe o resumo recém-gerado e Ver resumo abre de novo, sem POST nem GET de conteúdo', async () => {
+    salvarMateriaisDoMock(idPessoa, { materiais: [material()], resumos: [] });
+    const usuario = userEvent.setup();
+    renderizar();
+
+    await usuario.click(await screen.findByRole('button', { name: 'Resumir Normalização' }));
+    await screen.findByRole('heading', { name: 'Resumo: Normalização', level: 3 });
+
+    const ocultar = botaoDe('Ocultar resumo de Normalização');
+    expect(ocultar).toHaveAttribute('aria-expanded', 'true');
+    expect(ocultar).toHaveAttribute('aria-controls', screen.getByRole('region').id);
+
+    await usuario.click(ocultar);
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Resumo: Normalização', level: 3 })).not.toBeInTheDocument();
+    const ver = botaoDe('Ver resumo de Normalização');
+    expect(ver).toHaveAttribute('aria-expanded', 'false');
+    expect(ver).not.toHaveAttribute('aria-controls');
+
+    await usuario.click(ver);
+    expect(await screen.findByRole('heading', { name: 'Resumo: Normalização', level: 3 })).toBeInTheDocument();
+    expect(botaoDe('Ocultar resumo de Normalização')).toHaveAttribute('aria-expanded', 'true');
+
+    // O POST foi um só (o da geração) e nenhum conteúdo foi buscado: o resumo recém-gerado já veio completo.
+    expect(chamadas().filter((c) => c === 'POST /summaries')).toHaveLength(1);
+    expect(chamadas().filter((c) => /^GET \/summaries\/.+/.test(c))).toHaveLength(0);
+  });
+
+  it('RSF-14: resumo aberto por "Ver resumo" também recolhe, e abrir de novo não repete GET /summaries/:id nem chama POST', async () => {
+    salvarMateriaisDoMock(idPessoa, { materiais: [material()], resumos: [resumo({ id: 'r1' })] });
+    const usuario = userEvent.setup();
+    renderizar();
+
+    await usuario.click(await screen.findByRole('button', { name: 'Ver resumo de Normalização' }));
+    await screen.findByRole('heading', { name: 'Resumo de normalização', level: 3 });
+    expect(botaoDe('Ocultar resumo de Normalização')).toHaveAttribute('aria-expanded', 'true');
+
+    await usuario.click(botaoDe('Ocultar resumo de Normalização'));
+    expect(screen.queryByRole('heading', { name: 'Resumo de normalização', level: 3 })).not.toBeInTheDocument();
+    expect(botaoDe('Ver resumo de Normalização')).toHaveAttribute('aria-expanded', 'false');
+
+    await usuario.click(botaoDe('Ver resumo de Normalização'));
+    expect(await screen.findByRole('heading', { name: 'Resumo de normalização', level: 3 })).toBeInTheDocument();
+
+    expect(chamadas().filter((c) => c === 'GET /summaries/r1')).toHaveLength(1);
+    expect(chamadas().filter((c) => c.startsWith('POST'))).toHaveLength(0);
+  });
+
+  it('RSF-14: com o resumo oculto, Resumir de novo gera outro e o mostra aberto', async () => {
+    salvarMateriaisDoMock(idPessoa, { materiais: [material()], resumos: [] });
+    let n = 0;
+    mock.usarHandler(
+      http.post('*/api/v1/summaries', () => {
+        n += 1;
+        return HttpResponse.json(resumo({ id: `resumo-${String(n)}`, titulo: `Resumo número ${String(n)}` }), {
+          status: 201,
+        });
+      }),
+    );
+    const usuario = userEvent.setup();
+    renderizar();
+
+    await usuario.click(await screen.findByRole('button', { name: 'Resumir Normalização' }));
+    await screen.findByRole('heading', { name: 'Resumo número 1' });
+    await usuario.click(botaoDe('Ocultar resumo de Normalização'));
+    await usuario.click(botaoDe('Resumir de novo Normalização'));
+
+    expect(await screen.findByRole('heading', { name: 'Resumo número 2' })).toBeInTheDocument();
+    expect(botaoDe('Ocultar resumo de Normalização')).toHaveAttribute('aria-expanded', 'true');
+    expect(n).toBe(2);
+  });
+});
+
 describe('TelaDeMateriais: erros do POST (RSF-08, RSF-09, RSF-10)', () => {
   it.each([
     ['DAILY_LIMIT_REACHED', 'Material no limite diário', /Você atingiu o limite diário de resumos\. Ele reinicia em/],

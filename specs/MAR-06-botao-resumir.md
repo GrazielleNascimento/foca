@@ -14,7 +14,7 @@ Uma tela mínima na aba Materiais, no padrão da tela de Tarefas (`Consulta`, `u
 
 - **Lista** dos materiais da pessoa (`GET /materials`): título, tipo e data de criação.
 - **Seletor Curto/Médio** (padrão Médio) e **botão Resumir** em cada material, que chama `POST /summaries` (a mesma rota e o mesmo service da tool `gerar_resumo`, CON-14).
-- **Resumo exibido** no próprio item: título, resumo, pontos-chave e perguntas de revisão.
+- **Resumo exibido** no próprio item: título, resumo, pontos-chave e perguntas de revisão. **Ocultar resumo** recolhe o resumo aberto (inclusive o recém-gerado) e **Ver resumo** abre de novo, sem chamar o `POST` nem gastar cota.
 - **Último resumo:** ao abrir a aba, o front faz **uma única** chamada `GET /summaries` (sem filtro), junto com `GET /materials`, e agrupa por material: o primeiro de cada um é o mais recente. O conteúdo vem de `GET /summaries/:id` só quando a pessoa aperta **Ver resumo** (a lista não traz o conteúdo). O botão passa a se chamar **Resumir de novo**, que gera outro resumo e gasta cota.
 - **Erros:** carregamento, vazio, erro da lista, 429 (`DAILY_LIMIT_REACHED` e `RATE_LIMITED`) e 503, sempre com a mensagem da API.
 - **Sem resposta (rede ou tempo esgotado) no `POST /summaries`:** o resumo pode ter sido salvo mesmo assim. Antes de permitir nova tentativa, a tela consulta `GET /summaries`, mostra o resumo se ele já foi salvo e avisa que ele ainda pode estar sendo gerado. O `POST` nunca é repetido sozinho.
@@ -38,6 +38,7 @@ Fora do escopo: upload, gravação, ditado, chat, excluir ou editar resumos, esc
 | RSF-11 | O resumo exibido deve ser texto puro (sem interpretar HTML ou Markdown), com a lista de pontos-chave e de perguntas em listas semânticas. | componente |
 | RSF-12 | O front deve chamar só a API (nunca o modelo) e o resumo gerado pelo botão deve ser o mesmo registro que a tool `gerar_resumo` cria: mesma rota, mesmo corpo `{ materialId, foco?, tamanho }` e mesmo formato de resposta. | componente; CON-14 (lado da tela) |
 | RSF-13 | Se o `POST /summaries` falhar sem resposta da API (rede ou 90 segundos sem resposta), então o sistema deve manter o botão daquele material desabilitado, consultar `GET /summaries` uma vez e comparar com os resumos que o material já tinha: se houver resumo novo, deve mostrá-lo e avisar que a resposta demorou mas o resumo foi salvo; se não houver, deve avisar que o resumo ainda pode estar sendo gerado e orientar a conferir antes de pedir outro. Só depois da consulta o botão volta a ficar ativo. O `POST` nunca é repetido automaticamente. | componente |
+| RSF-14 | Enquanto um resumo estiver aberto no item, o sistema deve mostrar o botão "Ocultar resumo" com `aria-expanded="true"`; ao apertá-lo, deve recolher o resumo (inclusive o recém-gerado) e mostrar "Ver resumo" com `aria-expanded="false"`; ao apertar "Ver resumo" de novo, deve abrir o resumo outra vez. Ocultar e reabrir não devem chamar `POST /summaries` (nem gastar cota) e nem repetir `GET /summaries/:id` de um resumo já carregado. | componente |
 
 Notas:
 - CON-14 (lado da tela) fecha aqui: o botão usa `POST /summaries`, a mesma rota e service da tool (testado na etapa 1).
@@ -69,6 +70,12 @@ Cenário: resumir (RSF-05, RSF-06)
   Quando ela escolhe "Curto" e aperta Resumir
   Então o botão daquele material mostra "Resumindo…" e depois aparecem título, resumo, pontos-chave e perguntas
   E o botão vira "Resumir de novo"
+
+Cenário: ocultar e abrir de novo (RSF-14)
+  Dado um resumo aberto, recém-gerado ou aberto por "Ver resumo"
+  Quando a pessoa aperta "Ocultar resumo"
+  Então o resumo some, o botão vira "Ver resumo" com aria-expanded false e nada é chamado na API
+  E ao apertar "Ver resumo" o mesmo resumo volta, sem POST
 
 Cenário: já tem resumo (RSF-07)
   Dado um material que já foi resumido
@@ -130,7 +137,7 @@ Sem mudança em `schema.prisma`, na API ou em dependências.
 
 ## 8. Plano de testes (cada nome começa pelo ID)
 
-- `TelaDeMateriais.test.tsx` (fetch simulado, no padrão de `TelaDeTarefas.test.tsx`): RSF-01 a RSF-13, inclusive a falha de rede e os 90 segundos sem resposta com relógio falso, conferindo que o `POST` é chamado uma vez só.
+- `TelaDeMateriais.test.tsx` (fetch simulado, no padrão de `TelaDeTarefas.test.tsx`): RSF-01 a RSF-14, inclusive a falha de rede e os 90 segundos sem resposta com relógio falso, conferindo que o `POST` é chamado uma vez só.
 - `lib/api/erroApi.test.ts`: `ErroApi` guarda `status` e `codigo`, falha de rede não tem status, `comLimiteDeTempo`.
 - Mock: handlers devolvem o mesmo contrato, inclusive o erro padrão; gatilhos "limite" (429 `DAILY_LIMIT_REACHED`), "muitas" (429 `RATE_LIMITED`) e "fora" (503) no título do material.
 - `apps/web/e2e/materiais.spec.ts` (front com mock): resumir, resumir de novo, ver o último resumo depois de recarregar, limite diário, excesso de requisições, IA fora do ar e lista vazia. A falha de rede do `POST` (RSF-13) fica nos testes de componente, com o `fetch` simulado.

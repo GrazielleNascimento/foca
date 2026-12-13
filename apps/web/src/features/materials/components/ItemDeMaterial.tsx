@@ -30,14 +30,18 @@ type Etapa = 'ocioso' | 'gerando' | 'conferindo' | 'abrindo';
 export function ItemDeMaterial({ material, resumos }: PropsItemDeMaterial) {
   const cliente = useQueryClient();
   const idDoGrupo = useId();
+  const idDoResumo = useId();
   const [tamanho, setTamanho] = useState<TamanhoDoResumo>('medio');
   const [etapa, setEtapa] = useState<Etapa>('ocioso');
   const [resumoMostrado, setResumoMostrado] = useState<Resumo | null>(null);
+  /** RSF-14: "Ocultar resumo" só recolhe. O conteúdo fica guardado, e abrir de novo não chama a API. */
+  const [recolhido, setRecolhido] = useState(false);
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
 
   const ultimo = resumos[0];
   const temResumo = resumoMostrado !== null || ultimo !== undefined;
+  const aberto = resumoMostrado !== null && !recolhido;
   const ocupado = etapa !== 'ocioso';
 
   /** Atualiza a lista em segundo plano: o botão não espera o recarregamento para voltar a ficar ativo. */
@@ -47,12 +51,17 @@ export function ItemDeMaterial({ material, resumos }: PropsItemDeMaterial) {
 
   /** RSF-07: o conteúdo do último resumo só é buscado quando a pessoa pede. */
   async function verResumo() {
+    if (resumoMostrado) {
+      setRecolhido(false);
+      return;
+    }
     if (!ultimo) return;
     setErro('');
     setAviso('');
     setEtapa('abrindo');
     try {
       setResumoMostrado(await buscarResumo(ultimo.id));
+      setRecolhido(false);
     } catch (falha) {
       setErro(falha instanceof ErroApi ? falha.mensagem : MENSAGEM_GENERICA);
     } finally {
@@ -71,6 +80,7 @@ export function ItemDeMaterial({ material, resumos }: PropsItemDeMaterial) {
       const novo = todos.find((r) => r.materialId === material.id && !idsAntes.has(r.id));
       if (novo) {
         setResumoMostrado(await buscarResumo(novo.id));
+        setRecolhido(false);
         setAviso(AVISO_RESUMO_SALVO);
         atualizarLista();
       } else {
@@ -92,6 +102,7 @@ export function ItemDeMaterial({ material, resumos }: PropsItemDeMaterial) {
     try {
       const novo = await gerarResumo(material.id, tamanho);
       setResumoMostrado(novo);
+      setRecolhido(false);
       setEtapa('ocioso');
       atualizarLista();
     } catch (falha) {
@@ -158,18 +169,21 @@ export function ItemDeMaterial({ material, resumos }: PropsItemDeMaterial) {
           {rotuloDoBotao}
         </Button>
 
-        {ultimo && !resumoMostrado && (
+        {temResumo && (
           <Button
             type="button"
             size="sm"
             variant="outline"
             disabled={ocupado}
-            aria-label={`Ver resumo de ${material.titulo}`}
+            aria-expanded={aberto}
+            aria-controls={aberto ? idDoResumo : undefined}
+            aria-label={`${aberto ? 'Ocultar' : 'Ver'} resumo de ${material.titulo}`}
             onClick={() => {
-              void verResumo();
+              if (aberto) setRecolhido(true);
+              else void verResumo();
             }}
           >
-            {etapa === 'abrindo' ? 'Abrindo…' : 'Ver resumo'}
+            {etapa === 'abrindo' ? 'Abrindo…' : aberto ? 'Ocultar resumo' : 'Ver resumo'}
           </Button>
         )}
       </div>
@@ -185,7 +199,7 @@ export function ItemDeMaterial({ material, resumos }: PropsItemDeMaterial) {
         </p>
       )}
 
-      {resumoMostrado && <ResumoExibido resumo={resumoMostrado} />}
+      {aberto && <ResumoExibido id={idDoResumo} resumo={resumoMostrado} />}
     </li>
   );
 }
