@@ -8,6 +8,7 @@ import type { Config } from './lib/config.js';
 import type { Logger } from './lib/logger.js';
 import { docs } from './lib/openapi.js';
 import type { PrismaClient } from './lib/prisma.js';
+import type { LlmProvider } from './providers/llm/index.js';
 import { createTtsProvider } from './providers/tts/index.js';
 import type { SttProvider } from './providers/stt/types.js';
 import type { TtsProvider } from './providers/tts/types.js';
@@ -34,12 +35,14 @@ export interface AppDeps {
   stt?: SttProvider;
   /** Limite diário. Padrão: o serviço real (createUsageService) quando há banco; sem banco, sem limite. */
   usage?: UsageGate;
+  /** IA de texto (MAR-06). Sem ele, listar e ler resumos funcionam e o POST responde 503. */
+  llm?: LlmProvider;
 }
 
 export const API_PREFIX = '/api/v1';
 
 /** Monta o app Express sem abrir a porta, para os testes usarem com Supertest. */
-export function createApp({ config, logger, auth, resolveSession, prisma, tts, stt, usage }: AppDeps): Express {
+export function createApp({ config, logger, auth, resolveSession, prisma, tts, stt, usage, llm }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   // Atrás de proxies (Vercel e Render), o IP real vem de X-Forwarded-For; o rate limit depende disso.
@@ -89,7 +92,16 @@ export function createApp({ config, logger, auth, resolveSession, prisma, tts, s
   const usageEfetivo = usage ?? (prisma ? createUsageService(prisma, config) : usageSemLimite);
   app.use(
     API_PREFIX,
-    createModulesRouter({ requireAuth, prisma, tts: tts ?? createTtsProvider(config), stt, usage: usageEfetivo }),
+    createModulesRouter({
+      requireAuth,
+      config,
+      logger,
+      prisma,
+      tts: tts ?? createTtsProvider(config),
+      stt,
+      usage: usageEfetivo,
+      llm,
+    }),
   );
 
   app.use(notFoundHandler);

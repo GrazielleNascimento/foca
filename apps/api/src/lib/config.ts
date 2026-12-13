@@ -27,6 +27,9 @@ const envSchema = z
     AI_PROVIDER: z.enum(['gemini', 'fake']).default('gemini'),
     AI_MODEL: z.string().min(1).default('gemini-3.5-flash'),
     GEMINI_API_KEY: opcional(z.string().min(1)),
+    // Resumos (MAR-06): teto de caracteres do material por chamada ao modelo. Acima disso, resume por partes.
+    SUMMARY_MAX_INPUT_CHARS: z.preprocess(vazioParaUndefined, z.coerce.number().int().min(500).default(30_000)),
+
     // Limites diários por pessoa, aplicados pelo UsageService. Valores iniciais de docs/agentes/visao-geral.md.
     PLANNER_DAILY_LIMIT: limite(20),
     CONTENT_DAILY_LIMIT: limite(20),

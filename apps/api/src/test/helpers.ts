@@ -8,6 +8,7 @@ import { createLogger } from '../lib/logger.js';
 import type { PrismaClient } from '../lib/prisma.js';
 import { TEST_USER_HEADER } from '../middlewares/require-auth.js';
 import type { UsageGate } from '../modules/usage/usage.service.js';
+import type { LlmProvider } from '../providers/llm/index.js';
 import type { SttProvider } from '../providers/stt/types.js';
 import type { TtsProvider } from '../providers/tts/types.js';
 
@@ -15,7 +16,7 @@ import type { TtsProvider } from '../providers/tts/types.js';
 export function buildTestApp(
   env: Record<string, string> = {},
   prisma?: PrismaClient,
-  extras: { tts?: TtsProvider; stt?: SttProvider; usage?: UsageGate } = {},
+  extras: { tts?: TtsProvider; stt?: SttProvider; usage?: UsageGate; llm?: LlmProvider } = {},
 ): { app: Express; config: Config } {
   const config = loadConfig({ NODE_ENV: 'test', ...env });
   const app = createApp({
@@ -26,6 +27,7 @@ export function buildTestApp(
     stt: extras.stt,
     // Testes de rota sem banco não limitam; com banco e sem `usage`, vale o serviço real (app.ts).
     usage: extras.usage,
+    llm: extras.llm,
   });
   return { app, config };
 }

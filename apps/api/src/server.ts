@@ -5,6 +5,7 @@ import { createLogger } from './lib/logger.js';
 import { iniciarSentry } from './lib/sentry.js';
 import { createPrismaClient } from './lib/prisma.js';
 import { createUsageService } from './modules/usage/usage.service.js';
+import { createLlmProvider } from './providers/llm/index.js';
 import { createSttProvider } from './providers/stt/index.js';
 
 // Falha ao subir, com a lista de variáveis inválidas, se a configuração estiver errada.
@@ -40,7 +41,24 @@ function criarStt() {
     return undefined;
   }
 }
-const app = createApp({ config, logger, auth, prisma, stt: criarStt(), usage: createUsageService(prisma, config) });
+// Sem GEMINI_API_KEY em desenvolvimento a API sobe: listar e ler resumos funcionam e gerar responde 503 AI_UNAVAILABLE.
+function criarLlm() {
+  try {
+    return createLlmProvider(config);
+  } catch (erro) {
+    logger.warn({ motivo: (erro as Error).message }, 'IA de texto indisponível: gerar resumo vai responder 503');
+    return undefined;
+  }
+}
+const app = createApp({
+  config,
+  logger,
+  auth,
+  prisma,
+  stt: criarStt(),
+  llm: criarLlm(),
+  usage: createUsageService(prisma, config),
+});
 
 const server = app.listen(config.PORT, () => {
   logger.info({ port: config.PORT, env: config.NODE_ENV }, 'API no ar');

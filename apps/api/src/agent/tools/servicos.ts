@@ -1,4 +1,6 @@
 import type { FiltroDeTarefas, ResultadoDaBusca } from '../../modules/tasks/tasks.schemas.js';
+import type { GerarResumoInput } from '../../modules/summaries/summary.service.js';
+import type { ResumoSalvo } from '../../modules/summaries/summaries.schemas.js';
 import type { ToolContext } from './define-tool.js';
 
 /**
@@ -29,6 +31,14 @@ export interface FocoDoDia {
  */
 export interface FocoParaTools {
   resumoPorDia(userId: string, de: string, ate: string): Promise<FocoDoDia[]>;
+}
+
+/**
+ * Contrato que o SummaryService (MAR-06) cumpre para a tool `gerar_resumo`: o mesmo `gerar` da rota.
+ * `signal` é o cancelamento do agente (ctx.signal).
+ */
+export interface ResumosParaTools {
+  gerar(userId: string, input: GerarResumoInput, signal?: AbortSignal): Promise<ResumoSalvo>;
 }
 
 /**

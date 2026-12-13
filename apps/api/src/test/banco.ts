@@ -29,6 +29,8 @@ async function criarUsuariosDeTeste(db: PGlite): Promise<void> {
 export interface BancoDeTeste {
   /** Cliente Prisma ligado ao Postgres em memória, com as migrations aplicadas. */
   prisma: PrismaClient;
+  /** URL de conexão do banco em memória, para o teste criar outro cliente (ex.: com o pool limitado a 1 conexão). */
+  url: string;
   /** Apaga todos os dados das tabelas, mantendo o esquema, e recria os usuários de teste (isolamento entre testes). */
   limpar(): Promise<void>;
   fechar(): Promise<void>;
@@ -46,10 +48,12 @@ export async function criarBancoDeTeste(): Promise<BancoDeTeste> {
 
   const servidor = new PGLiteSocketServer({ db, port: 0, host: '127.0.0.1' });
   await servidor.start();
-  const prisma = createPrismaClient(`postgresql://postgres:postgres@${servidor.getServerConn()}/postgres`);
+  const url = `postgresql://postgres:postgres@${servidor.getServerConn()}/postgres`;
+  const prisma = createPrismaClient(url);
 
   return {
     prisma,
+    url,
     async limpar() {
       const { rows } = await db.query<{ tablename: string }>(
         `select tablename from pg_tables where schemaname = 'public' and tablename <> '_prisma_migrations'`,
