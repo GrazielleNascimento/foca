@@ -11,5 +11,5 @@ export async function iniciarMockDaApi(): Promise<void> {
   if (import.meta.env.VITE_USAR_MOCK !== 'true') {
     return;
   }
-  await trabalhador.start({ onUnhandledRequest: 'bypass' });
+  await trabalhador.start({ onUnhandledFrame: 'bypass' });
 }
