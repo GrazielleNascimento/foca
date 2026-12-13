@@ -25,6 +25,13 @@ const envSchema = z
     AI_PROVIDER: z.enum(['gemini', 'fake']).default('gemini'),
     AI_MODEL: z.string().min(1).default('gemini-3.5-flash'),
     GEMINI_API_KEY: opcional(z.string().min(1)),
+    // Agentes (docs/agentes/visao-geral.md)
+    PLANNER_MAX_ITERATIONS: z.coerce.number().int().min(1).max(50).default(6),
+    CONTENT_MAX_ITERATIONS: z.coerce.number().int().min(1).max(50).default(8),
+    AGENT_TIMEOUT_MS: z.coerce.number().int().min(1).default(45000),
+    // Preço de referência do plano pago, em dólares por milhão de tokens. Só alimenta o custo estimado.
+    AI_PRICE_INPUT_USD_PER_MTOK: z.coerce.number().min(0).default(0),
+    AI_PRICE_OUTPUT_USD_PER_MTOK: z.coerce.number().min(0).default(0),
     // Voz natural (providers/tts, GRA-09). Sem GEMINI_API_KEY a API sobe e a rota de áudio responde 503.
     TTS_PROVIDER: z.enum(['gemini', 'fake']).default('gemini'),
     TTS_MODEL: z.string().min(1).default('gemini-3.1-flash-tts-preview'),
