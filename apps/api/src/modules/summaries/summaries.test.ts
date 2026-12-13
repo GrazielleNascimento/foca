@@ -250,7 +250,7 @@ describe('resumos: gerar (RES-01, RES-10, CON-11, CON-12, RES-02)', () => {
 });
 
 describe('resumos: sem provedor de IA (RES-16)', () => {
-  /** App sem `llm`, como a API em desenvolvimento sem GEMINI_API_KEY. */
+  /** App sem `llm`, como a API em desenvolvimento sem a chave do provedor de IA. */
   beforeEach(() => {
     app = buildTestApp({ SUMMARY_DAILY_LIMIT: '1' }, banco.prisma).app;
   });

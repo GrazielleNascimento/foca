@@ -36,7 +36,7 @@ O nome de cada eval começa com o ID do critério que valida (ex.: `AGE-01 P1: c
 Cobertura por tool (item Majestoso): listar_tarefas (P1, P2), consultar_foco (P7), ler_material (P4), propor_plano (P2, P3), listar_materiais (C1), buscar_nos_materiais (C2), gerar_resumo (C1, C7, C8), preparar_audio (C3, C7), gerar_roteiro_video (C4).
 
 ## Como rodar
-- `npm run evals` roda todos; `npm run evals -- --only P3` (ou `--only P1,P3`) roda só alguns. Precisa de `GEMINI_API_KEY` (no `.env.local` ou no ambiente) e usa o modelo de `AI_MODEL`.
+- `npm run evals` roda todos; `npm run evals -- --only P3` (ou `--only P1,P3`) roda só alguns. Precisa de `GROQ_API_KEY` (o provedor padrão; com `AI_PROVIDER=gemini`, de `GEMINI_API_KEY`) (no `.env.local` ou no ambiente) e usa o modelo de `AI_MODEL`.
 - O runner (`evals/run.ts`) sobe um Postgres em memória com as migrations, semeia os dados fixos de cada eval (relativos a hoje, para o CI rodar em qualquer dia) e executa o **mesmo service que a rota usa**. Depois confere o pass/fail no código, a partir das tool calls registradas e dos dados salvos, e imprime as tools chamadas e o motivo de cada reprovação. Sai com código 1 se algum reprovar.
 - Um eval que falha é repetido uma vez; falhando de novo, reprova.
 - Enquanto o `ler_material` real (MAR-05) não existe, P4 e P5 usam um fake com materiais fixos (`evals/fixtures.ts`). Troque o fake pela tool real quando ela entrar.
