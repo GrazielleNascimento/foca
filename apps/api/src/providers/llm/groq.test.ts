@@ -110,7 +110,9 @@ describe('GroqLlmProvider', () => {
 
   it('AGE-11: cota (429), chave inválida (401) e erro do servidor viram AiUnavailableError sem vazar a chave nem o corpo', async () => {
     for (const status of [429, 401, 500]) {
-      const f = vi.fn(async () => new Response(`corpo secreto da groq ${CHAVE}`, { status }));
+      const f = vi.fn(
+        async () => new Response(`corpo secreto da groq ${CHAVE}`, { status, headers: { 'retry-after': '3600' } }),
+      );
       const erro = await provedor(f)
         .generate({ messages: mensagens })
         .catch((e: unknown) => e);
@@ -149,6 +151,61 @@ describe('GroqLlmProvider', () => {
     await expect(
       provedor(esperaAteCancelar, { timeoutMs: 20 }).generate({ messages: mensagens }),
     ).rejects.toBeInstanceOf(AiUnavailableError);
+  });
+});
+
+describe('GroqLlmProvider: limite de uso (429)', () => {
+  const limitada = (retryAfter?: string) =>
+    new Response('limite', {
+      status: 429,
+      ...(retryAfter === undefined ? {} : { headers: { 'retry-after': retryAfter } }),
+    });
+
+  it('AGE-11: depois de um 429 com Retry-After curto, espera e repete a chamada até dar certo', async () => {
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce(limitada('0'))
+      .mockResolvedValueOnce(limitada('0'))
+      .mockResolvedValueOnce(resposta({ role: 'assistant', content: 'Agora foi.' }));
+
+    const r = await provedor(f as unknown as typeof fetch).generate({ messages: mensagens });
+
+    expect(r.text).toBe('Agora foi.');
+    expect(f).toHaveBeenCalledTimes(3);
+  });
+
+  it('AGE-11: se o 429 persiste, desiste depois das tentativas e vira AiUnavailableError com o status', async () => {
+    const f = vi.fn(async () => limitada('0'));
+
+    const erro = await provedor(f)
+      .generate({ messages: mensagens })
+      .catch((e: unknown) => e);
+
+    expect(erro).toBeInstanceOf(AiUnavailableError);
+    expect(String((erro as AiUnavailableError).cause)).toContain('HTTP 429');
+    expect(f).toHaveBeenCalledTimes(4); // a primeira e 3 repetições
+  });
+
+  it('AGE-11: Retry-After acima da espera máxima (ex.: limite do dia) falha na hora, sem esperar', async () => {
+    const f = vi.fn(async () => limitada('3600'));
+
+    await expect(provedor(f).generate({ messages: mensagens })).rejects.toBeInstanceOf(AiUnavailableError);
+
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it('AGE-08: cancelar a execução durante a espera interrompe as repetições', async () => {
+    const f = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      if (init?.signal?.aborted) throw new DOMException('abortado', 'AbortError');
+      return limitada('20');
+    });
+    const cancelar = new AbortController();
+
+    const pendente = provedor(f as unknown as typeof fetch).generate({ messages: mensagens, signal: cancelar.signal });
+    setTimeout(() => cancelar.abort(), 30);
+
+    await expect(pendente).rejects.toBeInstanceOf(AiUnavailableError);
+    expect(f.mock.calls.length).toBeLessThanOrEqual(2);
   });
 });
 

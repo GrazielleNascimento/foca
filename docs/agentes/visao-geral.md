@@ -116,7 +116,7 @@ Toda chamada externa passa por uma interface com implementação fake para teste
 
 | Interface | Uso | Padrão | Variáveis |
 |---|---|---|---|
-| LlmProvider | Agentes, resumos, roteiros | Gemini (gemini-3.5-flash); alternativa: Groq (llama-3.3-70b-versatile) | AI_PROVIDER, AI_MODEL, GEMINI_API_KEY ou GROQ_API_KEY |
+| LlmProvider | Agentes, resumos, roteiros | Gemini (gemini-3.5-flash); alternativa: Groq (openai/gpt-oss-120b) | AI_PROVIDER, AI_MODEL, GEMINI_API_KEY ou GROQ_API_KEY |
 | SttProvider | Transcrever áudio | Groq Whisper (whisper-large-v3-turbo) | STT_PROVIDER, STT_MODEL, GROQ_API_KEY |
 | TtsProvider | Voz natural (WAV) | Gemini TTS (gemini-3.1-flash-tts-preview) | TTS_PROVIDER, TTS_MODEL, TTS_VOICE |
 
@@ -124,7 +124,7 @@ Toda chamada externa passa por uma interface com implementação fake para teste
 
 Código em apps/api/src/providers/llm/ (`types.ts` é o contrato; importe de `providers/llm/index.js`).
 
-- `createLlmProvider(config)` escolhe o provedor por AI_PROVIDER (`gemini`, `groq` ou `fake`) e AI_MODEL (sem ele, vale o padrão do provedor). O Gemini exige GEMINI_API_KEY e a Groq exige GROQ_API_KEY; o fake é recusado em produção. A Groq é chamada por `fetch` (API de chat compatível com a OpenAI), com function calling e JSON mode.
+- `createLlmProvider(config)` escolhe o provedor por AI_PROVIDER (`gemini`, `groq` ou `fake`) e AI_MODEL (sem ele, vale o padrão do provedor). O Gemini exige GEMINI_API_KEY e a Groq exige GROQ_API_KEY; o fake é recusado em produção. A Groq é chamada por `fetch` (API de chat compatível com a OpenAI), com function calling e JSON mode. No plano gratuito ela limita tokens por minuto: o provedor espera o `Retry-After` e repete até 3 vezes depois de um 429.
 - `generate({ messages, tools, signal })` devolve `{ text, toolCalls, assistantMessage, usage, latencyMs }`. Coloque `assistantMessage` em `messages` e, para cada tool, uma mensagem `{ role: 'tool', toolCallId, name, content }`. Reenvie as tool calls sem alterar (o Gemini usa `providerData`).
 - `generateStructured({ messages, schema, signal })` devolve `{ data, usage, latencyMs }` já validado pelo schema Zod, para resumos e roteiros.
 - Toda falha do provedor (cota, rede, timeout, JSON inválido ou fora do schema) lança `AiUnavailableError`, que o error handler responde como 503 AI_UNAVAILABLE. Nova tentativa para schema inválido (CON-12) é de quem chama.

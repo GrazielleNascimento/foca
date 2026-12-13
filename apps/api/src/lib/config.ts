@@ -8,7 +8,7 @@ const limite = (padrao: number) => z.coerce.number().int().min(0).default(padrao
 /** Modelo de IA de texto de cada provedor, quando AI_MODEL não é definido. Confirme os nomes nos consoles. */
 export const MODELO_PADRAO_DA_IA = {
   gemini: 'gemini-3.5-flash',
-  groq: 'llama-3.3-70b-versatile',
+  groq: 'openai/gpt-oss-120b',
   fake: 'fake',
 } as const;
 
