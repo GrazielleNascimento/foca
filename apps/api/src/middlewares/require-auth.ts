@@ -28,10 +28,7 @@ export const TEST_USER_HEADER = 'x-test-user-id';
  * O bypass de teste só funciona com NODE_ENV=test. Como NODE_ENV é validado pela config
  * (development, test ou production), ele não pode estar ligado em produção.
  */
-export function createRequireAuth(
-  config: Pick<Config, 'NODE_ENV'>,
-  resolveSession?: SessionResolver,
-): RequestHandler {
+export function createRequireAuth(config: Pick<Config, 'NODE_ENV'>, resolveSession?: SessionResolver): RequestHandler {
   return async (req, _res, next) => {
     if (config.NODE_ENV === 'test') {
       const id = req.get(TEST_USER_HEADER)?.trim();
