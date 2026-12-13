@@ -1,7 +1,13 @@
 import { Router, type RequestHandler } from 'express';
-import type { Config } from '../lib/config.js';
 import type { PrismaClient } from '../lib/prisma.js';
-import type { Providers } from '../lib/providers.js';
+import type { Config } from '../lib/config.js';
+import type { Logger } from '../lib/logger.js';
+import type { LlmProvider } from '../providers/llm/index.js';
+import type { SttProvider } from '../providers/stt/types.js';
+import type { TtsProvider } from '../providers/tts/types.js';
+import { createAudioRouter } from './audio/audio.routes.js';
+import { createFocusRouter } from './focus/focus.routes.js';
+import type { UsageGate } from './usage/usage.service.js';
 import { createHealthRouter } from './health/health.routes.js';
 import { createMaterialsRouter } from './materials/materials.routes.js';
 import { createSubjectsRouter } from './subjects/subjects.routes.js';
@@ -9,24 +15,34 @@ import { createSummariesRouter } from './summaries/summaries.routes.js';
 import { createTasksRouter } from './tasks/tasks.routes.js';
 
 export interface ModuleDeps {
-  config: Config;
   requireAuth: RequestHandler;
+  config: Pick<Config, 'SUMMARY_MAX_INPUT_CHARS'>;
+  logger?: Logger;
   prisma?: PrismaClient;
-  providers: Providers;
+  /** Voz natural. Sem ele, a rota de áudio não é registrada. */
+  tts?: TtsProvider;
+  /** Transcrição (MAR-03). Sem ele, a rota de áudio dos materiais não é registrada. */
+  stt?: SttProvider;
+  /** Limite diário de uso. */
+  usage: UsageGate;
+  /** IA de texto (MAR-06). Sem ele, as rotas de resumo não são registradas. */
+  llm?: LlmProvider;
 }
 
 /**
  * Registro dos módulos: cada módulo novo adiciona UMA linha aqui.
  * Rotas privadas recebem o requireAuth; rotas públicas (health, auth) não.
  */
-export function createModulesRouter({ config, requireAuth, prisma, providers }: ModuleDeps): Router {
+export function createModulesRouter({ requireAuth, config, logger, prisma, tts, stt, usage, llm }: ModuleDeps): Router {
   const router = Router();
   router.use(createHealthRouter());
   if (prisma) {
     router.use(createSubjectsRouter(requireAuth, prisma));
     router.use(createTasksRouter(requireAuth, prisma));
-    router.use(createMaterialsRouter(requireAuth, prisma)); // MAR-01
-    if (providers.llm) router.use(createSummariesRouter(requireAuth, prisma, providers.llm, providers.usage, config)); // MAR-06
+    router.use(createMaterialsRouter(requireAuth, prisma, { stt, usage })); // MAR-01, MAR-03
+    if (llm) router.use(createSummariesRouter(requireAuth, prisma, { llm, usage, config, logger })); // MAR-06
+    router.use(createFocusRouter(requireAuth, prisma)); // GRA-05
+    if (tts) router.use(createAudioRouter(requireAuth, prisma, tts)); // GRA-09
   }
   return router;
 }

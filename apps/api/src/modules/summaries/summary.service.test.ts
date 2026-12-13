@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AiUnavailableError, DailyLimitError, NotFoundError, ValidationError } from '../../lib/errors.js';
 import { FakeLlmProvider, step } from '../../providers/llm/index.js';
-import { FakeUsageService } from '../../test/usage-fake.js';
+import { loadConfig } from '../../lib/config.js';
+import { criarBancoDeTeste, type BancoDeTeste } from '../../test/banco.js';
+import { createUsageService, type UsageGate } from '../usage/usage.service.js';
 import { PROMPT_DE_RESUMO } from './summaries.prompt.js';
 import type { SummariesStore } from './summaries.repository.js';
 import type { ResumoGerado, ResumoSalvo } from './summaries.schemas.js';
@@ -55,16 +57,35 @@ const TAMANHO_CURTO = { materialId: MATERIAL, tamanho: 'curto' } as const;
 const PADRAO = { materialId: MATERIAL, tamanho: 'medio' } as const;
 
 let store: StoreEmMemoria;
-let usage: FakeUsageService;
+let banco: BancoDeTeste;
+let usage: UsageGate;
 
-beforeEach(() => {
+beforeAll(async () => {
+  banco = await criarBancoDeTeste();
+}, 60_000);
+
+afterAll(async () => {
+  await banco.fechar();
+});
+
+/** O UsageService real, com o banco de teste. `limite` é o SUMMARY_DAILY_LIMIT. */
+const usageReal = (limite = 10) =>
+  createUsageService(banco.prisma, loadConfig({ NODE_ENV: 'test', SUMMARY_DAILY_LIMIT: String(limite) }));
+
+/** Soma dos usos de resumo gravados em AiUsage (o que o UsageService real contou). */
+const usoDeResumos = async (userId = U1): Promise<number> =>
+  (await banco.prisma.aiUsage.aggregate({ where: { userId, tipo: 'resumo' }, _sum: { quantidade: true } }))._sum
+    .quantidade ?? 0;
+
+beforeEach(async () => {
+  await banco.limpar();
   store = new StoreEmMemoria();
-  usage = new FakeUsageService();
+  usage = usageReal();
   store.adicionarMaterial(U1, 'Texto do material sobre redes.');
 });
 
-const montar = (llm: FakeLlmProvider, maxInputChars = 30_000) =>
-  new SummaryService(store, llm, usage, { maxInputChars });
+const montar = (llm: FakeLlmProvider, maxInputChars = 30_000, logger?: { error: (...a: unknown[]) => void }) =>
+  new SummaryService(store, llm, usage, { maxInputChars }, { logger: logger as never });
 
 /** Conteúdo entre os marcadores da mensagem do usuário de uma chamada. */
 const conteudoEnviado = (llm: FakeLlmProvider, chamada: number): string => {
@@ -101,7 +122,7 @@ describe('SummaryService: resposta fora do schema (CON-12)', () => {
     expect(llm.calls).toHaveLength(2);
     expect(llm.pending).toBe(1);
     expect(store.salvos).toHaveLength(0);
-    expect(usage.registros).toHaveLength(0);
+    expect(await usoDeResumos()).toBe(0);
   });
 
   it('CON-12: pontosChave fora do 3 a 10 também é fora do schema', async () => {
@@ -123,7 +144,7 @@ describe('SummaryService: provedor fora do ar (RES-02)', () => {
     expect(llm.calls).toHaveLength(1);
     expect(llm.pending).toBe(1);
     expect(store.salvos).toHaveLength(0);
-    expect(usage.registros).toHaveLength(0);
+    expect(await usoDeResumos()).toBe(0);
   });
 });
 
@@ -133,11 +154,11 @@ describe('SummaryService: dono, limite e uso', () => {
     await expect(montar(llm).gerar('u2', PADRAO)).rejects.toBeInstanceOf(NotFoundError);
     expect(llm.calls).toHaveLength(0);
     expect(store.salvos).toHaveLength(0);
-    expect(usage.registros).toHaveLength(0);
+    expect(await usoDeResumos()).toBe(0);
   });
 
   it('CON-11: limite diário atingido: 429 sem chamar o modelo e sem salvar', async () => {
-    usage = new FakeUsageService({ resumo: 1 });
+    usage = usageReal(1);
     await usage.registrar(U1, 'resumo', 1);
     const llm = new FakeLlmProvider([step.json(resumoValido())]);
     await expect(montar(llm).gerar(U1, PADRAO)).rejects.toBeInstanceOf(DailyLimitError);
@@ -145,10 +166,113 @@ describe('SummaryService: dono, limite e uso', () => {
     expect(store.salvos).toHaveLength(0);
   });
 
-  it('RES-10: sucesso registra exatamente 1 uso do tipo resumo, depois de salvar', async () => {
+  it('RES-10: sucesso deixa exatamente 1 uso do tipo resumo', async () => {
     const llm = new FakeLlmProvider([step.json(resumoValido())]);
     await montar(llm).gerar(U1, PADRAO);
-    expect(usage.registros).toEqual([{ userId: U1, tipo: 'resumo', quantidade: 1 }]);
+    expect(await usoDeResumos()).toBe(1);
+  });
+});
+
+describe('SummaryService: estorno do uso e cancelamento (RES-10, RES-12)', () => {
+  it('CON-11: o consume só roda depois das validações: material alheio (404) e longo demais (400) não gastam cota', async () => {
+    const llm = new FakeLlmProvider([step.json(resumoValido())]);
+    await expect(montar(llm).gerar('u2', PADRAO)).rejects.toBeInstanceOf(NotFoundError);
+    const muitos = Array.from({ length: 9 }, () => 'k'.repeat(900));
+    store.adicionarMaterial(U1, muitos.join(' '), muitos);
+    await expect(montar(llm, 1000).gerar(U1, PADRAO)).rejects.toBeInstanceOf(ValidationError);
+    expect(await usoDeResumos(U1)).toBe(0);
+    expect(await usoDeResumos('u2')).toBe(0);
+  });
+
+  it('RES-12: falha do salvar também devolve o uso e mantém o erro original', async () => {
+    const llm = new FakeLlmProvider([step.json(resumoValido())]);
+    const falha = new Error('banco caiu');
+    store.salvar = async () => {
+      throw falha;
+    };
+    await expect(montar(llm).gerar(U1, PADRAO)).rejects.toBe(falha);
+    expect(await usoDeResumos()).toBe(0);
+  });
+
+  it('RES-12: se o devolver falhar, registra no log e o erro original segue', async () => {
+    const llm = new FakeLlmProvider([step.error(new Error('quota'))]);
+    const real = usageReal();
+    usage = {
+      consume: real.consume.bind(real),
+      verificar: real.verificar.bind(real),
+      registrar: real.registrar.bind(real),
+      devolver: async () => {
+        throw new Error('estorno falhou');
+      },
+    };
+    const logger = { error: vi.fn() };
+    const erro = await montar(llm, 30_000, logger)
+      .gerar(U1, PADRAO)
+      .catch((e: unknown) => e);
+    expect(erro).toBeInstanceOf(AiUnavailableError);
+    expect(logger.error).toHaveBeenCalledTimes(1);
+  });
+
+  it('RES-12: o estorno cai no dia que o consume gravou, mesmo se a operação passar da meia-noite', async () => {
+    const real = usageReal();
+    const devolver = vi.fn(real.devolver.bind(real));
+    usage = {
+      consume: async (...a) => ({ ...(await real.consume(...a)), dia: '2020-01-01' }),
+      devolver,
+      verificar: real.verificar.bind(real),
+      registrar: real.registrar.bind(real),
+    };
+    const llm = new FakeLlmProvider([step.error(new Error('quota'))]);
+    await expect(montar(llm).gerar(U1, PADRAO)).rejects.toBeInstanceOf(AiUnavailableError);
+    expect(devolver).toHaveBeenCalledWith(U1, 'resumo', 1, '2020-01-01');
+  });
+
+  it('RES-12: o signal chega a todas as chamadas do modelo', async () => {
+    const controlador = new AbortController();
+    const llm = new FakeLlmProvider([step.json(resumoValido())]);
+    await montar(llm).gerar(U1, PADRAO, controlador.signal);
+    expect(llm.calls[0]!.params.signal).toBe(controlador.signal);
+  });
+
+  it('RES-12: cancelado antes de começar: nada salvo e o uso é devolvido', async () => {
+    const controlador = new AbortController();
+    controlador.abort();
+    const llm = new FakeLlmProvider([step.json(resumoValido())]);
+    await expect(montar(llm).gerar(U1, PADRAO, controlador.signal)).rejects.toBeInstanceOf(AiUnavailableError);
+    expect(store.salvos).toHaveLength(0);
+    expect(await usoDeResumos()).toBe(0);
+  });
+
+  it('RES-12: cancelado enquanto o modelo responde: não salva, mesmo que a resposta venha, e devolve o uso', async () => {
+    const controlador = new AbortController();
+    const llm = new FakeLlmProvider([step.json(resumoValido())]);
+    // o fake só olha o signal ao ser chamado; aborta durante a chamada para cobrir a conferência antes do salvar
+    const original = llm.generateStructured.bind(llm);
+    llm.generateStructured = (async (params: Parameters<typeof original>[0]) => {
+      const r = await original(params);
+      controlador.abort();
+      return r;
+    }) as typeof llm.generateStructured;
+    await expect(montar(llm).gerar(U1, PADRAO, controlador.signal)).rejects.toBeInstanceOf(AiUnavailableError);
+    expect(store.salvos).toHaveLength(0);
+    expect(await usoDeResumos()).toBe(0);
+  });
+
+  it('RES-12: cancelado numa parte do material longo: para na hora, sem as próximas chamadas e sem salvar', async () => {
+    const controlador = new AbortController();
+    const trechos = Array.from({ length: 7 }, (_, i) => String(i + 1).repeat(990));
+    store.adicionarMaterial(U1, trechos.join(' '), trechos);
+    const llm = new FakeLlmProvider([1, 2, 3, 4].map(() => step.json(resumoValido())));
+    const original = llm.generateStructured.bind(llm);
+    llm.generateStructured = (async (params: Parameters<typeof original>[0]) => {
+      const r = await original(params);
+      controlador.abort(); // cancela depois da parte 1
+      return r;
+    }) as typeof llm.generateStructured;
+    await expect(montar(llm, 3000).gerar(U1, PADRAO, controlador.signal)).rejects.toBeInstanceOf(AiUnavailableError);
+    expect(llm.calls).toHaveLength(2); // a parte 2 já encontra o signal cancelado
+    expect(store.salvos).toHaveLength(0);
+    expect(await usoDeResumos()).toBe(0);
   });
 });
 
@@ -227,7 +351,7 @@ describe('SummaryService: material longo (RES-03, RES-10, RES-12)', () => {
   it('RES-10: material longo registra exatamente 1 uso de resumo', async () => {
     const llm = new FakeLlmProvider([1, 2, 3, 4].map(() => step.json(resumoValido())));
     await montar(llm, MAX).gerar(U1, PADRAO);
-    expect(usage.registros).toEqual([{ userId: U1, tipo: 'resumo', quantidade: 1 }]);
+    expect(await usoDeResumos()).toBe(1);
   });
 
   it('RES-12: uma parte falha no meio: 503, nada salvo e nenhum uso', async () => {
@@ -235,7 +359,7 @@ describe('SummaryService: material longo (RES-03, RES-10, RES-12)', () => {
     await expect(montar(llm, MAX).gerar(U1, PADRAO)).rejects.toBeInstanceOf(AiUnavailableError);
     expect(llm.calls).toHaveLength(2);
     expect(store.salvos).toHaveLength(0);
-    expect(usage.registros).toHaveLength(0);
+    expect(await usoDeResumos()).toBe(0);
   });
 
   it('RES-12: schema inválido duas vezes numa parte aborta tudo; a nova tentativa vale por chamada', async () => {
@@ -249,7 +373,7 @@ describe('SummaryService: material longo (RES-03, RES-10, RES-12)', () => {
     await expect(montar(llm, MAX).gerar(U1, PADRAO)).rejects.toBeInstanceOf(AiUnavailableError);
     expect(llm.calls).toHaveLength(4);
     expect(store.salvos).toHaveLength(0);
-    expect(usage.registros).toHaveLength(0);
+    expect(await usoDeResumos()).toBe(0);
   });
 
   it('RES-12: a junção final que falha também aborta, sem salvar e sem uso', async () => {
@@ -261,7 +385,7 @@ describe('SummaryService: material longo (RES-03, RES-10, RES-12)', () => {
     ]);
     await expect(montar(llm, MAX).gerar(U1, PADRAO)).rejects.toBeInstanceOf(AiUnavailableError);
     expect(store.salvos).toHaveLength(0);
-    expect(usage.registros).toHaveLength(0);
+    expect(await usoDeResumos()).toBe(0);
   });
 });
 

@@ -32,6 +32,7 @@ Dois módulos novos em `apps/api/src/modules/`, `subjects` e `tasks`, com routes
 | TAP-14 | Se a tarefa do `PATCH` for de outro usuário ou não existir, então o sistema deve responder 404 `NOT_FOUND` e não alterar nada (TAR-04). | rota (autorização) |
 | TAP-15 | O sistema deve ignorar `userId` enviado no corpo de qualquer requisição: o dono vem sempre da sessão. | rota (autorização) |
 | TAP-16 | O sistema deve ter uma migration que adiciona `Subject.cor`, texto não nulo com valor padrão `#6366F1`, sem alterar a migration inicial; matérias já existentes recebem o padrão. | unitário (migration) |
+| TAP-17 | O front deve enviar e ler tarefas e matérias com os nomes do contrato da API (`titulo`, `prazo`, `dataPlanejada`, `duracaoEstimadaMin`, `status` em português, `nome` e `cor`) e, se uma tarefa vier sem prazo, mostrá-la com o prazo não definido em vez de falhar a lista. | componente, navegador |
 
 Notas:
 - TAR-02, TAR-03, TAR-04, TAR-05, TAR-06, TAR-08, TAR-09 (lado da API), TAR-11, TAR-12 e TAR-13 vêm de `specs/tarefas.md`. Os testes citam o ID `TAP` e, entre parênteses, o ID `TAR` que cobrem.
@@ -44,6 +45,7 @@ Verificado por (testes):
 | TAP-01 a TAP-05 | `apps/api/src/modules/subjects/subjects.test.ts` |
 | TAP-06 a TAP-15 | `apps/api/src/modules/tasks/tasks.test.ts` |
 | TAP-16 | `apps/api/src/db/migration-cor.test.ts` |
+| TAP-17 | `apps/web/src/features/tasks/components/TelaDeTarefas.test.tsx` e verificação no navegador contra a API real (seção 5, F5) |
 
 ## 4. Cenários BDD
 
@@ -91,7 +93,11 @@ A ordem é fixa. Cada fatia termina com lint, typecheck e testes verdes em Node 
 - Dependência: F3.
 - Arquivos: `src/modules/tasks/*`.
 
-**F5: ligar o front à API real (pendente).** Só com sessão real (ANI-05). Se não houver, fica pendente e o mock segue ligado. Ao ligar: remover `handlersDeTarefas` (TODO GRA-03) e rodar a GRA-04 inteira contra a API.
+**F5: ligar o front à API real (feita, com o mock mantido).** Cobre TAP-17.
+- O front passou a usar os nomes do contrato da API (antes estavam em inglês) e aceita tarefa sem prazo vinda da API.
+- Verificado no navegador, com a ANI-05 já na `main`: front sem mock (`VITE_USAR_MOCK=false`), API real com Better Auth e Postgres 17 (Docker) com as migrations aplicadas por `prisma migrate deploy`. Percorrido: tela de entrada, cadastro real, estado vazio, carregando, erro de rede com "Tentar de novo", validação no campo com foco, criar (ordem por prazo), editar, mudar status e recarregar (persistiu), filtros com e sem resultado, e uma segunda pessoa que não vê as tarefas da primeira.
+- A verificação achou um defeito que os testes não pegavam: com filtro sem resultado, a tela mostrava o aviso e também "Você ainda não tem tarefas". Corrigido, com teste (TTA-04).
+- `handlersDeTarefas` **não** foi removido: os e2e do front ainda sobem com o mock (inclusive o login simulado, `handlersDeAuth`, com o TODO da ANI-05), e tirar só o mock de tarefas quebraria os e2e da GRA-04. A infraestrutura de e2e contra a API real (ANI-08, em `e2e/`) já está na `main`; os dois mocks saem juntos num PR próprio, que leva os e2e de tarefas de `apps/web/e2e` para lá.
 
 **F6: limpeza (feita).** Remove `modules/exemplo` e o comentário `// GRA-03` de `modules/index.ts`, depois que `tasks` serve de modelo. Os critérios API-11 e API-12 passam a ser verificados por `tasks.test.ts` (atualizar a nota da `specs/ANI-01-base-api.md`).
 

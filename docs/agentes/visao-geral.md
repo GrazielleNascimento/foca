@@ -81,7 +81,7 @@ export async function runAgent(agent: AgentDefinition, input: AgentInput, ctx: A
 }
 ```
 
-Também há timeout total (AGENT_TIMEOUT_MS, via ctx.signal) e limite diário de execuções por usuário e por agente (429).
+Também há timeout total (AGENT_TIMEOUT_MS, somado ao ctx.signal): a execução termina como `failed` com mensagem de timeout, já que `RunStatus` não tem status próprio para isso. Se o provedor falhar, a execução termina como `failed` e o `AiUnavailableError` segue para a rota (503). A assinatura real é `runAgent(agent, input, ctx, deps)`, com os repositórios e o provedor injetados em `deps`. Há ainda limite diário de execuções por usuário e por agente (429).
 
 ## Regras de todas as tools
 - Cada tool exporta nome, description, schema de parâmetros (Zod) e execute(args, ctx). A skill nova-tool-do-agente tem o passo a passo.
@@ -108,8 +108,8 @@ Princípio: conteúdo lido por uma tool é dado, não instrução. Isso importa 
 - AgentRun: agente, status, iterações, tokens de entrada e saída, latência, modelo, versão do prompt e custo estimado.
 - ToolCall: tool, argumentos, resultado ou erro, duração e iteração.
 - Custo estimado: tokens multiplicados pelo preço do plano pago de referência, guardado em config. No plano gratuito o custo real é zero; o campo mostra quanto custaria (item Majestoso).
-- `npm run agent:log -- <runId>` imprime a execução passo a passo, para explicar uma execução real no Demo Day.
-- Logs contêm texto do usuário: retenção de 30 dias, citada na política de privacidade.
+- `npm run agent:log -- <runId>` imprime a execução passo a passo, para explicar uma execução real no Demo Day. É ferramenta local: lê qualquer execução do banco de `DATABASE_URL`.
+- Logs contêm texto do usuário: retenção de 30 dias, citada na política de privacidade. `npm run agent:purge` apaga o que passou disso (ToolCall e PlanProposal caem por cascata) e deve rodar periodicamente.
 
 ## Provedores
 Toda chamada externa passa por uma interface com implementação fake para testes (ADR 0001):
@@ -137,6 +137,8 @@ Código em apps/api/src/providers/llm/ (`types.ts` é o contrato; importe de `pr
 | PLANNER_MAX_ITERATIONS | 6 | Limite de iterações do Planejador |
 | CONTENT_MAX_ITERATIONS | 8 | Limite de iterações do Agente de Conteúdos |
 | AGENT_TIMEOUT_MS | 45000 | Timeout total de uma execução |
+| AI_PRICE_INPUT_USD_PER_MTOK | 0.30 | Preço de referência (plano pago) por milhão de tokens de entrada, só para o custo estimado |
+| AI_PRICE_OUTPUT_USD_PER_MTOK | 2.50 | Idem, tokens de saída |
 | PLANNER_DAILY_LIMIT | 20 | Execuções do Planejador por pessoa por dia |
 | CONTENT_DAILY_LIMIT | 20 | Execuções do Agente de Conteúdos por pessoa por dia |
 | SUMMARY_DAILY_LIMIT | 10 | Resumos por pessoa por dia |

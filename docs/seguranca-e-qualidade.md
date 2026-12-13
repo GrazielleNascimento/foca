@@ -66,6 +66,7 @@ Nenhuma arquitetura garante segurança, velocidade ou disponibilidade sozinha. E
 - Transcrição e voz natural podem demorar: o upload responde com progresso, e uploads grandes têm timeout próprio
 
 ## Privacidade (LGPD)
+A política completa, para quem usa o produto, está em [Política de privacidade](./privacidade.md). Os itens abaixo são as regras que a equipe segue.
 - Política de privacidade simples informando os dados coletados (e-mail, tarefas, sessões de estudo, textos dos materiais, transcrições, resumos e conversas com os agentes) e como são usados
 - Avisar, antes do primeiro envio, que textos, PDFs e mensagens aos agentes passam pela IA do Google, que no plano gratuito pode usar esses dados, e que áudios passam pela Groq para transcrição (linkar as políticas de privacidade dos dois)
 - Arquivos de PDF e de áudio não são guardados; áudios de voz natural e vídeos exportados não são guardados no servidor

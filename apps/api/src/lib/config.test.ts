@@ -18,6 +18,16 @@ describe('config', () => {
     expect(config.WEB_ORIGIN).toBe('http://localhost:5173');
   });
 
+  it('AGE-08: limites e preços dos agentes têm padrão e recusam valor inválido', () => {
+    const config = loadConfig({});
+    expect(config.PLANNER_MAX_ITERATIONS).toBe(6);
+    expect(config.CONTENT_MAX_ITERATIONS).toBe(8);
+    expect(config.AGENT_TIMEOUT_MS).toBe(45000);
+    expect(config.AI_PRICE_INPUT_USD_PER_MTOK).toBe(0);
+    expect(() => loadConfig({ PLANNER_MAX_ITERATIONS: '0' })).toThrowError(/PLANNER_MAX_ITERATIONS/);
+    expect(() => loadConfig({ AI_PRICE_OUTPUT_USD_PER_MTOK: '-1' })).toThrowError(/AI_PRICE_OUTPUT_USD_PER_MTOK/);
+  });
+
   it('API-09: recusa NODE_ENV fora de development, test e production', () => {
     expect(() => loadConfig({ NODE_ENV: 'staging' })).toThrowError(/NODE_ENV/);
   });
@@ -45,8 +55,21 @@ describe('config', () => {
       DATABASE_URL: 'postgresql://x',
       BETTER_AUTH_SECRET: 'x'.repeat(32),
       BETTER_AUTH_URL: 'https://api.exemplo.com',
+      TRUST_PROXY: '2',
     });
     expect(config.NODE_ENV).toBe('production');
+    expect(config.TRUST_PROXY).toBe(2);
+  });
+
+  it('SEG-02: em produção exige TRUST_PROXY explícito (0 vale; a falta é erro)', () => {
+    const base = {
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgresql://x',
+      BETTER_AUTH_SECRET: 'x'.repeat(32),
+      BETTER_AUTH_URL: 'https://api.exemplo.com',
+    };
+    expect(() => loadConfig(base)).toThrowError(/TRUST_PROXY/);
+    expect(loadConfig({ ...base, TRUST_PROXY: '0' }).TRUST_PROXY).toBe(0);
   });
 
   it('API-10: variável vazia (como no .env.example) conta como ausente', () => {
@@ -63,5 +86,33 @@ describe('config', () => {
     expect(() => loadConfig({ SUMMARY_MAX_INPUT_CHARS: 'abc' })).toThrowError(/SUMMARY_MAX_INPUT_CHARS/);
     expect(() => loadConfig({ SUMMARY_MAX_INPUT_CHARS: '0' })).toThrowError(/SUMMARY_MAX_INPUT_CHARS/);
     expect(() => loadConfig({ SUMMARY_MAX_INPUT_CHARS: '100' })).toThrowError(/SUMMARY_MAX_INPUT_CHARS/);
+  });
+});
+
+describe('config: transcrição (MAR-03)', () => {
+  const producao = {
+    NODE_ENV: 'production',
+    DATABASE_URL: 'postgresql://x',
+    BETTER_AUTH_SECRET: 'x'.repeat(32),
+    BETTER_AUTH_URL: 'https://api.exemplo.com',
+  };
+
+  it('MAU-08: usa groq e whisper-large-v3-turbo como padrão', () => {
+    const config = loadConfig({});
+    expect(config.STT_PROVIDER).toBe('groq');
+    expect(config.STT_MODEL).toBe('whisper-large-v3-turbo');
+    expect(config.GROQ_API_KEY).toBeUndefined();
+  });
+
+  it('MAU-08: recusa STT_PROVIDER=fake em produção', () => {
+    expect(() => loadConfig({ ...producao, STT_PROVIDER: 'fake' })).toThrowError(/STT_PROVIDER/);
+  });
+
+  it('MAU-08: aceita STT_PROVIDER=fake fora de produção', () => {
+    expect(loadConfig({ STT_PROVIDER: 'fake' }).STT_PROVIDER).toBe('fake');
+  });
+
+  it('MAU-08: recusa STT_PROVIDER desconhecido', () => {
+    expect(() => loadConfig({ STT_PROVIDER: 'openai' })).toThrowError(/STT_PROVIDER/);
   });
 });

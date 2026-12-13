@@ -1,8 +1,9 @@
+import { PrismaPg } from '@prisma/adapter-pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { FakeLlmProvider, step } from '../../providers/llm/index.js';
+import { PrismaClient } from '../../generated/prisma/client.js';
 import { criarBancoDeTeste, type BancoDeTeste } from '../../test/banco.js';
 import { buildTestApp, como, request } from '../../test/helpers.js';
-import { FakeUsageService } from '../../test/usage-fake.js';
 
 const BASE = '/api/v1/summaries';
 const MATERIAIS = '/api/v1/materials/text';
@@ -11,7 +12,6 @@ const ID_QUALQUER = '0b0e0f6e-3b7c-4f0a-9d0a-111111111111';
 let banco: BancoDeTeste;
 let app: ReturnType<typeof buildTestApp>['app'];
 let llm: FakeLlmProvider;
-let usage: FakeUsageService;
 
 beforeAll(async () => {
   banco = await criarBancoDeTeste();
@@ -33,16 +33,19 @@ const resumoValido = (titulo = 'Redes de computadores') => ({
   perguntasRevisao: ['pergunta 1?', 'pergunta 2?'],
 });
 
-/** Monta o app com um fake de LLM e de uso novos (e o limite de entrada que o teste quiser). */
-function montar(
-  passos: Parameters<typeof step.json>[0][] = [],
-  env: Record<string, string> = {},
-  limites: ConstructorParameters<typeof FakeUsageService>[0] = {},
-) {
+/**
+ * Monta o app com um fake de LLM novo. O limite diário é o UsageService real (createApp o monta quando há banco),
+ * configurado pelas variáveis de `env` (ex.: SUMMARY_DAILY_LIMIT).
+ */
+function montar(passos: Parameters<typeof step.json>[0][] = [], env: Record<string, string> = {}) {
   llm = new FakeLlmProvider(passos.map((p) => step.json(p)));
-  usage = new FakeUsageService(limites);
-  app = buildTestApp(env, banco.prisma, { llm, usage }).app;
+  app = buildTestApp(env, banco.prisma, { llm }).app;
 }
+
+/** Soma dos usos de resumo gravados em AiUsage para a pessoa (o que o UsageService real contou). */
+const usoDeResumos = async (userId = 'u1'): Promise<number> =>
+  (await banco.prisma.aiUsage.aggregate({ where: { userId, tipo: 'resumo' }, _sum: { quantidade: true } }))._sum
+    .quantidade ?? 0;
 
 const textoCom = (n: number) => 'lorem ipsum '.repeat(Math.ceil(n / 12)).slice(0, n);
 
@@ -109,7 +112,7 @@ describe('resumos: autenticação, dono e validação', () => {
     expect(res.body.error.code).toBe('NOT_FOUND');
     expect(llm.calls).toHaveLength(0);
     expect(await contarResumos()).toBe(0);
-    expect(usage.registros).toHaveLength(0);
+    expect(await usoDeResumos()).toBe(0);
   });
 
   it('MAT-08: ler o resumo de outra pessoa é 404', async () => {
@@ -155,11 +158,11 @@ describe('resumos: gerar (RES-01, RES-10, CON-11, CON-12, RES-02)', () => {
     montar([resumoValido()]);
     const materialId = await criarMaterial('u1');
     await resumir('u1', { materialId });
-    expect(usage.registros).toEqual([{ userId: 'u1', tipo: 'resumo', quantidade: 1 }]);
+    expect(await usoDeResumos()).toBe(1);
   });
 
   it('CON-11: limite diário atingido é 429 DAILY_LIMIT_REACHED, sem chamar o modelo e sem salvar', async () => {
-    montar([resumoValido(), resumoValido()], {}, { resumo: 1 });
+    montar([resumoValido(), resumoValido()], { SUMMARY_DAILY_LIMIT: '1' });
     const materialId = await criarMaterial('u1');
     expect((await resumir('u1', { materialId })).status).toBe(201);
 
@@ -168,6 +171,47 @@ describe('resumos: gerar (RES-01, RES-10, CON-11, CON-12, RES-02)', () => {
     expect(res.body.error.code).toBe('DAILY_LIMIT_REACHED');
     expect(llm.calls).toHaveLength(1);
     expect(await contarResumos()).toBe(1);
+    expect(await usoDeResumos()).toBe(1);
+  });
+
+  it('CON-11: dois pedidos simultâneos com limite 1: um é 201 e o outro 429, e o modelo roda uma vez só', async () => {
+    // Dois pedidos intercalados provam que o service não faz "ler e depois gravar" (os dois passariam); que o
+    // UPDATE condicional trava a linha é garantia do Postgres (ver usage.test.ts).
+    // O PGlite só atende uma conexão por vez: solta a do cliente comum e usa um só pool, de 1 conexão.
+    await banco.prisma.$disconnect();
+    const prismaDeUmaConexao = new PrismaClient({ adapter: new PrismaPg({ connectionString: banco.url, max: 1 }) });
+    try {
+      llm = new FakeLlmProvider([step.json(resumoValido()), step.json(resumoValido())]);
+      app = buildTestApp({ SUMMARY_DAILY_LIMIT: '1' }, prismaDeUmaConexao, { llm }).app;
+      const materialId = await criarMaterial('u1');
+      const [a, b] = await Promise.all([resumir('u1', { materialId }), resumir('u1', { materialId })]);
+      expect([a.status, b.status].sort()).toEqual([201, 429]);
+      expect(llm.calls).toHaveLength(1);
+      // Confere pelo mesmo cliente (o PGlite não aceita outra conexão enquanto este pool estiver aberto).
+      expect(await prismaDeUmaConexao.summary.count()).toBe(1);
+      const uso = await prismaDeUmaConexao.aiUsage.aggregate({ where: { tipo: 'resumo' }, _sum: { quantidade: true } });
+      expect(uso._sum.quantidade).toBe(1);
+    } finally {
+      await prismaDeUmaConexao.$disconnect();
+    }
+  });
+
+  it('CON-11: o limite é por pessoa: u1 no limite não impede u2', async () => {
+    montar([resumoValido(), resumoValido()], { SUMMARY_DAILY_LIMIT: '1' });
+    const m1 = await criarMaterial('u1');
+    const m2 = await criarMaterial('u2');
+    expect((await resumir('u1', { materialId: m1 })).status).toBe(201);
+    expect((await resumir('u2', { materialId: m2 })).status).toBe(201);
+  });
+
+  it('CON-11: resumo que falha devolve o uso, e a pessoa ainda pode tentar de novo no limite 1', async () => {
+    montar([], { SUMMARY_DAILY_LIMIT: '1' });
+    llm.enqueue(step.error(new Error('quota')), step.json(resumoValido()));
+    const materialId = await criarMaterial('u1');
+    expect((await resumir('u1', { materialId })).status).toBe(503);
+    expect(await usoDeResumos()).toBe(0);
+    expect((await resumir('u1', { materialId })).status).toBe(201);
+    expect(await usoDeResumos()).toBe(1);
   });
 
   it('CON-12: schema inválido e depois válido: 201 e o modelo é chamado 2 vezes', async () => {
@@ -189,7 +233,7 @@ describe('resumos: gerar (RES-01, RES-10, CON-11, CON-12, RES-02)', () => {
     expect(res.body.error.message).toBe('Não foi possível gerar o resumo agora. Tente de novo em instantes.');
     expect(await contarResumos()).toBe(0);
     expect(llm.pending).toBe(1);
-    expect(usage.registros).toHaveLength(0);
+    expect(await usoDeResumos()).toBe(0);
   });
 
   it('RES-02: provedor fora do ar: 503 AI_UNAVAILABLE sem nova tentativa e sem salvar', async () => {
@@ -201,7 +245,7 @@ describe('resumos: gerar (RES-01, RES-10, CON-11, CON-12, RES-02)', () => {
     expect(res.body.error.code).toBe('AI_UNAVAILABLE');
     expect(llm.pending).toBe(1);
     expect(await contarResumos()).toBe(0);
-    expect(usage.registros).toHaveLength(0);
+    expect(await usoDeResumos()).toBe(0);
   });
 });
 
@@ -217,19 +261,19 @@ describe('resumos: material longo (RES-10, RES-12)', () => {
     const res = await resumir('u1', { materialId });
     expect(res.status).toBe(201);
     expect(llm.calls.length).toBeGreaterThan(2);
-    expect(usage.registros).toEqual([{ userId: 'u1', tipo: 'resumo', quantidade: 1 }]);
+    expect(await usoDeResumos()).toBe(1);
     expect(await contarResumos()).toBe(1);
   });
 
   it('RES-12: uma parte falha no meio: 503, nenhum resumo salvo e nenhum uso registrado', async () => {
     montar();
     llm.enqueue(step.json(resumoValido()), step.error(), step.json(resumoValido()));
-    app = buildTestApp(LONGO, banco.prisma, { llm, usage }).app;
+    app = buildTestApp(LONGO, banco.prisma, { llm }).app;
     const materialId = await criarMaterial('u1', textoCom(7000));
     const res = await resumir('u1', { materialId });
     expect(res.status).toBe(503);
     expect(await contarResumos()).toBe(0);
-    expect(usage.registros).toHaveLength(0);
+    expect(await usoDeResumos()).toBe(0);
   });
 });
 
