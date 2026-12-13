@@ -33,15 +33,24 @@ Regras específicas:
 - O limite de horas por dia é PLANNER_MAX_HOURS_PER_DAY (padrão 4) e soma os itens da própria proposta que caem no mesmo dia. As datas são dias (AAAA-MM-DD) em Brasília; hoje ainda vale.
 - Ao confirmar, `criar` gera uma tarefa sem prazo, com a data planejada e a duração do item; `reagendar` muda só a data planejada e a duração.
 
+## Rotas
+- `POST /agent/planejador/runs` com `{ "mensagem": "..." }` (até 2000 caracteres). Consome o limite diário do Planejador (429 `DAILY_LIMIT_REACHED`), roda o loop e responde `{ runId, status, mensagem, proposta?, iteracoes }`. Com `status: awaiting_confirmation`, `proposta` traz o cartão (explicação, itens e status). Sem provedor de IA ou com falha dele, responde 503 `AI_UNAVAILABLE` e devolve o uso do dia.
+- `GET /agent/runs/:id` devolve status, resposta, as tools usadas (nome, iteração, ok e duração, sem argumentos) e a proposta, se houver. Execução de outra pessoa responde 404.
+- `POST /agent/proposals/:id/confirm` e `/reject`, descritas acima.
+
+O código está em `modules/agent/` (service, rotas e schemas), `agent/definitions/planejador.ts` e `agent/prompts/planejador.md`. O `ler_material` entra pela lista `ferramentasExtras` quando a tool da MAR-05 existir; até lá, os testes e os evals usam um fake (`test/material-fake.ts`).
+
 ## Definição
 
 ```ts
-export const planejador: AgentDefinition = {
-  name: 'planejador',
-  prompt: prompts.planejador,
-  tools: [listarTarefas, consultarFoco, lerMaterial, proporPlano],
-  maxIterations: config.PLANNER_MAX_ITERATIONS,
-  stopOn: [{ tool: 'propor_plano', status: 'awaiting_confirmation' }], // checkpoint humano
+export function criarPlanejador(config, ferramentasExtras = []): AgentDefinition {
+  return {
+    name: 'planejador',
+    prompt: PROMPT_DO_PLANEJADOR, // agent/prompts/planejador.md, versão no topo (planejador-v1)
+    tools: [listarTarefas, consultarFoco, ...ferramentasExtras /* ler_material */, proporPlano],
+    maxIterations: config.PLANNER_MAX_ITERATIONS,
+    stopOn: [{ tool: 'propor_plano', status: 'awaiting_confirmation' }], // checkpoint humano
+  }
 }
 ```
 
