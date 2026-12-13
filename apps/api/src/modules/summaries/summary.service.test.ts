@@ -173,6 +173,24 @@ describe('SummaryService: dono, limite e uso', () => {
   });
 });
 
+describe('SummaryService: sem provedor de IA (RES-16)', () => {
+  const semIa = () => new SummaryService(store, undefined, usage, { maxInputChars: 30_000 });
+
+  it('RES-16: gerar responde AI_UNAVAILABLE sem consumir uso e sem salvar', async () => {
+    const erro = await semIa()
+      .gerar(U1, PADRAO)
+      .catch((e: unknown) => e);
+    expect(erro).toBeInstanceOf(AiUnavailableError);
+    expect((erro as AiUnavailableError).status).toBe(503);
+    expect(store.salvos).toHaveLength(0);
+    expect(await usoDeResumos()).toBe(0);
+  });
+
+  it('RES-16: material de outra pessoa continua 404 (a checagem de IA vem depois)', async () => {
+    await expect(semIa().gerar('u2', PADRAO)).rejects.toBeInstanceOf(NotFoundError);
+  });
+});
+
 describe('SummaryService: estorno do uso e cancelamento (RES-10, RES-12)', () => {
   it('CON-11: o consume só roda depois das validações: material alheio (404) e longo demais (400) não gastam cota', async () => {
     const llm = new FakeLlmProvider([step.json(resumoValido())]);

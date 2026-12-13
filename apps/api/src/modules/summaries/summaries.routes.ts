@@ -24,7 +24,10 @@ docs.registrar({
     401: { descricao: 'Sem sessão.' },
     404: { descricao: 'Material não encontrado.' },
     429: { descricao: 'Limite diário de resumos atingido (DAILY_LIMIT_REACHED) ou excesso de requisições.' },
-    503: { descricao: 'IA indisponível ou resposta fora do formato depois de uma nova tentativa (AI_UNAVAILABLE).' },
+    503: {
+      descricao:
+        'IA indisponível (sem provedor configurado, cota, rede ou timeout) ou resposta fora do formato depois de uma nova tentativa (AI_UNAVAILABLE).',
+    },
   },
 });
 
@@ -54,7 +57,8 @@ docs.registrar({
 });
 
 export interface SummaryServiceDeps {
-  llm: LlmProvider;
+  /** Sem ele, listar e ler resumos funcionam e o POST responde 503 AI_UNAVAILABLE sem consumir uso. */
+  llm?: LlmProvider | undefined;
   usage: UsageGate;
   config: Pick<Config, 'SUMMARY_MAX_INPUT_CHARS'>;
   logger?: Logger | undefined;

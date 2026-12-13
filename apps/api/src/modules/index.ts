@@ -25,7 +25,7 @@ export interface ModuleDeps {
   stt?: SttProvider;
   /** Limite diário de uso. */
   usage: UsageGate;
-  /** IA de texto (MAR-06). Sem ele, as rotas de resumo não são registradas. */
+  /** IA de texto (MAR-06). Sem ele, listar e ler resumos funcionam e o POST responde 503. */
   llm?: LlmProvider;
 }
 
@@ -40,7 +40,7 @@ export function createModulesRouter({ requireAuth, config, logger, prisma, tts, 
     router.use(createSubjectsRouter(requireAuth, prisma));
     router.use(createTasksRouter(requireAuth, prisma));
     router.use(createMaterialsRouter(requireAuth, prisma, { stt, usage })); // MAR-01, MAR-03
-    if (llm) router.use(createSummariesRouter(requireAuth, prisma, { llm, usage, config, logger })); // MAR-06
+    router.use(createSummariesRouter(requireAuth, prisma, { llm, usage, config, logger })); // MAR-06
     router.use(createFocusRouter(requireAuth, prisma)); // GRA-05
     if (tts) router.use(createAudioRouter(requireAuth, prisma, tts)); // GRA-09
   }

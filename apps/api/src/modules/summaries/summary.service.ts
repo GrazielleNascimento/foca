@@ -55,14 +55,15 @@ const MENSAGEM_DE_FALHA = 'Não foi possível gerar o resumo agora. Tente de nov
 export class SummaryService {
   constructor(
     private readonly store: SummariesStore,
-    private readonly llm: LlmProvider,
+    /** Sem provedor de IA (dev sem GEMINI_API_KEY): listar e ler funcionam, gerar responde 503 sem gastar cota. */
+    private readonly llm: LlmProvider | undefined,
     private readonly usage: UsageGate,
     private readonly config: SummaryConfig,
     private readonly deps: SummaryServiceOpcoes = {},
   ) {}
 
   /**
-   * Ordem: material (404), tamanho do material (400), `consume` do limite (429), modelo, gravação.
+   * Ordem: material (404), tamanho do material (400), IA configurada (503), `consume` do limite (429), modelo, gravação.
    * O `consume` é atômico (duas chamadas simultâneas com limite 1: só uma passa) e conta 1 resumo por pedido,
    * mesmo com várias partes. Qualquer falha entre as chamadas ao modelo e o `salvar` (inclusive cancelamento
    * pelo `signal`) devolve o uso, no dia que o `consume` gravou. O único `salvar` vem depois da junção final:
@@ -73,6 +74,8 @@ export class SummaryService {
     if (!material) throw new NotFoundError('Material não encontrado.');
 
     const partes = await this.dividir(userId, material.id, material.textoCompleto);
+    // Sem IA configurada não há o que consumir: 503 antes do `consume`.
+    if (!this.llm) throw new AiUnavailableError();
     const consumo = await this.usage.consume(userId, 'resumo');
 
     try {
@@ -151,10 +154,11 @@ export class SummaryService {
    * mais uma tentativa; erro do provedor (cota, rede, timeout) não é repetido e sai como veio (503).
    */
   private async chamar(messages: ReturnType<SummaryService['mensagens']>, signal?: AbortSignal): Promise<ResumoGerado> {
+    const llm = this.llm;
+    if (!llm) throw new AiUnavailableError();
     for (let tentativa = 1; ; tentativa++) {
       try {
-        return (await this.llm.generateStructured({ messages, schema: ResumoSchema, ...(signal ? { signal } : {}) }))
-          .data;
+        return (await llm.generateStructured({ messages, schema: ResumoSchema, ...(signal ? { signal } : {}) })).data;
       } catch (erro) {
         if (!(erro instanceof AiUnavailableError) || !respostaForaDoSchema(erro)) throw erro;
         if (tentativa === 2) throw new AiUnavailableError(MENSAGEM_DE_FALHA, { cause: erro });

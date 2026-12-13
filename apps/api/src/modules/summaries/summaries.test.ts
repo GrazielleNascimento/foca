@@ -249,6 +249,50 @@ describe('resumos: gerar (RES-01, RES-10, CON-11, CON-12, RES-02)', () => {
   });
 });
 
+describe('resumos: sem provedor de IA (RES-16)', () => {
+  /** App sem `llm`, como a API em desenvolvimento sem GEMINI_API_KEY. */
+  beforeEach(() => {
+    app = buildTestApp({ SUMMARY_DAILY_LIMIT: '1' }, banco.prisma).app;
+  });
+
+  it('RES-16: GET /summaries e GET /summaries/:id estão registrados e funcionam (lista vazia e 404)', async () => {
+    const lista = await como(app, 'u1').get(BASE);
+    expect(lista.status).toBe(200);
+    expect(lista.body).toEqual([]);
+    expect((await como(app, 'u1').get(`${BASE}/${ID_QUALQUER}`)).status).toBe(404);
+  });
+
+  it('RES-16: GET /summaries lista e lê resumos que já existiam', async () => {
+    const materialId = await criarMaterial('u1');
+    const salvo = await banco.prisma.summary.create({
+      data: { userId: 'u1', materialId, ...resumoValido('antigo') },
+      select: { id: true },
+    });
+    expect((await como(app, 'u1').get(BASE)).body).toHaveLength(1);
+    const lido = await como(app, 'u1').get(`${BASE}/${salvo.id}`);
+    expect(lido.status).toBe(200);
+    expect(lido.body.titulo).toBe('antigo');
+  });
+
+  it('RES-16: POST /summaries responde 503 AI_UNAVAILABLE sem consumir uso e sem salvar', async () => {
+    const materialId = await criarMaterial('u1');
+    const res = await resumir('u1', { materialId });
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe('AI_UNAVAILABLE');
+    expect(await contarResumos()).toBe(0);
+    expect(await usoDeResumos()).toBe(0);
+    // O limite era 1 e nada foi gasto: um app com IA ainda deixa a pessoa resumir.
+    montar([resumoValido()], { SUMMARY_DAILY_LIMIT: '1' });
+    expect((await resumir('u1', { materialId })).status).toBe(201);
+  });
+
+  it('RES-16: sem IA, material de outra pessoa continua 404 e corpo inválido continua 400', async () => {
+    const materialId = await criarMaterial('u1');
+    expect((await resumir('u2', { materialId })).status).toBe(404);
+    expect((await resumir('u1', { materialId: 'abc' })).status).toBe(400);
+  });
+});
+
 describe('resumos: material longo (RES-10, RES-12)', () => {
   const LONGO = { SUMMARY_MAX_INPUT_CHARS: '3000' };
 

@@ -41,15 +41,12 @@ function criarStt() {
     return undefined;
   }
 }
-// Sem GEMINI_API_KEY em desenvolvimento a API sobe, mas as rotas que dependem da IA de texto (resumos) não são registradas.
+// Sem GEMINI_API_KEY em desenvolvimento a API sobe: listar e ler resumos funcionam e gerar responde 503 AI_UNAVAILABLE.
 function criarLlm() {
   try {
     return createLlmProvider(config);
   } catch (erro) {
-    logger.warn(
-      { motivo: (erro as Error).message },
-      'IA de texto indisponível: as rotas que dependem dela não foram registradas',
-    );
+    logger.warn({ motivo: (erro as Error).message }, 'IA de texto indisponível: gerar resumo vai responder 503');
     return undefined;
   }
 }

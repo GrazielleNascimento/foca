@@ -35,7 +35,7 @@ export interface AppDeps {
   stt?: SttProvider;
   /** Limite diário. Padrão: o serviço real (createUsageService) quando há banco; sem banco, sem limite. */
   usage?: UsageGate;
-  /** IA de texto (MAR-06). Sem ele, as rotas de resumo não são registradas. */
+  /** IA de texto (MAR-06). Sem ele, listar e ler resumos funcionam e o POST responde 503. */
   llm?: LlmProvider;
 }
 
