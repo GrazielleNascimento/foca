@@ -16,16 +16,16 @@ Uma tela na aba Foco com o cronômetro grande, os botões Iniciar, Pausar, Retom
 
 | ID | Critério (EARS) | Verificado por |
 |---|---|---|
-| FOC-01 | Quando o usuário iniciar uma sessão de foco, o sistema deve começar a contagem e registrar o início. | hook, componente |
-| FOC-02 | Quando a aba ficar oculta durante uma sessão ativa, o sistema deve pausar o timer e contar uma distração. | hook, componente |
-| FOC-03 | Quando o usuário voltar à aba, o sistema deve mostrar um aviso e permitir retomar. | componente |
+| FOC-01 | Quando o usuário iniciar uma sessão de foco, o sistema deve começar a contagem e registrar o início. | hook, componente, e2e |
+| FOC-02 | Quando a aba ficar oculta durante uma sessão ativa, o sistema deve pausar o timer e contar uma distração. | hook, componente, e2e |
+| FOC-03 | Quando o usuário voltar à aba, o sistema deve mostrar um aviso e permitir retomar. | componente, e2e |
 | TFO-01 | Quando a pessoa pausar e depois retomar, o sistema não deve contar o tempo pausado nem uma distração. | hook |
 | TFO-02 | Quando a pessoa encerrar a sessão, o sistema deve enviar os segundos efetivos e as distrações, mostrar a confirmação com o tempo salvo e voltar o timer a zero. | hook, componente |
 | TFO-03 | Se a API recusar ou não concluir o início ou o encerramento, então o sistema deve mostrar a mensagem em português, sem detalhes técnicos, e manter o tempo e as distrações para tentar de novo. | hook, componente |
 | TFO-04 | Quando a pessoa abrir a aba Foco ou encerrar uma sessão, o sistema deve mostrar os minutos focados, as distrações e as sessões do dia, no fuso America/Sao_Paulo. | componente |
 | TFO-05 | Enquanto uma sessão estiver aberta, trocar de aba dentro do FOCA não deve perder o tempo nem as distrações. | componente (casca) |
 
-FOC-01 a FOC-03 vêm de `specs/foco.md` (parte do front; os e2e são do GRA-07). FOC-04 e FOC-05 são da API (GRA-05). TFO-01 a TFO-05 cobrem o que o card pede além deles: pausar, encerrar, erros, resumo e navegação.
+FOC-01 a FOC-03 vêm de `specs/foco.md` (parte do front; os e2e com a API real estão no GRA-07). FOC-04 e FOC-05 são da API (GRA-05). TFO-01 a TFO-05 cobrem o que o card pede além deles: pausar, encerrar, erros, resumo e navegação.
 
 Verificado por (testes):
 
@@ -34,6 +34,7 @@ Verificado por (testes):
 | FOC-01, FOC-02, TFO-01, TFO-02, TFO-03 | `apps/web/src/features/focus/hooks/useFocusTimer.test.tsx` |
 | FOC-01, FOC-02, FOC-03, TFO-02, TFO-03, TFO-04 | `apps/web/src/features/focus/components/TelaDeFoco.test.tsx` |
 | TFO-05 | `apps/web/src/lib/layout/AppShell.test.tsx` |
+| FOC-01, FOC-02, FOC-03 (e2e) | `e2e/tests/foco.spec.ts` (GRA-07) |
 | diaNoFuso (TFO-04) | `apps/web/src/lib/datas/datas.test.ts` |
 
 ## 4. Cenários BDD
@@ -75,7 +76,7 @@ Cenário: falha ao salvar (TFO-03)
 
 ## 7. Fora de escopo
 
-- e2e de FOC-01 a FOC-03: GRA-07.
+- e2e de FOC-01 a FOC-03: GRA-07 (`specs/GRA-07-e2e-tarefas-foco.md`).
 - Vincular a sessão a uma matéria ou tarefa (exige mudar o schema).
 - Meta de tempo, contagem regressiva e som de alerta.
 - Recuperar o timer depois de recarregar a página.

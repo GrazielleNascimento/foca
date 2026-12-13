@@ -21,6 +21,7 @@ Cada critério tem um ID (ex.: TAR-04). Todo teste que valida um critério come�
 | GRA-04-tela-tarefas.md | Tela de tarefas (tarefa GRA-04): lista, criação, edição, status e filtros | TTA |
 | GRA-05-api-foco.md | API do timer de foco (tarefa GRA-05): iniciar, encerrar em transação, resumo por dia e autorização | FAP |
 | GRA-06-tela-foco.md | Tela do timer de foco (tarefa GRA-06): iniciar, pausar, encerrar, saída da aba e resumo do dia | TFO |
+| GRA-07-e2e-tarefas-foco.md | e2e de tarefas e foco com a API real (tarefa GRA-07): TAR-03, TAR-05, TAR-06, FOC-01, FOC-02 e FOC-03 | sem ID novo |
 | GRA-08-botoes-de-voz.md | Botões de voz no navegador (tarefa GRA-08): Ouvir (speechSynthesis) e ditado (SpeechRecognition), contrato C8 | VOZ |
 | ANI-01-base-api.md | Base da API (tarefa ANI-01): config, erro padrão, requireAuth, health e registro de módulos | API |
 | ANI-09-privacidade.md | Política de privacidade (tarefa ANI-09): política, link no front e aviso de envio | PRI |
