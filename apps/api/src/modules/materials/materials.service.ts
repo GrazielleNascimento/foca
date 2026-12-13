@@ -1,4 +1,4 @@
-import { NoSpeechDetectedError, NotFoundError } from '../../lib/errors.js';
+import { NoSpeechDetectedError, NotFoundError, ValidationError } from '../../lib/errors.js';
 import type { ArquivoEnviado } from '../../middlewares/upload.js';
 import type { SttProvider } from '../../providers/stt/index.js';
 import type { UsageGate } from '../usage/usage.service.js';
@@ -10,6 +10,7 @@ import type {
   MaterialDeAudioCriado,
   MaterialDetalhe,
   MaterialResumo,
+  TrechoEncontrado,
 } from './materials.schemas.js';
 import { dividirEmTrechos } from './trechos.js';
 
@@ -122,5 +123,40 @@ export class MaterialsService {
 
   async apagar(userId: string, id: string): Promise<void> {
     if (!(await this.repository.apagar(userId, id))) throw new NotFoundError('Material não encontrado.');
+  }
+
+  /** Para a tool `listar_materiais`. `inicio` e `fim` já são instantes (fim exclusivo). */
+  listarParaAgente(
+    userId: string,
+    filtro: { inicio?: Date; fim?: Date; tipo?: MaterialResumo['tipo']; materia?: string },
+    limite: number,
+  ) {
+    return this.repository.listarParaAgente(userId, filtro, limite);
+  }
+
+  /** Para a tool `ler_material`: a parte `parte` (a partir de 1) do texto, em partes de `tamanhoDaParte` caracteres. */
+  async lerParte(userId: string, id: string, parte: number, tamanhoDaParte: number) {
+    const inicio = (parte - 1) * tamanhoDaParte + 1;
+    const fatia = await this.repository.lerFatia(userId, id, inicio, tamanhoDaParte);
+    // Material de outro usuário também cai aqui: NOT_FOUND.
+    if (!fatia) throw new NotFoundError('Material não encontrado.');
+    const totalDePartes = Math.max(1, Math.ceil(fatia.total / tamanhoDaParte));
+    if (parte > totalDePartes) {
+      throw new ValidationError(`O material tem ${totalDePartes} parte(s); a parte ${parte} não existe.`);
+    }
+    return { titulo: fatia.titulo, tipo: fatia.tipo, parte, totalDePartes, texto: fatia.texto };
+  }
+
+  /** Para a tool `buscar_nos_materiais`. Com `materialId`, o material precisa ser do usuário (senão 404). */
+  async buscarTrechos(
+    userId: string,
+    consulta: string,
+    materialId: string | undefined,
+    limite: number,
+  ): Promise<TrechoEncontrado[]> {
+    if (materialId && !(await this.repository.existe(userId, materialId))) {
+      throw new NotFoundError('Material não encontrado.');
+    }
+    return this.repository.buscarTrechos(userId, consulta, materialId, limite);
   }
 }
