@@ -17,7 +17,9 @@ function lerOnly(argumentos: string[]): string[] | undefined {
 }
 
 async function main(): Promise<number> {
-  const config = loadConfig({ ...process.env, NODE_ENV: process.env.NODE_ENV ?? 'test' });
+  // Variável vazia vale como não definida: o CI entrega `${{ vars.X }}` como "" quando a variável não existe no repositório.
+  const ambiente = Object.fromEntries(Object.entries(process.env).filter(([, valor]) => valor !== ''));
+  const config = loadConfig({ ...ambiente, NODE_ENV: ambiente.NODE_ENV ?? 'test' });
   if (config.AI_PROVIDER === 'fake') {
     console.error('Os evals usam o provedor real: defina AI_PROVIDER=gemini.');
     return 1;
