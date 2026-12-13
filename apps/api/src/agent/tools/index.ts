@@ -15,4 +15,11 @@ export { ABRE_CONTEUDO, FECHA_CONTEUDO, conteudoDoUsuario } from './conteudo-do-
 // Cada tool nova é exportada daqui e entra na definição do agente certo (agent/definitions/).
 export { listarTarefas, LIMITE_DE_TAREFAS } from './listar-tarefas.js';
 export { consultarFoco, MAX_DIAS_DE_FOCO } from './consultar-foco.js';
-export { obterServico, type FocoDoDia, type FocoParaTools, type TarefasParaTools } from './servicos.js';
+export { gerarResumo } from './gerar-resumo.js';
+export {
+  obterServico,
+  type FocoDoDia,
+  type FocoParaTools,
+  type ResumosParaTools,
+  type TarefasParaTools,
+} from './servicos.js';
