@@ -60,7 +60,7 @@ export interface SummaryServiceDeps {
   /** Sem ele, listar e ler resumos funcionam e o POST responde 503 AI_UNAVAILABLE sem consumir uso. */
   llm?: LlmProvider | undefined;
   usage: UsageGate;
-  config: Pick<Config, 'SUMMARY_MAX_INPUT_CHARS'>;
+  config: Pick<Config, 'SUMMARY_MAX_INPUT_CHARS' | 'SUMMARY_TIMEOUT_MS'> & Partial<Pick<Config, 'GEMINI_API_KEY'>>;
   logger?: Logger | undefined;
 }
 
@@ -76,8 +76,8 @@ export function createSummaryService(
     new SummariesRepository(prisma),
     llm,
     usage,
-    { maxInputChars: config.SUMMARY_MAX_INPUT_CHARS },
-    { logger },
+    { maxInputChars: config.SUMMARY_MAX_INPUT_CHARS, timeoutMs: config.SUMMARY_TIMEOUT_MS },
+    { logger, segredos: [config.GEMINI_API_KEY] },
   );
 }
 

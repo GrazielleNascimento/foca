@@ -22,7 +22,9 @@ export type FakeStep =
   /** Texto que não é JSON (ou JSON quebrado). Em generateStructured vira AiUnavailableError. */
   | { type: 'invalidJson'; text?: string }
   /** Falha do provedor (cota, rede). Sempre vira AiUnavailableError. */
-  | { type: 'error'; error?: unknown };
+  | { type: 'error'; error?: unknown }
+  /** Não responde: fica pendurado até o signal abortar (aí vira AiUnavailableError com o motivo). Sem signal, nunca termina. */
+  | { type: 'hang' };
 
 /** Atalhos para montar a fila: `new FakeLlmProvider([step.toolCalls('listar_tarefas'), step.text('Pronto')])`. */
 export const step = {
@@ -34,6 +36,7 @@ export const step = {
   json: (value: unknown): FakeStep => ({ type: 'json', value }),
   invalidJson: (text = '{ isto não é json'): FakeStep => ({ type: 'invalidJson', text }),
   error: (error?: unknown): FakeStep => ({ type: 'error', error }),
+  hang: (): FakeStep => ({ type: 'hang' }),
 };
 
 /** O que o fake recebeu em cada chamada, para os testes conferirem prompt, tools e signal. */
@@ -91,6 +94,8 @@ export class FakeLlmProvider implements LlmProvider {
       }
       case 'error':
         throw new AiUnavailableError(undefined, { cause: passo.error });
+      case 'hang':
+        return pendurar(params.signal);
     }
   }
 
@@ -110,6 +115,8 @@ export class FakeLlmProvider implements LlmProvider {
         throw new Error('FakeLlmProvider: passo toolCalls não vale em generateStructured');
       case 'error':
         throw new AiUnavailableError(undefined, { cause: passo.error });
+      case 'hang':
+        return pendurar(params.signal);
     }
   }
 
@@ -123,6 +130,18 @@ export class FakeLlmProvider implements LlmProvider {
     }
     return passo;
   }
+}
+
+/** Promessa que só termina quando o signal aborta (rejeita com o motivo). */
+function pendurar(signal: AbortSignal | undefined): Promise<never> {
+  return new Promise<never>((_, rejeitar) => {
+    if (!signal) return;
+    const falhar = () => {
+      rejeitar(new AiUnavailableError(undefined, { cause: signal.reason }));
+    };
+    if (signal.aborted) falhar();
+    else signal.addEventListener('abort', falhar, { once: true });
+  });
 }
 
 function uso(entrada: string, saida: string): LlmUsage {

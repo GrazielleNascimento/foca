@@ -105,6 +105,7 @@ export function createApp({ config, logger, auth, resolveSession, prisma, tts, s
   );
 
   app.use(notFoundHandler);
-  app.use(createErrorHandler(logger));
+  // Os valores configurados que nunca podem aparecer no log, em qualquer formato (TLM-07).
+  app.use(createErrorHandler(logger, [config.GEMINI_API_KEY, config.GROQ_API_KEY, config.BETTER_AUTH_SECRET]));
   return app;
 }

@@ -138,6 +138,8 @@ Código em apps/api/src/providers/llm/ (`types.ts` é o contrato; importe de `pr
 | PLANNER_MAX_HOURS_PER_DAY | 4 | Teto de horas de estudo por dia que uma proposta do Planejador pode somar |
 | CONTENT_MAX_ITERATIONS | 8 | Limite de iterações do Agente de Conteúdos |
 | AGENT_TIMEOUT_MS | 45000 | Timeout total de uma execução |
+| AI_CALL_TIMEOUT_MS | 60000 | Tempo limite de cada chamada ao modelo (mínimo 10000). O Gemini é chamado sem repetição automática |
+| SUMMARY_TIMEOUT_MS | 80000 | Orçamento total de um pedido de resumo, somando todas as chamadas (mínimo 10000; abaixo dos 90 s do front) |
 | AI_PRICE_INPUT_USD_PER_MTOK | 0.30 | Preço de referência (plano pago) por milhão de tokens de entrada, só para o custo estimado |
 | AI_PRICE_OUTPUT_USD_PER_MTOK | 2.50 | Idem, tokens de saída |
 | PLANNER_DAILY_LIMIT | 20 | Execuções do Planejador por pessoa por dia |
