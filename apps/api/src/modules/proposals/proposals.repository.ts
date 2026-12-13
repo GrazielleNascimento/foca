@@ -45,6 +45,16 @@ export class ProposalsRepository {
     return linha ? { ...linha, itens: linha.itens as unknown as ItemSalvo[] } : null;
   }
 
+  /** A proposta que uma execução do Planejador criou (no máximo uma: propor_plano encerra a execução). */
+  async buscarPorExecucao(userId: string, runId: string): Promise<Proposta | null> {
+    const linha = await this.prisma.planProposal.findFirst({
+      where: { runId, userId },
+      select: CAMPOS,
+      orderBy: { criadaEm: 'desc' },
+    });
+    return linha ? { ...linha, itens: linha.itens as unknown as ItemSalvo[] } : null;
+  }
+
   /** Só as tarefas que são da pessoa: id de outra pessoa simplesmente não aparece. */
   tarefasDaPessoa(userId: string, ids: string[]): Promise<TarefaParaProposta[]> {
     return this.prisma.task.findMany({
