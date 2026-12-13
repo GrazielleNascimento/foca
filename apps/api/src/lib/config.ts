@@ -11,10 +11,18 @@ const envSchema = z
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     WEB_ORIGIN: z.url().default('http://localhost:5173'),
-    // Obrigatórias só em produção até o banco (ANI-02) e a autenticação (ANI-05) existirem.
+    // Quantos proxies ficam na frente da API (Vercel e Render em produção: 2). Define de onde vem o IP do rate limit.
+    // Em produção é obrigatória (sem padrão silencioso): errada, o rate limit bloqueia todo mundo junto ou deixa forjar o IP.
+    TRUST_PROXY: opcional(z.coerce.number().int().min(0).max(5)),
+    // Rate limit: requisições por minuto por IP em toda a API, e tentativas de cadastro e login por IP em 15 minutos.
+    API_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(120),
+    AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(20),
+    // Obrigatórias em produção. Em desenvolvimento, o server.ts exige só DATABASE_URL.
     DATABASE_URL: opcional(z.string().min(1)),
     BETTER_AUTH_SECRET: opcional(z.string().min(1)),
     BETTER_AUTH_URL: opcional(z.url()),
+    // Monitoramento de erros (plano gratuito do Sentry). Sem valor, o envio fica desligado.
+    SENTRY_DSN: opcional(z.url()),
     // IA de texto (providers/llm). A chave do Gemini só é exigida ao criar o provedor, não ao subir a API.
     AI_PROVIDER: z.enum(['gemini', 'fake']).default('gemini'),
     AI_MODEL: z.string().min(1).default('gemini-3.5-flash'),
@@ -25,18 +33,32 @@ const envSchema = z
     SUMMARY_DAILY_LIMIT: limite(10),
     TRANSCRIPTION_DAILY_SECONDS: limite(3600),
     TTS_DAILY_CHARS: limite(15000),
+    // Agentes (docs/agentes/visao-geral.md)
+    PLANNER_MAX_ITERATIONS: z.coerce.number().int().min(1).max(50).default(6),
+    CONTENT_MAX_ITERATIONS: z.coerce.number().int().min(1).max(50).default(8),
+    AGENT_TIMEOUT_MS: z.coerce.number().int().min(1).default(45000),
+    // Preço de referência do plano pago, em dólares por milhão de tokens. Só alimenta o custo estimado.
+    AI_PRICE_INPUT_USD_PER_MTOK: z.coerce.number().min(0).default(0),
+    AI_PRICE_OUTPUT_USD_PER_MTOK: z.coerce.number().min(0).default(0),
+    // Voz natural (providers/tts, GRA-09). Sem GEMINI_API_KEY a API sobe e a rota de áudio responde 503.
+    TTS_PROVIDER: z.enum(['gemini', 'fake']).default('gemini'),
+    TTS_MODEL: z.string().min(1).default('gemini-3.1-flash-tts-preview'),
+    TTS_VOICE: z.string().min(1).default('Kore'),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;
-    if (env.AI_PROVIDER === 'fake') {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['AI_PROVIDER'],
-        message: 'o provedor fake é só para testes e não pode ser usado em produção',
-      });
+    for (const chave of ['AI_PROVIDER', 'TTS_PROVIDER'] as const) {
+      if (env[chave] === 'fake') {
+        ctx.addIssue({
+          code: 'custom',
+          path: [chave],
+          message: 'o provedor fake é só para testes e não pode ser usado em produção',
+        });
+      }
     }
-    for (const chave of ['DATABASE_URL', 'BETTER_AUTH_SECRET', 'BETTER_AUTH_URL'] as const) {
-      if (!env[chave]) {
+    // TRUST_PROXY=0 é válido (sem proxy): só a ausência do valor é erro.
+    for (const chave of ['DATABASE_URL', 'BETTER_AUTH_SECRET', 'BETTER_AUTH_URL', 'TRUST_PROXY'] as const) {
+      if (env[chave] === undefined || env[chave] === '') {
         ctx.addIssue({ code: 'custom', path: [chave], message: 'obrigatória em produção' });
       }
     }

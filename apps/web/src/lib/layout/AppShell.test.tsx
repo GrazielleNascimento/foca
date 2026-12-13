@@ -3,14 +3,15 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { criarSessaoNoMock, handlersDeAuth } from '@/lib/mocks/auth';
+import { handlersDeFoco } from '@/lib/mocks/foco';
 import { handlersDeTarefas } from '@/lib/mocks/tarefas';
 import { instalarFetchDoMock } from '@/test/fetchDoMock';
 import { App } from '../../App';
 import { criarListaDeMidia } from '../../test/matchMedia';
 
-// A aba Tarefas abre com a lista (GRA-04), que consulta a API: o App precisa do provedor e do mock.
+// As abas Tarefas (GRA-04) e Foco (GRA-06) consultam a API: o App precisa do provedor e do mock.
 beforeEach(() => {
-  instalarFetchDoMock([...handlersDeAuth, ...handlersDeTarefas]);
+  instalarFetchDoMock([...handlersDeAuth, ...handlersDeTarefas, ...handlersDeFoco]);
   criarSessaoNoMock('ana@exemplo.com');
 });
 
@@ -73,6 +74,22 @@ describe('casca navegável', () => {
       expect(screen.getByText(/chega em breve/i)).toBeInTheDocument();
     },
   );
+
+  it('TFO-05: trocar de aba dentro do FOCA não perde a sessão de foco aberta', async () => {
+    const usuario = userEvent.setup();
+    renderizarApp();
+
+    await usuario.click(screen.getByRole('button', { name: 'Foco' }));
+    await usuario.click(screen.getByRole('button', { name: 'Iniciar' }));
+    expect(await screen.findByText('Focando')).toBeInTheDocument();
+
+    await usuario.click(screen.getByRole('button', { name: 'Tarefas' }));
+    expect(screen.getByText('Focando')).not.toBeVisible();
+    await usuario.click(screen.getByRole('button', { name: 'Foco' }));
+
+    expect(screen.getByText('Focando')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Pausar' })).toBeInTheDocument();
+  });
 
   it('FRO-10: ao selecionar o botão de tema, alterna entre claro e escuro e informa o estado no botão', async () => {
     const usuario = userEvent.setup();

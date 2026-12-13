@@ -40,6 +40,13 @@ export class NotFoundError extends AppError {
   }
 }
 
+/** Limite de requisições excedido (rate limit). */
+export class TooManyRequestsError extends AppError {
+  constructor(message = 'Muitas requisições. Aguarde um pouco e tente de novo.') {
+    super(429, 'RATE_LIMITED', message);
+  }
+}
+
 /**
  * Limite diário de uso atingido (resumos, execuções dos agentes, transcrição, voz natural). Responde 429 e a
  * message já informa quando o limite reinicia. `reiniciaEm` é o instante exato (UTC), para quem trata o erro no código.

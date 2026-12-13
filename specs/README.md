@@ -19,8 +19,18 @@ Cada critério tem um ID (ex.: TAR-04). Todo teste que valida um critério come�
 | GRA-02-auth-rotas.md | Cadastro, login e proteção de rotas (tarefa GRA-02) | AUT |
 | GRA-03-api-tarefas.md | API de tarefas e matérias (tarefa GRA-03): rotas, validação, autorização e migration da cor | TAP |
 | GRA-04-tela-tarefas.md | Tela de tarefas (tarefa GRA-04): lista, criação, edição, status e filtros | TTA |
+| GRA-05-api-foco.md | API do timer de foco (tarefa GRA-05): iniciar, encerrar em transação, resumo por dia e autorização | FAP |
+| GRA-06-tela-foco.md | Tela do timer de foco (tarefa GRA-06): iniciar, pausar, encerrar, saída da aba e resumo do dia | TFO |
+| GRA-07-e2e-tarefas-foco.md | e2e de tarefas e foco com a API real (tarefa GRA-07): TAR-03, TAR-05, TAR-06, FOC-01, FOC-02 e FOC-03 | sem ID novo |
+| GRA-08-botoes-de-voz.md | Botões de voz no navegador (tarefa GRA-08): Ouvir (speechSynthesis) e ditado (SpeechRecognition), contrato C8 | VOZ |
+| GRA-09-voz-natural.md | Voz natural (tarefa GRA-09): TtsProvider do Gemini, GET /audio/:id/wav sob demanda e player com Baixar | VNT |
 | ANI-01-base-api.md | Base da API (tarefa ANI-01): config, erro padrão, requireAuth, health e registro de módulos | API |
+| ANI-09-privacidade.md | Política de privacidade (tarefa ANI-09): política, link no front e aviso de envio | PRI |
+| ANI-06-publicacao.md | Publicação e monitoramento (tarefa ANI-06): Render, Vercel, Pages, Sentry sem dados pessoais e backup | SEN, DEP |
+| ANI-05-autenticacao.md | Autenticação com Better Auth (tarefa ANI-05): cadastro, login, sessão e chave estrangeira de userId | SES |
+| ANI-07-seguranca.md | Segurança transversal (tarefa ANI-07): helmet, rate limit, OpenAPI e modelo de teste de autorização | SEG |
 | ANI-02-schema-prisma.md | Banco de dados (tarefa ANI-02): schema Prisma, migration inicial, busca em português e seed | DB |
+| ANI-08-e2e.md | Infraestrutura de e2e (tarefa ANI-08): Playwright com API e banco reais, `loginAs`, trava do banco e limpeza | E2E |
 | ANI-04-ci-e-protecao.md | CI, proteção da main e revisor por agente (tarefa ANI-04) | CI |
 | MAR-01-materiais-texto.md | API de materiais de texto (tarefa MAR-01): rotas, trechos indexados e autorização | MMT |
 | tarefas.md | Login e tarefas | TAR |
