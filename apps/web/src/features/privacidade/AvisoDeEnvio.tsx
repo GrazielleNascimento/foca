@@ -18,10 +18,20 @@ export function AvisoDeEnvio({ aoConfirmar }: PropsAvisoDeEnvio) {
       </h2>
       <p className="mt-2 text-sm">{TEXTO_DO_AVISO}</p>
       <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <a className="underline underline-offset-4" href={URL_PRIVACIDADE_GOOGLE} target="_blank" rel="noopener noreferrer">
+        <a
+          className="underline underline-offset-4"
+          href={URL_PRIVACIDADE_GOOGLE}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           Termos do Google (Gemini)
         </a>
-        <a className="underline underline-offset-4" href={URL_PRIVACIDADE_GROQ} target="_blank" rel="noopener noreferrer">
+        <a
+          className="underline underline-offset-4"
+          href={URL_PRIVACIDADE_GROQ}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           Política da Groq
         </a>
         <LinkDePrivacidade />
