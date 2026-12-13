@@ -32,6 +32,7 @@
     "audit:ci": "node tools/audit.mjs"
   },
   "overrides": {
+    "vite": "8.4.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -47,6 +48,7 @@
     "eslint-config-prettier": "~10.1.9",
     "husky": "~9.1.7",
     "prettier": "~3.10.2",
-    "typescript-eslint": "^8.74.0"
+    "typescript-eslint": "^8.74.0",
+    "vite": "8.4.2"
   }
 }

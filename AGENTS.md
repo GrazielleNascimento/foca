@@ -8,6 +8,9 @@ Plataforma de Organização de Estudos: to-do, timer de foco, materiais (texto, 
 ## Versão do Node
 A versão fica fixada em `.nvmrc` (hoje 26, a LTS). O CI lê esse arquivo e o `engines` dos `package.json` exige a mesma faixa. Use `nvm use` ou `fnm use` antes de rodar. Para subir de versão, mude o `.nvmrc` e o `engines` no mesmo PR.
 
+## Versão do Vite
+O Vite é exato (`8.4.2`) em `apps/web`, no `devDependencies` e no `overrides` do `package.json` da raiz, para o `vitest`, o `@tailwindcss/vite` e o `@vitejs/plugin-react` usarem a mesma cópia (a raiz o mantém hoisted). Para atualizar, mude os três no mesmo PR e confira com `npm ls vite` que só existe uma versão.
+
 ## Comandos (rodar na raiz)
 | Comando | O que faz |
 |---|---|
