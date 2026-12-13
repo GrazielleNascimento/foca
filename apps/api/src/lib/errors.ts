@@ -40,6 +40,13 @@ export class NotFoundError extends AppError {
   }
 }
 
+/** O recurso existe, mas o estado dele não permite a operação (ex.: proposta que já foi decidida). */
+export class ConflictError extends AppError {
+  constructor(message = 'O recurso mudou e não permite esta operação.') {
+    super(409, 'CONFLICT', message);
+  }
+}
+
 /** Limite de requisições excedido (rate limit). */
 export class TooManyRequestsError extends AppError {
   constructor(message = 'Muitas requisições. Aguarde um pouco e tente de novo.') {

@@ -67,7 +67,13 @@ export async function runAgent(
 
   const timeout = AbortSignal.timeout(config.AGENT_TIMEOUT_MS);
   const signal = ctx.signal ? AbortSignal.any([ctx.signal, timeout]) : timeout;
-  const toolCtx: ToolContext = { userId: ctx.userId, services: ctx.services, signal, logger: ctx.logger };
+  const toolCtx: ToolContext = {
+    userId: ctx.userId,
+    runId: run.id,
+    services: ctx.services,
+    signal,
+    logger: ctx.logger,
+  };
 
   const encerrar = async (status: RunStatus, text: string, data?: unknown): Promise<AgentResult> => {
     const final = await runs.finalizar(ctx.userId, run.id, { status, resposta: text || null, finalizadoEm: agora() });
