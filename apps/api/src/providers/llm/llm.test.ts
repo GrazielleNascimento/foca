@@ -178,7 +178,10 @@ describe('GeminiLlmProvider', () => {
     const enviado = generateContent.mock.calls[0]![0];
     expect(enviado.model).toBe('gemini-teste');
     expect(enviado.config?.systemInstruction).toBe('Você ajuda a estudar.');
-    expect(enviado.config?.abortSignal).toBe(signal);
+    // O Gemini recebe um sinal próprio (junta o do chamador e o tempo limite da chamada); que ele segue o do chamador
+    // enquanto a chamada está pendente é conferido em tempo-limite.test.ts (TLM-05).
+    expect(enviado.config?.abortSignal).toBeInstanceOf(AbortSignal);
+    expect(enviado.config?.abortSignal?.aborted).toBe(false);
     expect(enviado.config?.tools).toEqual([
       {
         functionDeclarations: [

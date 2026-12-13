@@ -8,6 +8,7 @@ import {
 } from '@google/genai';
 import { z } from 'zod';
 import { AiUnavailableError } from '../../lib/errors.js';
+import { LlmTimeoutError } from './erros.js';
 import { parseStructured } from './structured.js';
 import type {
   GenerateParams,
@@ -27,9 +28,25 @@ export interface GeminiClient {
   models: { generateContent(params: GenerateContentParameters): Promise<GenerateContentResponse> };
 }
 
+/** Tempo limite padrão de cada chamada (AI_CALL_TIMEOUT_MS). */
+export const TEMPO_LIMITE_PADRAO_DA_CHAMADA_MS = 60_000;
+
+/** Folga do prazo do SDK sobre o nosso: o nosso estoura primeiro, e o do SDK fica só como segunda trava. */
+const FOLGA_DO_SDK_MS = 5_000;
+
+/**
+ * Opções HTTP do cliente do Gemini (TLM-01, TLM-02): sem repetição automática do SDK (uma tentativa só, mesmo que o
+ * padrão do SDK mude numa atualização) e um prazo por tentativa, que o SDK também envia ao servidor (X-Server-Timeout).
+ */
+export function opcoesHttpDoGemini(tempoLimiteMs: number) {
+  return { timeout: tempoLimiteMs + FOLGA_DO_SDK_MS, retryOptions: { attempts: 1 } };
+}
+
 export interface GeminiProviderOptions {
   apiKey: string;
   model: string;
+  /** Tempo limite de cada chamada, em ms (AI_CALL_TIMEOUT_MS). */
+  callTimeoutMs?: number;
   /** Padrão: o cliente oficial. Existe para testes. */
   client?: GeminiClient;
 }
@@ -46,11 +63,13 @@ interface GeminiProviderData {
 export class GeminiLlmProvider implements LlmProvider {
   readonly name = 'gemini';
   readonly model: string;
+  readonly callTimeoutMs: number;
   private readonly client: GeminiClient;
 
-  constructor({ apiKey, model, client }: GeminiProviderOptions) {
+  constructor({ apiKey, model, client, callTimeoutMs = TEMPO_LIMITE_PADRAO_DA_CHAMADA_MS }: GeminiProviderOptions) {
     this.model = model;
-    this.client = client ?? new GoogleGenAI({ apiKey });
+    this.callTimeoutMs = callTimeoutMs;
+    this.client = client ?? new GoogleGenAI({ apiKey, httpOptions: opcoesHttpDoGemini(callTimeoutMs) });
   }
 
   async generate({ messages, tools, signal }: GenerateParams): Promise<LlmResponse> {
@@ -110,20 +129,51 @@ export class GeminiLlmProvider implements LlmProvider {
   ): Promise<{ resposta: GenerateContentResponse; latencyMs: number }> {
     const { systemInstruction, contents } = paraConteudo(messages);
     const inicio = performance.now();
-    try {
-      const resposta = await this.client.models.generateContent({
-        model: this.model,
-        contents,
-        config: {
-          ...config,
-          ...(systemInstruction ? { systemInstruction } : {}),
-          ...(signal ? { abortSignal: signal } : {}),
-        },
+    // Já cancelado antes de começar: nem chama o cliente.
+    if (signal?.aborted) throw new AiUnavailableError(undefined, { cause: signal.reason });
+
+    // Um controle só junta o sinal de quem chamou (agente, orçamento do pedido) e o tempo limite desta chamada.
+    const controle = new AbortController();
+    let estourou = false;
+    const limite = setTimeout(() => {
+      estourou = true;
+      controle.abort();
+    }, this.callTimeoutMs);
+    const aoCancelar = () => {
+      controle.abort();
+    };
+    signal?.addEventListener('abort', aoCancelar, { once: true });
+    // Garante o corte mesmo que o cliente não obedeça ao sinal (TLM-01): a corrida rejeita assim que o controle abortar.
+    const interrompida = new Promise<never>((_, rejeitar) => {
+      controle.signal.addEventListener('abort', () => {
+        rejeitar(new DOMException('Chamada interrompida', 'AbortError'));
       });
+    });
+    interrompida.catch(() => undefined);
+
+    try {
+      const resposta = await Promise.race([
+        this.client.models.generateContent({
+          model: this.model,
+          contents,
+          config: {
+            ...config,
+            ...(systemInstruction ? { systemInstruction } : {}),
+            abortSignal: controle.signal,
+          },
+        }),
+        interrompida,
+      ]);
       return { resposta, latencyMs: Math.round(performance.now() - inicio) };
     } catch (cause) {
-      // Cota, rede, chave inválida, timeout: o cliente só precisa saber que a IA falhou.
+      // Quem chamou cancelou (agente, orçamento do pedido): a causa é o motivo dele. Senão, estourou o prazo desta
+      // chamada. O resto (cota, rede, chave inválida) segue como veio. O cliente só precisa saber que a IA falhou.
+      if (signal?.aborted) throw new AiUnavailableError(undefined, { cause: signal.reason ?? cause });
+      if (estourou) throw new AiUnavailableError(undefined, { cause: new LlmTimeoutError(this.callTimeoutMs) });
       throw new AiUnavailableError(undefined, { cause });
+    } finally {
+      clearTimeout(limite);
+      signal?.removeEventListener('abort', aoCancelar);
     }
   }
 }

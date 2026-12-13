@@ -89,6 +89,32 @@ describe('config', () => {
   });
 });
 
+describe('config: tempos limite da IA (TLM-03)', () => {
+  it('TLM-03: AI_CALL_TIMEOUT_MS tem padrão de 60.000 e SUMMARY_TIMEOUT_MS de 80.000', () => {
+    const config = loadConfig({});
+    expect(config.AI_CALL_TIMEOUT_MS).toBe(60_000);
+    expect(config.SUMMARY_TIMEOUT_MS).toBe(80_000);
+  });
+
+  it('TLM-03: aceita valor próprio a partir de 10.000 e vazio usa o padrão', () => {
+    expect(loadConfig({ AI_CALL_TIMEOUT_MS: '10000' }).AI_CALL_TIMEOUT_MS).toBe(10_000);
+    expect(loadConfig({ SUMMARY_TIMEOUT_MS: '45000' }).SUMMARY_TIMEOUT_MS).toBe(45_000);
+    expect(loadConfig({ AI_CALL_TIMEOUT_MS: '', SUMMARY_TIMEOUT_MS: '' }).AI_CALL_TIMEOUT_MS).toBe(60_000);
+  });
+
+  it.each(['AI_CALL_TIMEOUT_MS', 'SUMMARY_TIMEOUT_MS'])('TLM-03: %s recusa prazo abaixo de 10.000 ms', (nome) => {
+    expect(() => loadConfig({ [nome]: '9999' })).toThrowError(new RegExp(nome));
+    expect(() => loadConfig({ [nome]: '5000' })).toThrowError(/no mínimo 10000/);
+    expect(() => loadConfig({ [nome]: '0' })).toThrowError(new RegExp(nome));
+    expect(() => loadConfig({ [nome]: '-1' })).toThrowError(new RegExp(nome));
+  });
+
+  it.each(['AI_CALL_TIMEOUT_MS', 'SUMMARY_TIMEOUT_MS'])('TLM-03: %s recusa valor que não é inteiro', (nome) => {
+    expect(() => loadConfig({ [nome]: 'abc' })).toThrowError(new RegExp(nome));
+    expect(() => loadConfig({ [nome]: '60000.5' })).toThrowError(new RegExp(nome));
+  });
+});
+
 describe('config: transcrição (MAR-03)', () => {
   const producao = {
     NODE_ENV: 'production',
