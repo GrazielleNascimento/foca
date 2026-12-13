@@ -21,7 +21,7 @@ A pessoa grava aulas e explicações, mas hoje só consegue salvar texto colado 
 | MAT-04 | Quando a pessoa enviar `POST /materials/audio` com um áudio mp3, m4a, wav, webm ou ogg de até 25 MB, o sistema deve transcrevê-lo, salvar a transcrição como material `audio` vinculado a ela (com `duracaoSeg` e trechos) e responder 201, sem guardar o arquivo. | rota (fake) |
 | MAT-05 | Se o arquivo não for de um formato aceito (pela assinatura), passar de 25 MB ou não tiver fala reconhecível, então o sistema deve recusar com mensagem clara (415, 413 ou 400) sem salvar nada. | rota (fake) |
 | MAT-06 | Se o provedor de transcrição estiver indisponível ou sem cota, então o sistema deve responder 503 `TRANSCRIPTION_UNAVAILABLE` e não salvar nada. | rota (fake), unitário (groq com fetch simulado) |
-| MAT-07 | Se a pessoa atingir o limite diário de segundos de áudio transcritos, então o sistema deve responder 429 informando quando o limite reinicia. | rota (UsageService fake). **PARCIAL**: o UsageService real (contagem em `AiUsage`) não existe; este card usa a interface e o stub |
+| MAT-07 | Se a pessoa atingir o limite diário de segundos de áudio transcritos, então o sistema deve responder 429 informando quando o limite reinicia. | rota com o `UsageService` real (HOM-04) sobre o banco de teste: 429 com o limite esgotado, sem chamar o provedor |
 | MAT-08 | Se `subjectId` apontar para matéria de outra pessoa, então o sistema deve responder 404 sem transcrever e sem salvar. | rota (autorização) |
 | MAT-12 | O sistema deve dividir a transcrição em trechos indexados, gravados na mesma transação do material. | rota |
 | MAU-01 | Se a requisição chegar sem sessão válida, então o sistema deve responder 401 sem ler o arquivo nem chamar o provedor. | rota |
@@ -119,7 +119,7 @@ Cenário: matéria de outra pessoa (MAT-08)
 
 ## 7. Dependências
 
-- **Commit base (`2fbec20`, já feito):** `UsageService` (`lib/usage.ts`), `StubUsageService`, `FakeUsageService` (`test/usage-fake.ts`), `DailyLimitError` (429 `DAILY_LIMIT_REACHED`, com o horário de reinício na mensagem) e o objeto `providers` injetado por `createApp` e `buildTestApp`. As duas branches partem dele.
+- **HOM-04 (já na main):** `UsageService` real (`modules/usage/`, contagem em `AiUsage`) com a interface `UsageGate` (`verificar` e `registrar`) e `DailyLimitError` (429 `DAILY_LIMIT_REACHED`). O stub e o fake do commit base foram removidos no merge com a main (decisão 57).
 - **Dependência nova, aprovada:** `multer` na versão estável corrigida mais recente (hoje 2.5.0, MIT; a linha 1.x tem avisos de DoS e não serve) para ler `multipart/form-data` em memória (`memoryStorage`, `limits.fileSize`), e `@types/multer` (MIT, dev). Depois de instalar, rodar `npm run audit:ci`: se aparecer aviso alto ou crítico, parar e perguntar (nada entra na `tools/audit-allowlist.json` sem motivo e validade). A saída real do comando vai no PR.
 - **Sem dependência** para a assinatura: uma função própria lê os bytes iniciais (`ID3` ou frame MPEG para mp3, `ftyp` com marca M4A/mp42/isom para m4a, `RIFF....WAVE`, EBML `1A 45 DF A3` para webm, `OggS`, e `%PDF-` já preparado para MAT-02). Evita o `file-type`, que é ESM pesado e cobre muito mais do que precisamos.
 - **Groq:** `fetch` nativo do Node com `FormData` e `Blob`, sem SDK.

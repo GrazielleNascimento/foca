@@ -35,11 +35,8 @@ interface OpcoesDeRequisicao {
   corpo?: unknown;
 }
 
-export async function requisitarApi<E extends z.ZodType>(
-  caminho: string,
-  esquema: E,
-  { sinal, metodo = 'GET', corpo }: OpcoesDeRequisicao = {},
-): Promise<z.infer<E>> {
+/** Faz a requisição e devolve a resposta de sucesso; erro de rede ou da API vira ErroApi. */
+async function chamarApi(caminho: string, { sinal, metodo = 'GET', corpo }: OpcoesDeRequisicao): Promise<Response> {
   let resposta: Response;
   try {
     resposta = await fetch(`${PREFIXO_API}${caminho}`, {
@@ -56,7 +53,25 @@ export async function requisitarApi<E extends z.ZodType>(
     const erro = corpoDeErroSchema.safeParse(await lerJson(resposta));
     throw new ErroApi(erro.success ? erro.data.error.message : MENSAGEM_GENERICA);
   }
+  return resposta;
+}
 
+export async function requisitarApi<E extends z.ZodType>(
+  caminho: string,
+  esquema: E,
+  opcoes: OpcoesDeRequisicao = {},
+): Promise<z.infer<E>> {
+  const resposta = await chamarApi(caminho, opcoes);
   const dados: unknown = await resposta.json();
   return esquema.parse(dados) as z.infer<E>;
+}
+
+/** Baixa um arquivo da API (ex.: o WAV da voz natural), com os mesmos erros de `requisitarApi`. */
+export async function baixarDaApi(caminho: string, opcoes: Pick<OpcoesDeRequisicao, 'sinal'> = {}): Promise<Blob> {
+  const resposta = await chamarApi(caminho, opcoes);
+  try {
+    return await resposta.blob();
+  } catch {
+    throw new ErroApi(MENSAGEM_GENERICA);
+  }
 }

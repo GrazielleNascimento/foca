@@ -1,10 +1,13 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadConfig } from '../../lib/config.js';
 import type { PrismaClient } from '../../lib/prisma.js';
 import { LIMITE_DO_AUDIO_BYTES } from './materials.schemas.js';
 import { FakeSttProvider, step, type FakeSttStep } from '../../providers/stt/index.js';
 import { criarBancoDeTeste, type BancoDeTeste } from '../../test/banco.js';
 import { buildTestApp, como, request } from '../../test/helpers.js';
-import { FakeUsageService } from '../../test/usage-fake.js';
+import { UsageRepository } from '../usage/usage.repository.js';
+import type { TipoDeUso } from '../usage/usage.schemas.js';
+import { limitesDeUsoDaConfig, UsageService } from '../usage/usage.service.js';
 import { TAMANHO_DO_TRECHO } from './trechos.js';
 
 const BASE = '/api/v1/materials';
@@ -30,12 +33,24 @@ afterAll(async () => {
 /** Áudio mínimo: só os bytes de assinatura de um ogg, preenchidos até um tamanho qualquer. */
 const ogg = (total = 64) => Buffer.concat([Buffer.from('OggS\x00\x02', 'latin1'), Buffer.alloc(total - 6, 0x20)]);
 
-function montar(passos: FakeSttStep[] = [], limites = {}) {
+/** Usa o UsageService de verdade (banco em memória). `limites` sobrescreve só os tipos informados. */
+function montar(passos: FakeSttStep[] = [], limites: Partial<Record<TipoDeUso, number>> = {}) {
   const stt = new FakeSttProvider(passos);
-  const usage = new FakeUsageService(limites);
+  const usage = new UsageService(new UsageRepository(banco.prisma), {
+    ...limitesDeUsoDaConfig(loadConfig({ NODE_ENV: 'test' })),
+    ...limites,
+  });
   const { app } = buildTestApp({}, banco.prisma, { stt, usage });
   return { app, stt, usage };
 }
+
+/** O que foi gravado em AiUsage (soma por pessoa e tipo). */
+const registros = async () =>
+  (await banco.prisma.aiUsage.findMany({ orderBy: [{ userId: 'asc' }, { tipo: 'asc' }] })).map((r) => ({
+    userId: r.userId,
+    tipo: r.tipo,
+    quantidade: r.quantidade,
+  }));
 
 const enviar = (app: ReturnType<typeof montar>['app'], userId: string) => como(app, userId).post(`${BASE}/audio`);
 
@@ -125,20 +140,20 @@ describe('POST /materials/audio: sucesso', () => {
   });
 
   it('MAU-06: registra os segundos transcritos (arredondados para cima) no UsageService', async () => {
-    const { app, usage } = montar([step.text('Hoje vamos falar de normalização.', 95.2)]);
+    const { app } = montar([step.text('Hoje vamos falar de normalização.', 95.2)]);
     await enviar(app, 'u1').attach('arquivo', ogg(), { filename: 'a.ogg' });
-    expect(usage.registros).toEqual([{ userId: 'u1', tipo: 'segundos_transcricao', quantidade: 96 }]);
+    expect(await registros()).toEqual([{ userId: 'u1', tipo: 'segundos_transcricao', quantidade: 96 }]);
   });
 });
 
 describe('POST /materials/audio: recusas sem salvar nada', () => {
   it('MAU-01: sem sessão responde 401 sem chamar o provedor nem gastar o limite', async () => {
-    const { app, stt, usage } = montar([step.text('x', 1)]);
+    const { app, stt } = montar([step.text('x', 1)]);
     const res = await request(app).post(`${BASE}/audio`).attach('arquivo', ogg(), { filename: 'a.ogg' });
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe('UNAUTHORIZED');
     expect(stt.calls).toHaveLength(0);
-    expect(usage.registros).toHaveLength(0);
+    expect(await registros()).toHaveLength(0);
     await nadaSalvo();
   });
 
@@ -183,23 +198,23 @@ describe('POST /materials/audio: recusas sem salvar nada', () => {
   ])(
     'MAT-05: transcrição %s responde 400 NO_SPEECH_DETECTED, registra os segundos e não salva',
     async (_nome, texto) => {
-      const { app, usage } = montar([step.text(texto, 7.5)]);
+      const { app } = montar([step.text(texto, 7.5)]);
       const res = await enviar(app, 'u1').attach('arquivo', ogg(), { filename: 'silencio.ogg' });
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('NO_SPEECH_DETECTED');
       // A Groq gastou a cota mesmo sem fala (decisão 3 da spec).
-      expect(usage.registros).toEqual([{ userId: 'u1', tipo: 'segundos_transcricao', quantidade: 8 }]);
+      expect(await registros()).toEqual([{ userId: 'u1', tipo: 'segundos_transcricao', quantidade: 8 }]);
       await nadaSalvo();
     },
   );
 
   it('MAT-06: provedor fora do ar responde 503 TRANSCRIPTION_UNAVAILABLE e não salva nem registra uso', async () => {
-    const { app, usage } = montar([step.error(new Error('Groq 429 gsk_segredo'))]);
+    const { app } = montar([step.error(new Error('Groq 429 gsk_segredo'))]);
     const res = await enviar(app, 'u1').attach('arquivo', ogg(), { filename: 'a.ogg' });
     expect(res.status).toBe(503);
     expect(res.body.error.code).toBe('TRANSCRIPTION_UNAVAILABLE');
     expect(JSON.stringify(res.body)).not.toContain('gsk_segredo');
-    expect(usage.registros).toHaveLength(0);
+    expect(await registros()).toHaveLength(0);
     await nadaSalvo();
   });
 
@@ -211,6 +226,8 @@ describe('POST /materials/audio: recusas sem salvar nada', () => {
     expect(res.body.error.code).toBe('DAILY_LIMIT_REACHED');
     expect(res.body.error.message).toMatch(/reinicia em \d{2}\/\d{2}\/\d{4} às \d{2}:\d{2}/);
     expect(stt.calls).toHaveLength(0);
+    // O 429 não consome nada: o total do dia continua o que já estava gravado.
+    expect(await registros()).toEqual([{ userId: 'u1', tipo: 'segundos_transcricao', quantidade: 3600 }]);
     await nadaSalvo();
   });
 
@@ -231,13 +248,13 @@ describe('POST /materials/audio: recusas sem salvar nada', () => {
   });
 
   it('MAT-08: matéria de outra pessoa responde 404 sem transcrever e sem salvar', async () => {
-    const { app, stt, usage } = montar([step.text('x', 1)]);
+    const { app, stt } = montar([step.text('x', 1)]);
     const materia = await banco.prisma.subject.create({ data: { userId: 'u1', nome: 'Redes', cor: '#112233' } });
     const res = await enviar(app, 'u2').field('subjectId', materia.id).attach('arquivo', ogg(), { filename: 'a.ogg' });
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('NOT_FOUND');
     expect(stt.calls).toHaveLength(0);
-    expect(usage.registros).toHaveLength(0);
+    expect(await registros()).toHaveLength(0);
     await nadaSalvo();
   });
 
@@ -259,14 +276,14 @@ describe('POST /materials/audio: recusas sem salvar nada', () => {
   });
 
   it('MAU-02: título com mais de 200 caracteres responde 400 VALIDATION_ERROR sem chamar o provedor', async () => {
-    const { app, stt, usage } = montar([step.text('x', 1)]);
+    const { app, stt } = montar([step.text('x', 1)]);
     const res = await enviar(app, 'u1')
       .field('titulo', 'a'.repeat(201))
       .attach('arquivo', ogg(), { filename: 'a.ogg' });
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ error: { code: 'VALIDATION_ERROR', message: 'Dados inválidos: titulo.' } });
     expect(stt.calls).toHaveLength(0);
-    expect(usage.registros).toHaveLength(0);
+    expect(await registros()).toHaveLength(0);
     await nadaSalvo();
   });
 
@@ -324,7 +341,7 @@ describe('POST /materials/audio: recusas sem salvar nada', () => {
 
 describe('POST /materials/audio: registro da rota', () => {
   it('MAT-04: sem provedor de transcrição configurado a rota não é registrada (404)', async () => {
-    const { app } = buildTestApp({}, banco.prisma, { usage: new FakeUsageService() });
+    const { app } = buildTestApp({}, banco.prisma);
     const res = await como(app, 'u1').post(`${BASE}/audio`).attach('arquivo', ogg(), { filename: 'a.ogg' });
     expect(res.status).toBe(404);
   });

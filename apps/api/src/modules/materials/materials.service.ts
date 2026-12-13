@@ -1,7 +1,7 @@
 import { NoSpeechDetectedError, NotFoundError } from '../../lib/errors.js';
-import type { UsageService } from '../../lib/usage.js';
 import type { ArquivoEnviado } from '../../middlewares/upload.js';
 import type { SttProvider } from '../../providers/stt/index.js';
+import type { UsageGate } from '../usage/usage.service.js';
 import type { MaterialsRepository } from './materials.repository.js';
 import type {
   CriarMaterialAudioInput,
@@ -17,7 +17,7 @@ import { dividirEmTrechos } from './trechos.js';
 /** Dependências do áudio (MAR-03). Sem elas, o service só atende texto. */
 export interface AudioDeps {
   stt: SttProvider;
-  usage: UsageService;
+  usage: UsageGate;
 }
 
 const MAX_TITULO = 200;

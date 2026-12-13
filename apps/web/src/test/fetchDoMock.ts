@@ -33,8 +33,8 @@ export function instalarFetchDoMock(handlersBase: HttpHandler[]) {
 
   return {
     /** Responde antes dos handlers base até `limparHandlers` (ex.: forçar um erro). */
-    usarHandler(handler: HttpHandler) {
-      extras = [handler];
+    usarHandler(...handlers: HttpHandler[]) {
+      extras = handlers;
     },
     limparHandlers() {
       extras = [];

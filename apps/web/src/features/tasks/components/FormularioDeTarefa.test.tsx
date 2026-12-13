@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { criarSessaoNoMock, handlersDeAuth } from '@/lib/mocks/auth';
 import { handlersDeTarefas } from '@/lib/mocks/tarefas';
 import { instalarFetchDoMock } from '@/test/fetchDoMock';
+import { instalarDitado } from '@/test/voz';
 import type { Materia } from '../types/tarefa';
 import { FormularioDeTarefa } from './FormularioDeTarefa';
 
@@ -34,7 +35,7 @@ function renderizar(props: Partial<React.ComponentProps<typeof FormularioDeTaref
   );
 }
 
-const MATEMATICA: Materia = { id: 'materia-1', name: 'Matemática', color: '#4F46E5' };
+const MATEMATICA: Materia = { id: 'materia-1', nome: 'Matemática', cor: '#4F46E5' };
 
 describe('FormularioDeTarefa', () => {
   it('TAR-05: valida título obrigatório', async () => {
@@ -153,5 +154,26 @@ describe('FormularioDeTarefa', () => {
 
     expect(tituloInput).toHaveValue('Tarefa importante');
     expect(prazoDia).toHaveValue('25/12/2026');
+  });
+
+  it('MAT-11: o ditado escreve no título, depois do que já foi digitado', async () => {
+    const ditado = instalarDitado();
+    const usuario = userEvent.setup();
+    renderizar();
+    const titulo = screen.getByLabelText('Título *');
+    await usuario.type(titulo, 'Estudar');
+
+    await usuario.click(screen.getByRole('button', { name: 'Ditar no campo Título' }));
+    act(() => {
+      ditado.reconhecimento.falar('derivadas parciais');
+    });
+
+    expect(titulo).toHaveValue('Estudar derivadas parciais');
+  });
+
+  it('AV-10: sem SpeechRecognition no navegador, o título não tem botão de ditado', () => {
+    renderizar();
+
+    expect(screen.queryByRole('button', { name: /Ditar/ })).not.toBeInTheDocument();
   });
 });

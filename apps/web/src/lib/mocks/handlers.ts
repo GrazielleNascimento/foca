@@ -1,5 +1,7 @@
 import type { HttpHandler } from 'msw';
+import { handlersDeAudio } from './audio';
 import { handlersDeAuth } from './auth';
+import { handlersDeFoco } from './foco';
 import { handlersDeTarefas } from './tarefas';
 
 /**
@@ -12,4 +14,8 @@ export const handlers: HttpHandler[] = [
   ...handlersDeAuth,
   // TODO(GRA-03): remover quando a API de matérias e tarefas entrar.
   ...handlersDeTarefas,
+  // GRA-06: sai junto com handlersDeAuth, quando os e2e do front usarem a API real.
+  ...handlersDeFoco,
+  // GRA-09: idem.
+  ...handlersDeAudio,
 ];
