@@ -54,6 +54,7 @@ Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda
 - apps/api/src/agent: loop.ts (genérico), definitions/ (planejador.ts, conteudos.ts), tools/ (um arquivo por tool), prompts/
 - e2e/: Playwright da pilha real (playwright.config.ts, support/ com fixtures, trava do banco e limpeza, tests/ com os specs). Os e2e do front com mock ficam em apps/web/e2e
 - apps/api/src/providers: llm/, stt/, tts/, cada um com implementação fake
+- evals/: runner (`run.ts`), `casos/` por agente, `fixtures.ts` com os dados fixos e `executar.ts` (um executor por agente). O `executar.test.ts` roda no `npm test` com o provedor fake. Guia em docs/agentes/evals.md
 - apps/docs: Docusaurus; só configuração, o conteúdo vem de docs/ e specs/
 - specs/: critérios de aceite em EARS com IDs
 - evals/, e2e/, docs/ (inclui agentes/ e adr/)
