@@ -1,4 +1,4 @@
-# ADR 0001: Gemini como provedor de IA, atrás de uma camada de adaptação
+# ADR 0001: Provedor de IA atrás de uma camada de adaptação (Groq por padrão, Gemini como alternativa)
 
 - Status: aceita
 - Data: 01/12/2026
@@ -8,6 +8,7 @@
 O produto precisa de um LLM para resumos e para o Agente Planejador, com custo zero. A rubrica exige function calling (tools), structured output, modelo e provedor configuráveis por variável de ambiente, e evals rodando no CI. Testes automatizados não podem depender de cota de API nem dar resultados diferentes a cada execução.
 
 ## Decisão
+- **Atualização de 13/12/2026 (decisão 60):** o provedor padrão de texto passou a ser a Groq (`AI_PROVIDER=groq`, modelo `openai/gpt-oss-120b`), chamada por `fetch`. O Gemini continua disponível por `AI_PROVIDER=gemini` e segue como a voz natural. O texto original abaixo registra a escolha inicial.
 - Usar o Google Gemini no plano gratuito do AI Studio, pelo SDK oficial, com AI_MODEL=gemini-3.5-flash como padrão inicial.
 - Toda chamada passa pela interface LlmProvider (apps/api/src/providers/llm/), com as implementações gemini, groq e fake (a groq entrou em 13/12/2026, ver decisão 63).
 - O provedor é escolhido por AI_PROVIDER. Testes unitários e e2e usam fake; os evals usam o provedor real.

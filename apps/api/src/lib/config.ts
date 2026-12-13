@@ -42,7 +42,7 @@ const envSchema = z
     // Monitoramento de erros (plano gratuito do Sentry). Sem valor, o envio fica desligado.
     SENTRY_DSN: opcional(z.url()),
     // IA de texto (providers/llm). A chave do Gemini só é exigida ao criar o provedor, não ao subir a API.
-    AI_PROVIDER: z.enum(['gemini', 'groq', 'fake']).default('gemini'),
+    AI_PROVIDER: z.enum(['gemini', 'groq', 'fake']).default('groq'),
     // Sem AI_MODEL, vale o modelo padrão do provedor escolhido (MODELO_PADRAO_DA_IA).
     AI_MODEL: opcional(z.string().min(1)),
     GEMINI_API_KEY: opcional(z.string().min(1)),
