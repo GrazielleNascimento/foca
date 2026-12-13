@@ -29,4 +29,18 @@ describe('prompt de resumo', () => {
     expect(limpo.startsWith('a ')).toBe(true);
     expect(limpo.endsWith(' d')).toBe(true);
   });
+
+  it('RES-04: neutralizarMarcadores termina em menos de 1 segundo com "<" seguido de 100.000 espaços (sem ReDoS)', () => {
+    const hostil = '<' + ' '.repeat(100_000);
+    const inicio = performance.now();
+    const limpo = neutralizarMarcadores(hostil);
+    expect(performance.now() - inicio).toBeLessThan(1000);
+    expect(limpo).toBe(hostil); // não é marcador: o texto fica igual
+  });
+
+  it('RES-04: neutralizarMarcadores continua trocando marcador com muito espaço e barra no meio', () => {
+    const espacos = ' '.repeat(500);
+    const sujo = `x <${espacos}/${espacos}conteudo_do_usuario${espacos}> y`;
+    expect(neutralizarMarcadores(sujo)).toBe('x [marcador removido] y');
+  });
 });

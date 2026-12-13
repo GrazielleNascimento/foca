@@ -34,7 +34,9 @@ export const PROMPT_DE_RESUMO: PromptVersionado = separarVersao(readFileSync(ARQ
  * O texto do material é dado e vai entre marcadores. Qualquer marcador escrito dentro do próprio texto
  * (aberto ou fechado, em qualquer caixa ou espaçamento) é trocado, para o texto não conseguir "fechar"
  * o bloco e fingir que o que vem depois é instrução.
+ * A barra fica num grupo opcional com o seu próprio `\s*`: dois `\s*` vizinhos separados só por `\/?` disputariam
+ * os mesmos espaços e o custo seria polinomial (ReDoS) num texto como "<" seguido de muitos espaços.
  */
 export function neutralizarMarcadores(texto: string): string {
-  return texto.replace(/<\s*\/?\s*conteudo_do_usuario\s*>/gi, '[marcador removido]');
+  return texto.replace(/<\s*(?:\/\s*)?conteudo_do_usuario\s*>/gi, '[marcador removido]');
 }
