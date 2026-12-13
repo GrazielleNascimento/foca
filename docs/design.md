@@ -185,7 +185,7 @@ Cada aba resolve uma parte do fluxo de estudo. A referência do APROVADO serve d
 | Planejar | Chat com o Agente Planejador e cartão de proposta | Proposta com Confirmar e Rejeitar (HOM-08) |
 | Conteúdos | Chat com o Agente de Conteúdos e cartões de resumo e áudio | Cartões criados pelo agente (MAR-09) |
 
-Nas abas Materiais, Planejar e Conteúdos, o estado inicial da base é uma página vazia com o nome da aba (FRO-03).
+Nas abas ainda sem tela (Planejar e Conteúdos), o estado inicial da base é uma página vazia com o nome da aba (FRO-03). A aba Materiais passou a ter tela no MAR-06.
 
 ---
 

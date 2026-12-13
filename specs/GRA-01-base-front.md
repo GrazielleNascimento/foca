@@ -20,7 +20,7 @@ Esta base não tem tela de negócio. As abas Materiais, Planejar e Conteúdos fi
 |---|---|---|
 | FRO-01 | O sistema deve mostrar um layout com as abas Tarefas, Foco, Materiais, Planejar e Conteúdos, nesta ordem. | componente |
 | FRO-02 | Quando a pessoa selecionar uma aba, o sistema deve mostrar o conteúdo dessa aba e marcá-la como selecionada. | componente |
-| FRO-03 | Quando a pessoa abrir a aba Materiais, Planejar ou Conteúdos, o sistema deve mostrar uma página vazia com o nome da aba e a indicação de que a funcionalidade chega em breve. | componente |
+| FRO-03 | Quando a pessoa abrir uma aba ainda sem tela (hoje Planejar e Conteúdos; Materiais ganhou tela no MAR-06), o sistema deve mostrar uma página vazia com o nome da aba e a indicação de que a funcionalidade chega em breve. | componente |
 | FRO-04 | O sistema deve enviar as requisições à API com cookies, no prefixo `/api/v1`. | unitário |
 | FRO-05 | Se a API responder com erro no formato `{ "error": { "code", "message" } }`, então o sistema deve mostrar a mensagem recebida. | unitário |
 | FRO-06 | Se a API responder com erro fora desse formato, ou se a requisição falhar sem resposta, então o sistema deve mostrar uma mensagem genérica, sem detalhes técnicos. | unitário |
