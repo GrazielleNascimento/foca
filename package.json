@@ -31,6 +31,9 @@
     "test:e2e:real": "playwright test -c e2e/playwright.config.ts",
     "audit:ci": "node tools/audit.mjs"
   },
+  "overrides": {
+    "zod": "4.6.7"
+  },
   "devDependencies": {
     "@commitlint/cli": "~21.3.0",
     "@commitlint/lint": "~21.3.0",

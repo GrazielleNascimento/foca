@@ -128,6 +128,7 @@ Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda
 - Chamar Groq ou Gemini fora de apps/api/src/providers
 - Adicionar serviço ou dependência paga
 - Atualizar o Prisma para a versão 8 (o adaptador do Better Auth não suporta)
+- Subir o Zod só em um app: a versão é exata (`4.6.7`) em `apps/api`, `apps/web` e no `overrides` do `package.json` da raiz. Para atualizar, mude os três no mesmo PR
 
 ## Mock da API para o front
 - Para rodar o front sem o back: copie `apps/web/.env.example` para `apps/web/.env.local` e defina `VITE_USAR_MOCK=true`. Depois, `npm run dev`.
