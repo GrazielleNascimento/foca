@@ -53,12 +53,54 @@ async function main() {
 
       await tx.task.createMany({
         data: [
-          { userId, titulo: 'Lista de exercícios de normalização', subjectId: bd!.id, prazo: emDias(2), dataPlanejada: emDias(1), duracaoEstimadaMin: 90 },
-          { userId, titulo: 'Revisar modelo OSI', subjectId: redes!.id, prazo: emDias(4), dataPlanejada: emDias(3), duracaoEstimadaMin: 60, status: 'em_andamento' },
-          { userId, titulo: 'Prova de Banco de Dados', subjectId: bd!.id, prazo: emDias(6, 19), dataPlanejada: emDias(6, 19), duracaoEstimadaMin: 120 },
-          { userId, titulo: 'Implementar busca binária', subjectId: algoritmos!.id, prazo: emDias(3), duracaoEstimadaMin: 45 },
-          { userId, titulo: 'Ler capítulo 2 de Redes', subjectId: redes!.id, prazo: emDias(-1), dataPlanejada: emDias(-1), duracaoEstimadaMin: 40, status: 'concluida' },
-          { userId, titulo: 'Resumo da aula 5 de Algoritmos', subjectId: algoritmos!.id, dataPlanejada: emDias(2), duracaoEstimadaMin: 30 },
+          {
+            userId,
+            titulo: 'Lista de exercícios de normalização',
+            subjectId: bd!.id,
+            prazo: emDias(2),
+            dataPlanejada: emDias(1),
+            duracaoEstimadaMin: 90,
+          },
+          {
+            userId,
+            titulo: 'Revisar modelo OSI',
+            subjectId: redes!.id,
+            prazo: emDias(4),
+            dataPlanejada: emDias(3),
+            duracaoEstimadaMin: 60,
+            status: 'em_andamento',
+          },
+          {
+            userId,
+            titulo: 'Prova de Banco de Dados',
+            subjectId: bd!.id,
+            prazo: emDias(6, 19),
+            dataPlanejada: emDias(6, 19),
+            duracaoEstimadaMin: 120,
+          },
+          {
+            userId,
+            titulo: 'Implementar busca binária',
+            subjectId: algoritmos!.id,
+            prazo: emDias(3),
+            duracaoEstimadaMin: 45,
+          },
+          {
+            userId,
+            titulo: 'Ler capítulo 2 de Redes',
+            subjectId: redes!.id,
+            prazo: emDias(-1),
+            dataPlanejada: emDias(-1),
+            duracaoEstimadaMin: 40,
+            status: 'concluida',
+          },
+          {
+            userId,
+            titulo: 'Resumo da aula 5 de Algoritmos',
+            subjectId: algoritmos!.id,
+            dataPlanejada: emDias(2),
+            duracaoEstimadaMin: 30,
+          },
         ],
       });
 
@@ -121,7 +163,11 @@ async function main() {
           materialId: normalizacao.id,
           titulo: 'Resumo: normalização',
           resumo: 'A normalização reduz a redundância das tabelas por meio de formas normais sucessivas.',
-          pontosChave: ['1FN: valores atômicos', '2FN: sem dependência parcial da chave', '3FN: sem dependência transitiva'],
+          pontosChave: [
+            '1FN: valores atômicos',
+            '2FN: sem dependência parcial da chave',
+            '3FN: sem dependência transitiva',
+          ],
           perguntasRevisao: ['Qual anomalia a normalização evita?', 'O que diferencia a 2FN da 3FN?'],
         },
       });

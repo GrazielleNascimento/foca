@@ -41,7 +41,12 @@ export function idDaPessoaNaSessao(): string | undefined {
 /** Cria a conta (se não existir) e a sessão direto no mock, sem passar pela tela. Para testes. */
 export function criarSessaoNoMock(email: string): string {
   const contas = lerContas();
-  const conta = contas[email] ?? { id: `usuario-${String(Object.keys(contas).length + 1)}`, email, senha: 'senha-de-teste', name: email };
+  const conta = contas[email] ?? {
+    id: `usuario-${String(Object.keys(contas).length + 1)}`,
+    email,
+    senha: 'senha-de-teste',
+    name: email,
+  };
   localStorage.setItem(CHAVE_CONTAS, JSON.stringify({ ...contas, [email]: conta }));
   localStorage.setItem(CHAVE_SESSAO, email);
   return conta.id;
@@ -49,7 +54,15 @@ export function criarSessaoNoMock(email: string): string {
 
 function usuarioDe(conta: Conta) {
   const agora = new Date().toISOString();
-  return { id: conta.id, email: conta.email, name: conta.name, emailVerified: false, image: null, createdAt: agora, updatedAt: agora };
+  return {
+    id: conta.id,
+    email: conta.email,
+    name: conta.name,
+    emailVerified: false,
+    image: null,
+    createdAt: agora,
+    updatedAt: agora,
+  };
 }
 
 function sessaoDe(conta: Conta) {
@@ -86,7 +99,12 @@ export const handlersDeAuth: HttpHandler[] = [
     if (contas[email]) {
       return erro(422, 'USER_ALREADY_EXISTS', 'User already exists');
     }
-    const conta: Conta = { id: `usuario-${String(Object.keys(contas).length + 1)}`, email, senha, name: corpo.name ?? email };
+    const conta: Conta = {
+      id: `usuario-${String(Object.keys(contas).length + 1)}`,
+      email,
+      senha,
+      name: corpo.name ?? email,
+    };
     localStorage.setItem(CHAVE_CONTAS, JSON.stringify({ ...contas, [email]: conta }));
     localStorage.setItem(CHAVE_SESSAO, email);
     return HttpResponse.json({ token: sessaoDe(conta).token, user: usuarioDe(conta) });
