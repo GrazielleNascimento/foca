@@ -5,7 +5,8 @@
 
 // Endereço da política no site da documentação (GitHub Pages). Pode ser trocado por VITE_URL_PRIVACIDADE.
 export const URL_DA_POLITICA =
-  (import.meta.env.VITE_URL_PRIVACIDADE as string | undefined) || 'https://graziellenascimento.github.io/foca/privacidade';
+  (import.meta.env.VITE_URL_PRIVACIDADE as string | undefined) ||
+  'https://graziellenascimento.github.io/foca/privacidade';
 
 export const URL_PRIVACIDADE_GOOGLE = 'https://ai.google.dev/gemini-api/terms';
 export const URL_PRIVACIDADE_GROQ = 'https://groq.com/privacy-policy';

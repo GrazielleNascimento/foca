@@ -2,6 +2,7 @@ import type { HttpHandler } from 'msw';
 import { handlersDeAudio } from './audio';
 import { handlersDeAuth } from './auth';
 import { handlersDeFoco } from './foco';
+import { handlersDeMateriais } from './materiais';
 import { handlersDeTarefas } from './tarefas';
 
 /**
@@ -18,4 +19,6 @@ export const handlers: HttpHandler[] = [
   ...handlersDeFoco,
   // GRA-09: idem.
   ...handlersDeAudio,
+  // MAR-06: materiais e resumos (botão Resumir). Sai quando os e2e do front usarem a API real.
+  ...handlersDeMateriais,
 ];

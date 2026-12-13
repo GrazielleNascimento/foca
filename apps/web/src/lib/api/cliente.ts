@@ -4,13 +4,31 @@ export const MENSAGEM_GENERICA = 'Não foi possível concluir a ação. Tente de
 
 const PREFIXO_API = '/api/v1';
 
+export const MENSAGEM_TEMPO_ESGOTADO = 'O servidor demorou para responder. Tente de novo.';
+
+export interface DetalhesDoErro {
+  /** Status HTTP da resposta. Ausente quando não houve resposta (rede ou tempo esgotado). */
+  status?: number;
+  /** `error.code` do corpo padrão da API (ex.: DAILY_LIMIT_REACHED), quando veio. */
+  codigo?: string;
+}
+
 export class ErroApi extends Error {
   readonly mensagem: string;
+  readonly status: number | undefined;
+  readonly codigo: string | undefined;
 
-  constructor(mensagem: string) {
+  constructor(mensagem: string, detalhes: DetalhesDoErro = {}) {
     super(mensagem);
     this.name = 'ErroApi';
     this.mensagem = mensagem;
+    this.status = detalhes.status;
+    this.codigo = detalhes.codigo;
+  }
+
+  /** Não houve resposta da API: o servidor pode ter feito o trabalho mesmo assim. */
+  get semResposta(): boolean {
+    return this.status === undefined;
   }
 }
 
@@ -51,7 +69,10 @@ async function chamarApi(caminho: string, { sinal, metodo = 'GET', corpo }: Opco
 
   if (!resposta.ok) {
     const erro = corpoDeErroSchema.safeParse(await lerJson(resposta));
-    throw new ErroApi(erro.success ? erro.data.error.message : MENSAGEM_GENERICA);
+    throw new ErroApi(erro.success ? erro.data.error.message : MENSAGEM_GENERICA, {
+      status: resposta.status,
+      ...(erro.success ? { codigo: erro.data.error.code } : {}),
+    });
   }
   return resposta;
 }
@@ -63,7 +84,31 @@ export async function requisitarApi<E extends z.ZodType>(
 ): Promise<z.infer<E>> {
   const resposta = await chamarApi(caminho, opcoes);
   const dados: unknown = await resposta.json();
-  return esquema.parse(dados) as z.infer<E>;
+  return esquema.parse(dados);
+}
+
+/**
+ * Roda a chamada e, se passar de `limiteMs`, cancela o sinal e rejeita com ErroApi sem status (como a falta de
+ * resposta). Para ações que não passam por `useRequisicao` (que já tem o seu limite de 90 segundos).
+ */
+export function comLimiteDeTempo<T>(executar: (sinal: AbortSignal) => Promise<T>, limiteMs: number): Promise<T> {
+  const controle = new AbortController();
+  return new Promise<T>((resolver, rejeitar) => {
+    const limite = setTimeout(() => {
+      controle.abort();
+      rejeitar(new ErroApi(MENSAGEM_TEMPO_ESGOTADO));
+    }, limiteMs);
+    executar(controle.signal).then(
+      (dados) => {
+        clearTimeout(limite);
+        resolver(dados);
+      },
+      (erro: unknown) => {
+        clearTimeout(limite);
+        rejeitar(erro instanceof Error ? erro : new ErroApi(MENSAGEM_GENERICA));
+      },
+    );
+  });
 }
 
 /** Baixa um arquivo da API (ex.: o WAV da voz natural), com os mesmos erros de `requisitarApi`. */

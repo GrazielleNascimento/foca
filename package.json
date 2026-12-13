@@ -32,7 +32,8 @@
     "audit:ci": "node tools/audit.mjs"
   },
   "overrides": {
-    "vite": "8.4.2"
+    "vite": "8.4.2",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@commitlint/cli": "~21.3.0",

@@ -22,20 +22,13 @@ describe('cliente da API', () => {
 
     await requisitarApi('/tarefas', ESQUEMA_QUALQUER);
 
-    expect(fetchSimulado).toHaveBeenCalledWith(
-      '/api/v1/tarefas',
-      expect.objectContaining({ credentials: 'include' }),
-    );
+    expect(fetchSimulado).toHaveBeenCalledWith('/api/v1/tarefas', expect.objectContaining({ credentials: 'include' }));
   });
 
   it('FRO-05: quando a API responde erro no formato padrão, mostra a mensagem recebida', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(() =>
-        Promise.resolve(
-          respostaJson({ error: { code: 'VALIDACAO', message: 'Título obrigatório.' } }, 400),
-        ),
-      ),
+      vi.fn(() => Promise.resolve(respostaJson({ error: { code: 'VALIDACAO', message: 'Título obrigatório.' } }, 400))),
     );
 
     const resultado = requisitarApi('/tarefas', ESQUEMA_QUALQUER);
@@ -56,7 +49,10 @@ describe('cliente da API', () => {
   });
 
   it('FRO-06: quando a requisição falha sem resposta, mostra mensagem genérica', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))),
+    );
 
     await expect(requisitarApi('/tarefas', ESQUEMA_QUALQUER)).rejects.toMatchObject({
       mensagem: MENSAGEM_GENERICA,

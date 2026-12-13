@@ -19,7 +19,7 @@ type Campo = 'email' | 'senha';
 type Erros = Partial<Record<Campo, string>>;
 
 const esquemaDeEntrada = z.object({
-  email: z.string().trim().min(1, 'Informe o e-mail.').email('Informe um e-mail válido.'),
+  email: z.string().trim().min(1, 'Informe o e-mail.').pipe(z.email('Informe um e-mail válido.')),
   senha: z.string().min(1, 'Informe a senha.'),
 });
 
@@ -46,7 +46,7 @@ export function FormularioDeAcesso({ modo, aoEnviar }: PropsFormulario) {
     });
 
     if (!resultado.success) {
-      const campos = resultado.error.flatten().fieldErrors;
+      const campos = z.flattenError(resultado.error).fieldErrors;
       const novos: Erros = { email: campos.email?.[0], senha: campos.senha?.[0] };
       setErros(novos);
       (novos.email ? refEmail : refSenha).current?.focus();
