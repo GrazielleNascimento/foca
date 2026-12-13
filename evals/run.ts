@@ -38,7 +38,7 @@ async function main(): Promise<number> {
     return 1;
   }
 
-  console.log(`Evals com ${config.AI_PROVIDER} (${config.AI_MODEL}): ${casos.length} caso(s)\n`);
+  console.log(`Executando ${casos.length} caso(s) de eval\n`);
   const banco = await criarBancoDeTeste();
   const llm = createLlmProvider(config);
   const resultados: ResultadoDoCaso[] = [];
