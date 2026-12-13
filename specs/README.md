@@ -34,6 +34,7 @@ Cada critério tem um ID (ex.: TAR-04). Todo teste que valida um critério come�
 | ANI-04-ci-e-protecao.md | CI, proteção da main e revisor por agente (tarefa ANI-04) | CI |
 | MAR-01-materiais-texto.md | API de materiais de texto (tarefa MAR-01): rotas, trechos indexados e autorização | MMT |
 | MAR-06-resumos.md | Resumos de materiais (tarefa MAR-06): SummaryService, rotas e prompt versionado | RES |
+| MAR-02-upload-pdf.md | PDF em material (tarefa MAR-02): extração de texto em memória, limites de 5 MB e 30 páginas | MPD |
 | MAR-03-transcricao-audio.md | Transcrição de áudio em material (tarefa MAR-03): provedor STT, upload em memória e limite diário | MAU |
 | tarefas.md | Login e tarefas | TAR |
 | foco.md | Timer de foco | FOC |
