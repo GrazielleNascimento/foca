@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 const vazioParaUndefined = (valor: unknown) => (valor === '' ? undefined : valor);
 const opcional = <T extends z.ZodType>(schema: T) => z.preprocess(vazioParaUndefined, schema.optional());
+/** Limite diário de uso: inteiro de 0 para cima (0 desliga o recurso). */
+const limite = (padrao: number) => z.coerce.number().int().min(0).default(padrao);
 
 const envSchema = z
   .object({
@@ -25,6 +27,12 @@ const envSchema = z
     AI_PROVIDER: z.enum(['gemini', 'fake']).default('gemini'),
     AI_MODEL: z.string().min(1).default('gemini-3.5-flash'),
     GEMINI_API_KEY: opcional(z.string().min(1)),
+    // Limites diários por pessoa, aplicados pelo UsageService. Valores iniciais de docs/agentes/visao-geral.md.
+    PLANNER_DAILY_LIMIT: limite(20),
+    CONTENT_DAILY_LIMIT: limite(20),
+    SUMMARY_DAILY_LIMIT: limite(10),
+    TRANSCRIPTION_DAILY_SECONDS: limite(3600),
+    TTS_DAILY_CHARS: limite(15000),
     // Agentes (docs/agentes/visao-geral.md)
     PLANNER_MAX_ITERATIONS: z.coerce.number().int().min(1).max(50).default(6),
     CONTENT_MAX_ITERATIONS: z.coerce.number().int().min(1).max(50).default(8),
