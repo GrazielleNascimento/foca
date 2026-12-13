@@ -84,7 +84,7 @@ export async function requisitarApi<E extends z.ZodType>(
 ): Promise<z.infer<E>> {
   const resposta = await chamarApi(caminho, opcoes);
   const dados: unknown = await resposta.json();
-  return esquema.parse(dados) as z.infer<E>;
+  return esquema.parse(dados);
 }
 
 /**

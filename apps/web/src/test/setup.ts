@@ -28,7 +28,11 @@ function criarStorageEmMemoria(): Storage {
 // O tipo diz que `localStorage` sempre existe, mas no Node 25 ou mais novo ele pode ser `undefined`.
 const storageGlobal = (globalThis as { localStorage?: Storage }).localStorage;
 if (typeof storageGlobal?.clear !== 'function') {
-  Object.defineProperty(globalThis, 'localStorage', { value: criarStorageEmMemoria(), configurable: true, writable: true });
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: criarStorageEmMemoria(),
+    configurable: true,
+    writable: true,
+  });
 }
 
 // O jsdom não implementa matchMedia. Por padrão, o sistema simulado usa o tema claro.
