@@ -1,24 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
-import { ErroApi, MENSAGEM_GENERICA } from './cliente';
+import { ErroApi, MENSAGEM_GENERICA, MENSAGEM_TEMPO_ESGOTADO } from './cliente';
 
 const TEMPO_LIMITE_MS = 90_000;
-const MENSAGEM_TEMPO_ESGOTADO = 'O servidor demorou para responder. Tente de novo.';
 
 export type EstadoRequisicao<T> =
-  | { status: 'carregando' }
-  | { status: 'sucesso'; dados: T }
-  | { status: 'erro'; mensagem: string };
+  { status: 'carregando' } | { status: 'sucesso'; dados: T } | { status: 'erro'; mensagem: string };
 
 function mensagemDe(erro: unknown): string {
   return erro instanceof ErroApi ? erro.mensagem : MENSAGEM_GENERICA;
 }
 
 /** Roda a requisição e rejeita com a mensagem de tempo esgotado se passar de 90 segundos. */
-function executarComLimite<T>(
-  executar: (sinal: AbortSignal) => Promise<T>,
-  sinalExterno: AbortSignal,
-): Promise<T> {
+function executarComLimite<T>(executar: (sinal: AbortSignal) => Promise<T>, sinalExterno: AbortSignal): Promise<T> {
   const controle = new AbortController();
 
   return new Promise<T>((resolver, rejeitar) => {
