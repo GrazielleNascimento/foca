@@ -60,3 +60,10 @@ export interface MaterialDePdfCriado extends MaterialCriado {
 export interface MaterialDetalhe extends MaterialCriado {
   textoCompleto: string;
 }
+
+/** Trecho devolvido pela busca por texto completo. */
+export interface TrechoEncontrado {
+  materialId: string;
+  titulo: string;
+  texto: string;
+}
