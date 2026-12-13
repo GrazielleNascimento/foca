@@ -1,6 +1,8 @@
 import type { FiltroDeTarefas, ResultadoDaBusca } from '../../modules/tasks/tasks.schemas.js';
 import type { GerarResumoInput } from '../../modules/summaries/summary.service.js';
 import type { ResumoSalvo } from '../../modules/summaries/summaries.schemas.js';
+import type { MaterialResumo, TrechoEncontrado } from '../../modules/materials/materials.schemas.js';
+import type { PropostaCriada, PropostaInput } from '../../modules/proposals/proposals.schemas.js';
 import type { ToolContext } from './define-tool.js';
 
 /**
@@ -39,6 +41,41 @@ export interface FocoParaTools {
  */
 export interface ResumosParaTools {
   gerar(userId: string, input: GerarResumoInput, signal?: AbortSignal): Promise<ResumoSalvo>;
+}
+
+/** Material como a tool `listar_materiais` o recebe do service (sem o texto, com matéria e tamanho). */
+export interface MaterialParaTools extends MaterialResumo {
+  materia: string | null;
+  caracteres: number;
+}
+
+/**
+ * Contrato que o MaterialsService (MAR-01) cumpre para as tools de leitura de materiais (MAR-05).
+ * `inicio` e `fim` são instantes UTC (`fim` exclusivo). Tudo filtra pelo `userId`; material de outra pessoa é NOT_FOUND.
+ */
+export interface MateriaisParaTools {
+  listarParaAgente(
+    userId: string,
+    filtro: { inicio?: Date; fim?: Date; tipo?: MaterialResumo['tipo']; materia?: string },
+    limite: number,
+  ): Promise<{ itens: MaterialParaTools[]; total: number }>;
+  lerParte(
+    userId: string,
+    id: string,
+    parte: number,
+    tamanhoDaParte: number,
+  ): Promise<{ titulo: string; tipo: MaterialResumo['tipo']; parte: number; totalDePartes: number; texto: string }>;
+  buscarTrechos(
+    userId: string,
+    consulta: string,
+    materialId: string | undefined,
+    limite: number,
+  ): Promise<TrechoEncontrado[]>;
+}
+
+/** Contrato que o ProposalsService cumpre para a tool `propor_plano`: salva uma proposta pendente, sem alterar tarefas. */
+export interface PropostasParaTools {
+  criar(userId: string, runId: string, input: PropostaInput): Promise<PropostaCriada>;
 }
 
 /**

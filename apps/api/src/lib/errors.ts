@@ -40,6 +40,13 @@ export class NotFoundError extends AppError {
   }
 }
 
+/** O recurso existe, mas o estado dele não permite a operação (ex.: proposta que já foi decidida). */
+export class ConflictError extends AppError {
+  constructor(message = 'O recurso mudou e não permite esta operação.') {
+    super(409, 'CONFLICT', message);
+  }
+}
+
 /** Limite de requisições excedido (rate limit). */
 export class TooManyRequestsError extends AppError {
   constructor(message = 'Muitas requisições. Aguarde um pouco e tente de novo.') {
@@ -101,5 +108,24 @@ export class FileTooLargeError extends AppError {
 export class UnsupportedFileTypeError extends AppError {
   constructor(message = 'Formato de arquivo não aceito.') {
     super(415, 'UNSUPPORTED_FILE_TYPE', message);
+  }
+}
+
+/** PDF que o leitor não consegue abrir (corrompido, protegido por senha). O erro original fica só em `cause`. */
+export class InvalidPdfError extends AppError {
+  constructor(
+    message = 'Não foi possível ler este PDF. Confira se o arquivo não está corrompido nem protegido por senha.',
+    options?: ErrorOptions,
+  ) {
+    super(400, 'INVALID_PDF', message, options);
+  }
+}
+
+/** PDF sem texto selecionável (por exemplo, digitalizado como imagem). */
+export class NoExtractableTextError extends AppError {
+  constructor(
+    message = 'Este PDF não tem texto selecionável (talvez seja uma digitalização). Envie um PDF com texto ou cole o texto.',
+  ) {
+    super(400, 'NO_EXTRACTABLE_TEXT', message);
   }
 }

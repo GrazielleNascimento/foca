@@ -1,7 +1,12 @@
 import type { Request, Response } from 'express';
 import { currentUser } from '../../middlewares/require-auth.js';
 import { arquivoEnviado } from '../../middlewares/upload.js';
-import { criarMaterialAudioSchema, criarMaterialTextoSchema, idDoMaterialSchema } from './materials.schemas.js';
+import {
+  criarMaterialAudioSchema,
+  criarMaterialPdfSchema,
+  criarMaterialTextoSchema,
+  idDoMaterialSchema,
+} from './materials.schemas.js';
 import type { MaterialsService } from './materials.service.js';
 
 /** Controller fino: valida com Zod, chama o service e responde. O userId vem só de currentUser(req). */
@@ -17,6 +22,12 @@ export class MaterialsController {
   criarDeAudio = async (req: Request, res: Response) => {
     const input = criarMaterialAudioSchema.parse(req.body);
     res.status(201).json(await this.service.criarDeAudio(currentUser(req).id, arquivoEnviado(req), input));
+  };
+
+  /** Mesmo caminho do áudio: o upload já conferiu o tamanho e a assinatura `%PDF-`. */
+  criarDePdf = async (req: Request, res: Response) => {
+    const input = criarMaterialPdfSchema.parse(req.body);
+    res.status(201).json(await this.service.criarDePdf(currentUser(req).id, arquivoEnviado(req), input));
   };
 
   listar = async (req: Request, res: Response) => {

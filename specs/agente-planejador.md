@@ -21,3 +21,4 @@ Detalhes de implementação em docs/agentes/planejador.md e docs/agentes/visao-g
 | AGE-11 | Se o provedor de IA estiver indisponível ou sem cota, então o sistema deve responder 503 com code AI_UNAVAILABLE, sem detalhes internos. | rota (fake) |
 | AGE-12 | Se uma tool receber o id de um recurso de outro usuário, então ela deve responder "não encontrado" e nenhuma proposta deve ser criada com ele. | unitário (fake) |
 | AGE-13 | Se o usuário atingir o limite diário de execuções do Planejador, então o sistema deve responder 429. | rota |
+| AGE-14 | Se uma proposta de propor_plano tiver data no passado, mais de 20 itens, reagendamento de tarefa concluída ou mais horas em um dia do que PLANNER_MAX_HOURS_PER_DAY, então o sistema deve recusá-la, devolver o motivo ao modelo e não salvar nada. | unitário (tool e service) |

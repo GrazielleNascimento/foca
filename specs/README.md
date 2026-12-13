@@ -35,6 +35,7 @@ Cada critério tem um ID (ex.: TAR-04). Todo teste que valida um critério come�
 | MAR-01-materiais-texto.md | API de materiais de texto (tarefa MAR-01): rotas, trechos indexados e autorização | MMT |
 | MAR-06-resumos.md | Resumos de materiais (tarefa MAR-06): SummaryService, rotas e prompt versionado | RES |
 | MAR-06-botao-resumir.md | Botão Resumir na aba Materiais (tarefa MAR-06, etapa 2): lista, resumo exibido, erros 429 e 503 e recuperação sem resposta | RSF |
+| MAR-02-upload-pdf.md | PDF em material (tarefa MAR-02): extração de texto em memória, limites de 5 MB e 30 páginas | MPD |
 | MAR-03-transcricao-audio.md | Transcrição de áudio em material (tarefa MAR-03): provedor STT, upload em memória e limite diário | MAU |
 | tarefas.md | Login e tarefas | TAR |
 | foco.md | Timer de foco | FOC |
