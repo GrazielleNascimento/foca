@@ -142,3 +142,17 @@ describe('config: transcrição (MAR-03)', () => {
     expect(() => loadConfig({ STT_PROVIDER: 'openai' })).toThrowError(/STT_PROVIDER/);
   });
 });
+
+describe('AI_MODEL por provedor', () => {
+  it('AGE-11: sem AI_MODEL, o padrão é o modelo do provedor escolhido; com AI_MODEL, vale o informado', () => {
+    expect(loadConfig({ NODE_ENV: 'test' })).toMatchObject({ AI_PROVIDER: 'gemini', AI_MODEL: 'gemini-3.5-flash' });
+    expect(loadConfig({ NODE_ENV: 'test', AI_PROVIDER: 'groq' }).AI_MODEL).toBe('llama-3.3-70b-versatile');
+    expect(loadConfig({ NODE_ENV: 'test', AI_PROVIDER: 'groq', AI_MODEL: 'outro-modelo' }).AI_MODEL).toBe(
+      'outro-modelo',
+    );
+    // Variável vazia (o CI entrega "" quando a variável do repositório não existe) vale como não definida.
+    expect(loadConfig({ NODE_ENV: 'test', AI_PROVIDER: 'groq', AI_MODEL: '' }).AI_MODEL).toBe(
+      'llama-3.3-70b-versatile',
+    );
+  });
+});

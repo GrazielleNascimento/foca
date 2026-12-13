@@ -5,7 +5,7 @@ import { TODOS_OS_EVALS } from './casos/index.js';
 import { executarCaso, type ResultadoDoCaso } from './executar.js';
 
 /**
- * Runner de evals (`npm run evals`). Usa o provedor REAL de IA (GEMINI_API_KEY), um Postgres em memória e dados fixos.
+ * Runner de evals (`npm run evals`). Usa o provedor REAL de IA (AI_PROVIDER=gemini com GEMINI_API_KEY, ou groq com GROQ_API_KEY), um Postgres em memória e dados fixos.
  *   npm run evals                 todos
  *   npm run evals -- --only P3    só os de código P3 (aceita vários: --only P1,P3)
  * Sai com código 1 se algum eval reprovar (depois de uma nova tentativa).
@@ -24,8 +24,11 @@ async function main(): Promise<number> {
     console.error('Os evals usam o provedor real: defina AI_PROVIDER=gemini.');
     return 1;
   }
-  if (!config.GEMINI_API_KEY) {
-    console.error('Defina GEMINI_API_KEY (no .env.local ou no ambiente) para rodar os evals com o provedor real.');
+  const chave = config.AI_PROVIDER === 'groq' ? 'GROQ_API_KEY' : 'GEMINI_API_KEY';
+  if (!config[chave]) {
+    console.error(
+      `Defina ${chave} (no .env.local ou no ambiente) para rodar os evals com AI_PROVIDER=${config.AI_PROVIDER}.`,
+    );
     return 1;
   }
 

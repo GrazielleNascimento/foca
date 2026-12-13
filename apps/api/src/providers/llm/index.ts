@@ -1,6 +1,7 @@
 import type { Config } from '../../lib/config.js';
 import { FakeLlmProvider } from './fake.js';
 import { GeminiLlmProvider } from './gemini.js';
+import { GroqLlmProvider } from './groq.js';
 import type { LlmProvider } from './types.js';
 
 export { LlmTimeoutError } from './erros.js';
@@ -10,7 +11,8 @@ export { LlmTimeoutError } from './erros.js';
  * O fake devolvido começa com a fila vazia: quem usa o fake fora de teste enfileira as respostas.
  */
 export function createLlmProvider(
-  config: Pick<Config, 'AI_PROVIDER' | 'AI_MODEL' | 'GEMINI_API_KEY'> & Partial<Pick<Config, 'AI_CALL_TIMEOUT_MS'>>,
+  config: Pick<Config, 'AI_PROVIDER' | 'AI_MODEL' | 'GEMINI_API_KEY' | 'GROQ_API_KEY'> &
+    Partial<Pick<Config, 'AI_CALL_TIMEOUT_MS'>>,
 ): LlmProvider {
   switch (config.AI_PROVIDER) {
     case 'fake':
@@ -24,10 +26,16 @@ export function createLlmProvider(
         model: config.AI_MODEL,
         ...(config.AI_CALL_TIMEOUT_MS ? { callTimeoutMs: config.AI_CALL_TIMEOUT_MS } : {}),
       });
+    case 'groq':
+      if (!config.GROQ_API_KEY) {
+        throw new Error('GROQ_API_KEY é obrigatória quando AI_PROVIDER=groq.');
+      }
+      return new GroqLlmProvider({ apiKey: config.GROQ_API_KEY, model: config.AI_MODEL });
   }
 }
 
 export { FakeLlmProvider, step } from './fake.js';
 export type { FakeCall, FakeStep } from './fake.js';
 export { GeminiLlmProvider } from './gemini.js';
+export { GroqLlmProvider } from './groq.js';
 export type * from './types.js';
