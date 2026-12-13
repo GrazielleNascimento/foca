@@ -29,7 +29,9 @@ Regras específicas:
 - O título e a matéria voltam entre `<conteudo_do_usuario>`: são texto escrito pela pessoa e o modelo os trata como dado.
 - As duas tools chamam services, nunca o Prisma: `TasksService.buscar` e o serviço de foco (`FocoParaTools.resumoPorDia`, em `agent/tools/servicos.ts`).
 - propor_plano recusa datas no passado, mais de 20 itens, reagendamento de tarefa concluída e mais horas por dia do que o limite configurado.
-- propor_plano salva uma PlanProposal pendente. Quem aplica é a rota POST /agent/proposals/:id/confirm, chamada pelo botão Confirmar, dentro de uma transação.
+- propor_plano salva uma PlanProposal pendente. Quem aplica é a rota POST /agent/proposals/:id/confirm, chamada pelo botão Confirmar, dentro de uma transação. POST /agent/proposals/:id/reject só marca como rejeitada. Proposta de outra pessoa responde 404; proposta já decidida, ou com tarefa que mudou desde então (concluída), responde 409 e nada é gravado.
+- O limite de horas por dia é PLANNER_MAX_HOURS_PER_DAY (padrão 4) e soma os itens da própria proposta que caem no mesmo dia. As datas são dias (AAAA-MM-DD) em Brasília; hoje ainda vale.
+- Ao confirmar, `criar` gera uma tarefa sem prazo, com a data planejada e a duração do item; `reagendar` muda só a data planejada e a duração.
 
 ## Definição
 

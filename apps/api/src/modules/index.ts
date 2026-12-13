@@ -10,13 +10,14 @@ import { createFocusRouter } from './focus/focus.routes.js';
 import type { UsageGate } from './usage/usage.service.js';
 import { createHealthRouter } from './health/health.routes.js';
 import { createMaterialsRouter } from './materials/materials.routes.js';
+import { createProposalsRouter } from './proposals/proposals.routes.js';
 import { createSubjectsRouter } from './subjects/subjects.routes.js';
 import { createSummariesRouter } from './summaries/summaries.routes.js';
 import { createTasksRouter } from './tasks/tasks.routes.js';
 
 export interface ModuleDeps {
   requireAuth: RequestHandler;
-  config: Pick<Config, 'SUMMARY_MAX_INPUT_CHARS'>;
+  config: Pick<Config, 'SUMMARY_MAX_INPUT_CHARS' | 'PLANNER_MAX_HOURS_PER_DAY'>;
   logger?: Logger;
   prisma?: PrismaClient;
   /** Voz natural. Sem ele, a rota de áudio não é registrada. */
@@ -42,6 +43,7 @@ export function createModulesRouter({ requireAuth, config, logger, prisma, tts, 
     router.use(createMaterialsRouter(requireAuth, prisma, { stt, usage })); // MAR-01, MAR-03
     router.use(createSummariesRouter(requireAuth, prisma, { llm, usage, config, logger })); // MAR-06
     router.use(createFocusRouter(requireAuth, prisma)); // GRA-05
+    router.use(createProposalsRouter(requireAuth, prisma, config)); // HOM-06
     if (tts) router.use(createAudioRouter(requireAuth, prisma, tts)); // GRA-09
   }
   return router;

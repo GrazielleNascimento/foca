@@ -38,6 +38,8 @@ const envSchema = z
     TTS_DAILY_CHARS: limite(15000),
     // Agentes (docs/agentes/visao-geral.md)
     PLANNER_MAX_ITERATIONS: z.coerce.number().int().min(1).max(50).default(6),
+    // Teto de horas de estudo por dia que uma proposta do Planejador pode somar (propor_plano recusa acima disso).
+    PLANNER_MAX_HOURS_PER_DAY: z.coerce.number().min(0.5).max(24).default(4),
     CONTENT_MAX_ITERATIONS: z.coerce.number().int().min(1).max(50).default(8),
     AGENT_TIMEOUT_MS: z.coerce.number().int().min(1).default(45000),
     // Preço de referência do plano pago, em dólares por milhão de tokens. Só alimenta o custo estimado.
