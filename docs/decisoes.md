@@ -32,6 +32,8 @@ Formato: decisão, motivo e data. Ao mudar uma decisão, não apagar: registrar 
 
 12. **Documentação dividida em instruções enxutas + arquivos de referência.** Os arquivos vão para docs/ do repositório, que passa a ser a fonte da verdade.
 
+60. **PDF em material (MAR-02): extração com `unpdf` em memória, 30 páginas conferidas antes de ler o texto.** A rota `POST /materials/pdf` reaproveita o `createUpload` da MAR-03 (5 MB, assinatura `%PDF-`, nada vai ao disco) e grava o texto e o número de páginas; o arquivo é descartado ao fim da requisição. A biblioteca é o `unpdf` 3.1.0 (MIT, gratuita, sem binário nativo; empacota o pdf.js), preferida ao `pdf-parse` (sem manutenção) e ao `pdfjs-dist` direto (exige configuração de worker e canvas no Node); `npm run audit:ci` roda depois de instalar. Mais de 5 MB ou de 30 páginas é 413 `FILE_TOO_LARGE`; PDF ilegível ou protegido por senha é 400 `INVALID_PDF`; PDF sem texto selecionável (digitalizado) é 400 `NO_EXTRACTABLE_TEXT`, sem OCR (fora do escopo). O texto extraído é entrada não confiável: o extrator tira caracteres de controle (o Postgres recusa o NUL) e o texto nunca vira HTML. Não gasta cota de IA, mas usa o limite de uso pesado (ANI-07). Limite conhecido: a leitura roda no mesmo processo e não tem timeout próprio; o tamanho e as páginas limitam o custo. Spec: `specs/MAR-02-upload-pdf.md`.
+
 ## Pendências fechadas (01/12/2026)
 
 13. **Banco: Neon.** Descartado: Supabase, que pausa o projeto após 1 semana sem uso e só volta por ação manual. O Neon acorda em milissegundos, oferece 1 GB por projeto e restauração das últimas 6 horas. ADR 0003.
