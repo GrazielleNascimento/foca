@@ -8,6 +8,8 @@ import type { Config } from './lib/config.js';
 import type { Logger } from './lib/logger.js';
 import { docs } from './lib/openapi.js';
 import type { PrismaClient } from './lib/prisma.js';
+import { createTtsProvider } from './providers/tts/index.js';
+import type { TtsProvider } from './providers/tts/types.js';
 import { createErrorHandler, notFoundHandler } from './middlewares/error-handler.js';
 import { createRateLimit } from './middlewares/rate-limit.js';
 import { createRequestLogger } from './middlewares/request-logger.js';
@@ -24,12 +26,14 @@ export interface AppDeps {
   resolveSession?: SessionResolver;
   /** Cliente do banco. Sem ele (dev sem DATABASE_URL), os módulos que dependem do banco não são registrados. */
   prisma?: PrismaClient;
+  /** Voz natural (GRA-09). Padrão: o provedor de TTS_PROVIDER; os testes passam o FakeTtsProvider. */
+  tts?: TtsProvider;
 }
 
 export const API_PREFIX = '/api/v1';
 
 /** Monta o app Express sem abrir a porta, para os testes usarem com Supertest. */
-export function createApp({ config, logger, auth, resolveSession, prisma }: AppDeps): Express {
+export function createApp({ config, logger, auth, resolveSession, prisma, tts }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   // Atrás de proxies (Vercel e Render), o IP real vem de X-Forwarded-For; o rate limit depende disso.
@@ -75,7 +79,7 @@ export function createApp({ config, logger, auth, resolveSession, prisma }: AppD
   app.use(express.json({ limit: '1mb' }));
 
   const requireAuth = createRequireAuth(config, resolveSession ?? (auth && createSessionResolver(auth)));
-  app.use(API_PREFIX, createModulesRouter({ requireAuth, prisma }));
+  app.use(API_PREFIX, createModulesRouter({ requireAuth, prisma, tts: tts ?? createTtsProvider(config) }));
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(logger));
