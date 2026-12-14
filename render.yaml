@@ -30,9 +30,9 @@ services:
         value: '2'
       - key: SENTRY_DSN
         sync: false
-      - key: GROQ_API_KEY # texto dos agentes e resumos (AI_PROVIDER=groq, o padrão) e transcrição de áudio
+      - key: GEMINI_API_KEY # texto dos agentes e resumos (AI_PROVIDER=gemini, o padrão) e voz natural (Gemini TTS)
         sync: false
-      - key: GEMINI_API_KEY # só a voz natural (Gemini TTS)
+      - key: GROQ_API_KEY # transcrição de áudio e texto alternativo (AI_PROVIDER=groq)
         sync: false
       - key: LOG_LEVEL
         value: info
