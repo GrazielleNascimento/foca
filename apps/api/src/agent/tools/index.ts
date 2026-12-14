@@ -20,8 +20,10 @@ export { listarMateriais, LIMITE_DE_MATERIAIS } from './listar-materiais.js';
 export { lerMaterial, TAMANHO_DA_PARTE } from './ler-material.js';
 export { buscarNosMateriais, LIMITE_DE_TRECHOS } from './buscar-nos-materiais.js';
 export { proporPlano } from './propor-plano.js';
+export { prepararAudio } from './preparar-audio.js';
 export {
   obterServico,
+  type AudiosParaTools,
   type FocoDoDia,
   type FocoParaTools,
   type MaterialParaTools,
