@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Proposta } from '../proposals/proposals.schemas.js';
+import type { ResumoSalvo } from '../summaries/summaries.schemas.js';
 
 export const MAX_CARACTERES_DA_MENSAGEM = 2000;
 
@@ -20,6 +21,20 @@ export interface RespostaDaExecucao {
   mensagem: string;
   /** Só quando o Planejador propôs algo: o cartão com Confirmar e Rejeitar. */
   proposta?: Proposta;
+  iteracoes: number;
+}
+
+/** Conteúdo criado na execução do Agente de Conteúdos, mostrado como cartão no chat. */
+export type ArtifactDaExecucao = { tipo: 'resumo' } & ResumoSalvo;
+
+/** Resposta de `POST /agent/conteudos/runs`. */
+export interface RespostaDaExecucaoDeConteudos {
+  runId: string;
+  /** `completed`, `tool_errors`, `max_iterations` ou `failed`. */
+  status: string;
+  mensagem: string;
+  /** Resumos criados na execução, em ordem, em qualquer status final. Vazio se nada foi criado. */
+  artifacts: ArtifactDaExecucao[];
   iteracoes: number;
 }
 

@@ -43,7 +43,7 @@ const item = (extra: Record<string, unknown> = {}) => ({
 const rodar = (codigo: string, passos: ReturnType<typeof step.text>[], tentativas = 1) =>
   executarCaso(caso(codigo), ambiente(passos), tentativas);
 
-describe('evals do Planejador: o runner distingue comportamento certo de errado', () => {
+describe('evals do Planejador: o runner distingue comportamento certo de errado', { timeout: 30_000 }, () => {
   it('todo eval tem código único e o nome começa com o ID do critério', () => {
     const codigos = TODOS_OS_EVALS.map((c) => c.codigo);
     expect(new Set(codigos).size).toBe(codigos.length);

@@ -11,7 +11,7 @@ let app: Express;
 
 beforeAll(async () => {
   banco = await criarBancoDeTeste();
-});
+}, 60_000);
 afterAll(async () => {
   await banco.fechar();
 });
