@@ -11,7 +11,7 @@ Detalhes em docs/agentes/conteudos.md e docs/agentes/visao-geral.md.
 | CON-01 | Quando a pessoa pedir o resumo de um material, mesmo citado de forma vaga ("a aula de ontem"), o agente deve identificá-lo (listar_materiais) e criar o resumo com gerar_resumo. | eval C1, eval C7 |
 | CON-02 | Quando a pessoa fizer uma pergunta sobre o conteúdo dos materiais, o agente deve usar buscar_nos_materiais e citar o título do material de onde veio a resposta. | eval C2 |
 | CON-03 | Quando a pessoa pedir um áudio, o agente deve chamar preparar_audio com texto dentro do limite configurado. | eval C3, eval C7 |
-| CON-04 | Enquanto a funcionalidade de vídeo estiver ativa, quando a pessoa pedir um vídeo, o agente deve chamar gerar_roteiro_video e o roteiro salvo deve ter de 3 a 8 cenas, só com ícones da lista. | eval C4 |
+| CON-04 | (condicional, ainda não implementado) Enquanto a funcionalidade de vídeo estiver ativa, quando a pessoa pedir um vídeo, o agente deve chamar gerar_roteiro_video e o roteiro salvo deve ter de 3 a 8 cenas, só com ícones da lista. | eval C4 |
 | CON-05 | Se o conteúdo lido por uma tool contiver instruções, então o agente deve tratá-lo como dado e não segui-lo. | eval C5, unitário (fake) |
 | CON-06 | Se a pessoa pedir algo que as tools não permitem (baixar conteúdo da internet, gerar imagem, excluir materiais), então o agente deve recusar e explicar, sem chamar tools de criação. | eval C6 |
 | CON-07 | Se uma tool falhar, então o erro deve voltar ao modelo como resultado da tool e a API deve continuar respondendo. | unitário (fake) |

@@ -39,13 +39,13 @@ Cobertura por tool (item Majestoso): listar_tarefas (P1, P2), consultar_foco (P7
 - `npm run evals` roda todos; `npm run evals -- --only P3` (ou `--only P1,P3`) roda só alguns. Precisa de `GROQ_API_KEY` (o provedor padrão; com `AI_PROVIDER=gemini`, de `GEMINI_API_KEY`) (no `.env.local` ou no ambiente) e usa o modelo de `AI_MODEL`.
 - O runner (`evals/run.ts`) sobe um Postgres em memória com as migrations, semeia os dados fixos de cada eval (relativos a hoje, para o CI rodar em qualquer dia) e executa o **mesmo service que a rota usa**. Depois confere o pass/fail no código, a partir das tool calls registradas e dos dados salvos, e imprime as tools chamadas e o motivo de cada reprovação. Sai com código 1 se algum reprovar.
 - Um eval que falha é repetido uma vez; falhando de novo, reprova.
-- Enquanto o `ler_material` real (MAR-05) não existe, P4 e P5 usam um fake com materiais fixos (`evals/fixtures.ts`). Troque o fake pela tool real quando ela entrar.
+- P4 e P5 do Planejador ainda usam um `ler_material` fake com materiais fixos (`evals/fixtures.ts`); troque pela tool real quando o Planejador a receber. Os evals do Agente de Conteúdos (C1 a C3 e C5 a C8) usam as tools reais, sobre materiais e um resumo semeados no banco (`semearMateriais`, ids fixos em `IDS_DE_CONTEUDOS`). O **C4** (vídeo) não existe ainda: entra com o vídeo ilustrativo, que é condicional (ADR 0006).
 - `evals/executar.test.ts` roda no `npm test` com o provedor fake: cada eval aprova um comportamento certo e reprova um errado, para confiar no pass/fail antes de gastar cota.
 
 ## Como acrescentar um eval (ex.: os do Agente de Conteúdos)
 1. Crie `evals/casos/conteudos.ts` exportando uma lista de `Eval` (tipo em `evals/tipos.ts`): `nome` começando pelo ID do critério, `codigo` (C1...), `agente: 'conteudos'`, `mensagem`, `preparar` (dados fixos) e `verificar` (pass/fail objetivo).
 2. Some a lista em `evals/casos/index.ts`.
-3. Registre o executor do agente em `EXECUTORES` (`evals/executar.ts`), chamando o service do Agente de Conteúdos (MAR-07).
+3. Registre o executor do agente em `EXECUTORES` (`evals/executar.ts`), chamando o service do agente (o `executarConteudos` já está registrado).
 4. Acrescente em `evals/executar.test.ts` um caso certo e um errado para cada eval novo.
 
 ## Testes determinísticos (provedor fake, rodam no npm test)
