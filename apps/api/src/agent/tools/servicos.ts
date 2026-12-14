@@ -2,6 +2,7 @@ import type { FiltroDeTarefas, ResultadoDaBusca } from '../../modules/tasks/task
 import type { GerarResumoInput } from '../../modules/summaries/summary.service.js';
 import type { ResumoSalvo } from '../../modules/summaries/summaries.schemas.js';
 import type { MaterialResumo, TrechoEncontrado } from '../../modules/materials/materials.schemas.js';
+import type { AudioPreparado, PrepararAudioInput } from '../../modules/audio/audio.schemas.js';
 import type { PropostaCriada, PropostaInput } from '../../modules/proposals/proposals.schemas.js';
 import type { ToolContext } from './define-tool.js';
 
@@ -76,6 +77,11 @@ export interface MateriaisParaTools {
 /** Contrato que o ProposalsService cumpre para a tool `propor_plano`: salva uma proposta pendente, sem alterar tarefas. */
 export interface PropostasParaTools {
   criar(userId: string, runId: string, input: PropostaInput): Promise<PropostaCriada>;
+}
+
+/** Contrato que o AudioScriptsService cumpre para a tool `preparar_audio`: salva só o texto do áudio. */
+export interface AudiosParaTools {
+  preparar(userId: string, input: PrepararAudioInput): Promise<AudioPreparado>;
 }
 
 /**

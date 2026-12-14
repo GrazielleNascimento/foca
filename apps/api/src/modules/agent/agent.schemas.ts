@@ -11,7 +11,13 @@ export const idDaExecucaoSchema = z.object({ id: z.uuid() });
 
 export type CriarExecucaoInput = z.infer<typeof criarExecucaoSchema>;
 
-/** Resposta de `POST /agent/planejador/runs`. */
+/** Conteúdo novo que o Agente de Conteúdos criou: a tela mostra um cartão (resumo ou áudio) para cada um. */
+export interface ArtefatoCriado {
+  tipo: 'resumo' | 'audio';
+  id: string;
+}
+
+/** Resposta de `POST /agent/planejador/runs` e de `POST /agent/conteudos/runs`. */
 export interface RespostaDaExecucao {
   runId: string;
   /** `completed`, `awaiting_confirmation`, `tool_errors`, `max_iterations` ou `failed`. */
@@ -20,6 +26,8 @@ export interface RespostaDaExecucao {
   mensagem: string;
   /** Só quando o Planejador propôs algo: o cartão com Confirmar e Rejeitar. */
   proposta?: Proposta;
+  /** Só no Agente de Conteúdos: resumos e áudios criados na execução. */
+  artefatos?: ArtefatoCriado[];
   iteracoes: number;
 }
 

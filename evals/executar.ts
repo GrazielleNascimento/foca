@@ -32,8 +32,8 @@ export interface ResultadoDoCaso {
 type Executor = (amb: AmbienteDeEval, mensagem: string, dia: (n: number) => string) => Promise<RespostaDaExecucao>;
 
 /**
- * Um executor por agente: roda o MESMO service que a rota usa. Para o Agente de Conteúdos (MAR-07), registre aqui
- * o `executarConteudos` quando existir.
+ * Um executor por agente: roda o MESMO service que a rota usa. O Agente de Conteúdos usa as tools reais, sobre os
+ * materiais semeados no banco; o Planejador ainda usa o `ler_material` de mentira.
  */
 const EXECUTORES: Partial<Record<NomeDoAgente, Executor>> = {
   planejador: (amb, mensagem) =>
@@ -43,6 +43,11 @@ const EXECUTORES: Partial<Record<NomeDoAgente, Executor>> = {
       config: amb.config,
       ferramentasExtras: [lerMaterialFake], // até a ler_material real (MAR-05) entrar
     }).executarPlanejador(USUARIO_DO_EVAL, mensagem),
+  conteudos: (amb, mensagem) =>
+    createAgentService(amb.prisma, { llm: amb.llm, usage: usageSemLimite, config: amb.config }).executarConteudos(
+      USUARIO_DO_EVAL,
+      mensagem,
+    ),
 };
 
 /** Roda uma vez: banco limpo, dados semeados, execução e verificação. Nunca lança: erro vira reprovação com motivo. */

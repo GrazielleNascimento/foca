@@ -45,7 +45,7 @@ Regras específicas:
 - listar_materiais, ler_material e buscar_nos_materiais (MAR-05) leem o `MaterialsService` de `ctx.services.materials` (porta `MateriaisParaTools` em `agent/tools/servicos.ts`). Nenhuma recebe `userId` nos argumentos. `listar_materiais` devolve o tamanho em caracteres, nunca o texto. `ler_material` corta o texto no banco em partes de 8.000 caracteres (`parte` a partir de 1) e é compartilhada com o Planejador. `buscar_nos_materiais` com `materialId` de outra pessoa responde `NOT_FOUND` (CON-10), e a consulta é sempre parametrizada.
 - gerar_resumo e gerar_roteiro_video chamam services que usam structured output (abaixo). A tool só orquestra.
 - gerar_resumo lê o `SummaryService` de `ctx.services.summaries` (o mesmo da rota `POST /summaries`, montado por `createSummaryService`), valida com os mesmos campos de `criarResumoSchema` e passa `ctx.signal`: se o agente for cancelado, nada é salvo e o uso diário é devolvido. Um resumo gasta 1 uso de `resumo` (não de `conteudos`). Material longo pode precisar de até 9 chamadas ao modelo em sequência e estourar o `AGENT_TIMEOUT_MS` (limite conhecido).
-- preparar_audio salva apenas o texto final (AudioScript). O WAV é gerado quando a pessoa aperta Ouvir com voz natural, e não é guardado (decisão 30).
+- preparar_audio salva apenas o texto final (AudioScript). O WAV é gerado quando a pessoa aperta Ouvir com voz natural, e não é guardado (decisão 30). A tool lê o `AudioScriptsService` de `ctx.services.audios` (porta `AudiosParaTools`) e exige exatamente uma origem: `resumoId` (vira título, resumo e pontos-chave), `materialId` (só material que cabe no limite) ou `texto`. O texto final tem no máximo `MAX_CARACTERES_DO_AUDIO` (5.000) caracteres; acima disso a tool devolve `VALIDATION_ERROR` e o agente deve resumir antes. Resumo ou material de outra pessoa é `NOT_FOUND`. Devolve só o id, o tamanho e o estilo, nunca o texto. Não gasta cota: a de voz natural é cobrada em `GET /audio/:id/wav`.
 - Se a pessoa pedir algo fora disso (baixar vídeo da internet, gerar imagem realista, responder sem material salvo como se fosse fonte), o agente recusa e explica.
 
 ## 3. Structured output
@@ -94,14 +94,16 @@ Materiais longos: se o texto passar do tamanho de entrada configurado, o Summary
 5. Exportar: canvas.captureStream() e o áudio (Web Audio) entram num MediaRecorder, que gera um WebM no navegador. A exportação leva o tempo do vídeo.
 6. Sem TTS, exporta sem narração, com a narração como legenda.
 
-## 6. Definição
+## 6. Definição e rota
+
+`POST /agent/conteudos/runs` (corpo `{ mensagem }`, igual ao do Planejador) roda o `AgentService.executarConteudos`: gasta 1 uso de `conteudos` (429 `DAILY_LIMIT_REACHED` no limite, devolvido se a execução falha ou o provedor cai) e responde `{ runId, status, mensagem, artefatos, iteracoes }`. `artefatos` lista os resumos e áudios criados (`{ tipo: 'resumo' | 'audio', id }`), lidos do log da execução, para a tela montar um cartão de cada. `GET /agent/runs/:id` serve às duas execuções. O prompt é `agent/prompts/conteudos.md` (`conteudos-v1`). Estado atual: as cinco tools abaixo estão no ar; `gerar_roteiro_video` e `FEATURE_VIDEO` entram com o vídeo ilustrativo (condicional).
 
 ```ts
 export const conteudos: AgentDefinition = {
   name: 'conteudos',
   prompt: prompts.conteudos,
   tools: [listarMateriais, lerMaterial, buscarNosMateriais, gerarResumo, prepararAudio,
-    ...(config.FEATURE_VIDEO ? [gerarRoteiroVideo] : [])],
+    ...(config.FEATURE_VIDEO ? [gerarRoteiroVideo] : [])], // o vídeo ainda não entrou: hoje são só as cinco primeiras
   maxIterations: config.CONTENT_MAX_ITERATIONS,
   // sem stopOn: pode encadear, por exemplo gerar_resumo e depois preparar_audio
 }
