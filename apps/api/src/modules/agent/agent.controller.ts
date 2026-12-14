@@ -17,6 +17,15 @@ export class AgentController {
     res.json(await this.service.executarPlanejador(currentUser(req).id, mensagem, cancelar.signal));
   };
 
+  executarConteudos = async (req: Request, res: Response) => {
+    const { mensagem } = criarExecucaoSchema.parse(req.body);
+    const cancelar = new AbortController();
+    res.on('close', () => {
+      if (!res.writableFinished) cancelar.abort();
+    });
+    res.json(await this.service.executarConteudos(currentUser(req).id, mensagem, cancelar.signal));
+  };
+
   buscarExecucao = async (req: Request, res: Response) => {
     const { id } = idDaExecucaoSchema.parse(req.params);
     res.json(await this.service.buscarExecucao(currentUser(req).id, id));
