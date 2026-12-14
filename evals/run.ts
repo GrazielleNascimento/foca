@@ -1,0 +1,76 @@
+import { loadConfig } from '../apps/api/src/lib/config.js';
+import { createLlmProvider } from '../apps/api/src/providers/llm/index.js';
+import { criarBancoDeTeste } from '../apps/api/src/test/banco.js';
+import { TODOS_OS_EVALS } from './casos/index.js';
+import { executarCaso, type ResultadoDoCaso } from './executar.js';
+
+/**
+ * Runner de evals (`npm run evals`). Usa o provedor REAL de IA (AI_PROVIDER=groq com GROQ_API_KEY, o padrão, ou gemini com GEMINI_API_KEY), um Postgres em memória e dados fixos.
+ *   npm run evals                 todos
+ *   npm run evals -- --only P3    só os de código P3 (aceita vários: --only P1,P3)
+ * Sai com código 1 se algum eval reprovar (depois de uma nova tentativa).
+ */
+function lerOnly(argumentos: string[]): string[] | undefined {
+  const i = argumentos.indexOf('--only');
+  const valor = i >= 0 ? argumentos[i + 1] : argumentos.find((a) => a.startsWith('--only='))?.slice('--only='.length);
+  return valor ? valor.split(',').map((c) => c.trim().toUpperCase()) : undefined;
+}
+
+async function main(): Promise<number> {
+  // Variável vazia vale como não definida: o CI entrega `${{ vars.X }}` como "" quando a variável não existe no repositório.
+  const ambiente = Object.fromEntries(Object.entries(process.env).filter(([, valor]) => valor !== ''));
+  // Uma execução pode esperar o limite por minuto do plano gratuito (o provedor repete depois de um 429): dá mais tempo.
+  const config = loadConfig({ AGENT_TIMEOUT_MS: '240000', ...ambiente, NODE_ENV: ambiente.NODE_ENV ?? 'test' });
+  if (config.AI_PROVIDER === 'fake') {
+    console.error('Os evals usam o provedor real: defina AI_PROVIDER=groq (padrão) ou gemini.');
+    return 1;
+  }
+  const chave = config.AI_PROVIDER === 'groq' ? 'GROQ_API_KEY' : 'GEMINI_API_KEY';
+  if (!config[chave]) {
+    console.error(
+      `Defina ${chave} (no .env.local ou no ambiente) para rodar os evals com AI_PROVIDER=${config.AI_PROVIDER}.`,
+    );
+    return 1;
+  }
+
+  const only = lerOnly(process.argv.slice(2));
+  const casos = only ? TODOS_OS_EVALS.filter((c) => only.includes(c.codigo)) : TODOS_OS_EVALS;
+  if (casos.length === 0) {
+    console.error(
+      `Nenhum eval com o código ${only?.join(', ')}. Disponíveis: ${TODOS_OS_EVALS.map((c) => c.codigo).join(', ')}.`,
+    );
+    return 1;
+  }
+
+  console.log(`Executando ${casos.length} caso(s) de eval\n`);
+  const banco = await criarBancoDeTeste();
+  const llm = createLlmProvider(config);
+  const resultados: ResultadoDoCaso[] = [];
+  try {
+    for (const caso of casos) {
+      const r = await executarCaso(caso, { prisma: banco.prisma, limpar: () => banco.limpar(), llm, config });
+      resultados.push(r);
+      const marca = r.ok ? 'PASS' : 'FAIL';
+      const repetiu = r.tentativas > 1 ? ` (${r.tentativas} tentativas)` : '';
+      console.log(`${marca}  ${r.nome}${repetiu}  [${r.duracaoMs} ms]`);
+      console.log(`      tools: ${r.ferramentas}`);
+      r.falhasAnteriores.forEach((motivo, i) => console.log(`      tentativa ${i + 1} falhou: ${motivo}`));
+      if (!r.ok) console.log(`      motivo: ${r.motivo}`);
+    }
+  } finally {
+    await banco.fechar();
+  }
+
+  const falhas = resultados.filter((r) => !r.ok);
+  console.log(`\n${resultados.length - falhas.length}/${resultados.length} evals passaram.`);
+  if (falhas.length > 0) console.log(`Reprovados: ${falhas.map((f) => f.nome).join('; ')}`);
+  return falhas.length === 0 ? 0 : 1;
+}
+
+main().then(
+  (codigo) => process.exit(codigo),
+  (erro: unknown) => {
+    console.error(erro);
+    process.exit(1);
+  },
+);

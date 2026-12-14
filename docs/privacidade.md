@@ -35,8 +35,8 @@ PDFs e áudios que você envia são processados na memória do servidor e descar
 
 Para oferecer os recursos de IA, partes do seu conteúdo passam por serviços de terceiros:
 
-- **Google (Gemini):** textos dos materiais, mensagens aos agentes e trechos usados para resumos, roteiros e voz natural. No plano gratuito, o Google pode usar o que é enviado para melhorar seus produtos. Política do Google: https://ai.google.dev/gemini-api/terms
-- **Groq (Whisper):** os áudios que você envia para transcrição. Política da Groq: https://groq.com/privacy-policy
+- **Groq (texto e Whisper):** textos dos materiais, mensagens aos agentes, trechos usados para resumos e roteiros e os áudios que você envia para transcrição. A Groq é um serviço de terceiros e usamos o plano gratuito: confira na política dela como esses dados são tratados. Política da Groq: https://groq.com/privacy-policy
+- **Google (Gemini):** só o texto que vira voz natural (o botão de ouvir com voz do Google). No plano gratuito, o Google pode usar o que é enviado para melhorar seus produtos. Política do Google: https://ai.google.dev/gemini-api/terms
 
 Por isso o FOCA avisa antes do primeiro envio de material. **Não envie dados sensíveis, de saúde ou de terceiros** que não possam passar por esses serviços. Gravar uma aula pode exigir autorização de quem fala: confira as regras da sua instituição.
 
