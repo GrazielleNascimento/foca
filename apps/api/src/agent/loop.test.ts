@@ -23,7 +23,7 @@ beforeAll(async () => {
   banco = await criarBancoDeTeste();
   runs = new AgentRunsRepository(banco.prisma);
   toolCalls = new ToolCallsRepository(banco.prisma);
-});
+}, 60_000);
 afterAll(() => banco.fechar());
 beforeEach(() => banco.limpar());
 
