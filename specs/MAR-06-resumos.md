@@ -44,7 +44,7 @@ Módulo novo `apps/api/src/modules/summaries/` (routes, controller, service, rep
 | RES-13 | O `SummaryService.gerar` deve repassar o `signal` opcional a todas as chamadas de `generateStructured`; cancelado, não deve salvar. | unitário (fake) |
 | RES-14 | A tool `gerar_resumo` deve usar o `userId` de `ctx` (ignorando `userId` nos argumentos), exigir `materialId` UUID e `tamanho`, aceitar `foco` de até 200 caracteres, passar `ctx.signal` ao service e devolver o resumo com os textos entre `<conteudo_do_usuario>`. | tool (fake) |
 | RES-15 | Quando `POST /summaries` for chamado, o sistema deve aplicar `criarLimiteDeUsoPesado()` e documentar as três rotas no OpenAPI. | rota; `/api/v1/openapi.json` |
-| RES-16 | Se a API subir sem provedor de IA (sem `GEMINI_API_KEY`), então `GET /summaries` e `GET /summaries/:id` devem continuar registrados e funcionando, e `POST /summaries` deve responder 503 `AI_UNAVAILABLE` sem consumir uso e sem salvar, mantendo 400 e 404 antes dele. | rota (app sem `llm`), unitário |
+| RES-16 | Se a API subir sem provedor de IA (sem a chave do provedor, `GROQ_API_KEY` no padrão), então `GET /summaries` e `GET /summaries/:id` devem continuar registrados e funcionando, e `POST /summaries` deve responder 503 `AI_UNAVAILABLE` sem consumir uso e sem salvar, mantendo 400 e 404 antes dele. | rota (app sem `llm`), unitário |
 
 Notas:
 - CON-11, CON-12 e MAT-08 vêm de `specs/agente-conteudos.md` e `specs/materiais.md`; os critérios `RES` são deste card.
@@ -161,7 +161,7 @@ Cenário: material com instrução escondida (RES-04)
 | Prompt injection pelo material | texto só na mensagem `user`, entre marcadores neutralizados, regra explícita no prompt de sistema e saída presa ao `ResumoSchema` (o modelo não tem tools aqui) |
 | Material muito longo gasta muita cota | teto de partes (decisão 4); o uso conta 1 resumo por pedido, mas o número de chamadas fica limitado |
 | `resumo.md` não ir para `dist/` (o `tsc` não copia `.md`) e o build de produção quebrar | decisão 3 |
-| Sem `GEMINI_API_KEY` em desenvolvimento, `createLlmProvider` lança e a API não sobe | `server.ts` cria o provedor num `try` e a API sobe só com um aviso no log. O módulo de resumos é sempre registrado: `GET /summaries` e `GET /summaries/:id` funcionam e `POST /summaries` responde 503 `AI_UNAVAILABLE` sem consumir uso (RES-16) |
+| Sem a chave do provedor de IA em desenvolvimento, `createLlmProvider` lança e a API não sobe | `server.ts` cria o provedor num `try` e a API sobe só com um aviso no log. O módulo de resumos é sempre registrado: `GET /summaries` e `GET /summaries/:id` funcionam e `POST /summaries` responde 503 `AI_UNAVAILABLE` sem consumir uso (RES-16) |
 | Material longo pelo agente: até 9 chamadas em sequência podem estourar o `AGENT_TIMEOUT_MS` (45 s) | **limite conhecido, aceito.** O `signal` do agente cancela as chamadas, nada é salvo e o uso é devolvido. Se acontecer com frequência, o MAR-07 pode subir o timeout só para esse agente ou o limite de entrada |
 | Gemini devolver pontos-chave fora do 3 a 10 com frequência | prompt pede as quantidades explicitamente; a nova tentativa cobre o resto; o eval C8 acompanha |
 

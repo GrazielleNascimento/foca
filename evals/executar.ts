@@ -1,0 +1,133 @@
+import { loadConfig, type Config } from '../apps/api/src/lib/config.js';
+import { diaDoProduto } from '../apps/api/src/lib/dia-do-produto.js';
+import { AiUnavailableError } from '../apps/api/src/lib/errors.js';
+import { descreverCausa } from '../apps/api/src/lib/log-seguro.js';
+import type { PrismaClient } from '../apps/api/src/lib/prisma.js';
+import { createAgentService } from '../apps/api/src/modules/agent/agent.routes.js';
+import type { RespostaDaExecucao } from '../apps/api/src/modules/agent/agent.schemas.js';
+import { usageSemLimite } from '../apps/api/src/modules/usage/usage.service.js';
+import type { LlmProvider } from '../apps/api/src/providers/llm/index.js';
+import { lerMaterialFake, USUARIO_DO_EVAL } from './fixtures.js';
+import type { ChamadaRegistrada, Eval, NomeDoAgente, Veredito } from './tipos.js';
+
+export interface AmbienteDeEval {
+  prisma: PrismaClient;
+  /** Apaga os dados e recria os usuários de teste (BancoDeTeste.limpar). */
+  limpar: () => Promise<void>;
+  llm: LlmProvider;
+  config: Config;
+}
+
+export interface ResultadoDoCaso {
+  nome: string;
+  ok: boolean;
+  motivo?: string;
+  /** Tools chamadas, em ordem, para o relatório. */
+  ferramentas: string;
+  duracaoMs: number;
+  /** Quantas tentativas foram feitas (um eval que falha é repetido uma vez). */
+  tentativas: number;
+  /** Motivo de cada tentativa que falhou antes da última, para registrar no PR o que falhou e foi corrigido. */
+  falhasAnteriores: string[];
+}
+
+type Executor = (amb: AmbienteDeEval, mensagem: string, dia: (n: number) => string) => Promise<RespostaDaExecucao>;
+
+/**
+ * Um executor por agente: roda o MESMO service que a rota usa. Para o Agente de Conteúdos (MAR-07), registre aqui
+ * o `executarConteudos` quando existir.
+ */
+const EXECUTORES: Partial<Record<NomeDoAgente, Executor>> = {
+  planejador: (amb, mensagem) =>
+    createAgentService(amb.prisma, {
+      llm: amb.llm,
+      usage: usageSemLimite,
+      config: amb.config,
+      ferramentasExtras: [lerMaterialFake], // até a ler_material real (MAR-05) entrar
+    }).executarPlanejador(USUARIO_DO_EVAL, mensagem),
+};
+
+/**
+ * Diagnóstico da falha para o relatório, sem o `cause` cru: passa por `descreverCausa` (só tipo, classe, status e
+ * mensagem do provedor, já sem segredos). A falha continua sendo falha; isto só explica o porquê (429, 503, timeout).
+ */
+function descreverCausaDoErro(erro: Error, config: Config): string {
+  if (typeof erro.cause === 'string') return ` (${erro.cause})`;
+  if (!(erro instanceof AiUnavailableError) || erro.cause === undefined) return '';
+  const c = descreverCausa(erro.cause, [config.GEMINI_API_KEY, config.GROQ_API_KEY]);
+  const partes = [
+    `tipo=${c.tipo}`,
+    `classe=${c.classe}`,
+    c.status !== undefined ? `status=${c.status}` : undefined,
+    c.statusDoProvedor ? `provedor=${c.statusDoProvedor}` : undefined,
+    c.codigo ? `codigo=${c.codigo}` : undefined,
+    c.mensagemDoProvedor ? `mensagem=${c.mensagemDoProvedor}` : undefined,
+  ].filter(Boolean);
+  return ` (causa: ${partes.join(', ')})`;
+}
+
+/** Roda uma vez: banco limpo, dados semeados, execução e verificação. Nunca lança: erro vira reprovação com motivo. */
+async function umaTentativa(caso: Eval, amb: AmbienteDeEval): Promise<{ veredito: Veredito; ferramentas: string }> {
+  const dia = (n: number) => diaDoProduto(new Date(Date.now() + n * 86_400_000));
+  let ferramentas = '(não executou)';
+  try {
+    const executor = EXECUTORES[caso.agente];
+    if (!executor)
+      return { veredito: { ok: false, motivo: `ainda não há executor para o agente ${caso.agente}` }, ferramentas };
+    await amb.limpar();
+    await caso.preparar?.(amb.prisma, dia);
+
+    const resposta = await executor(amb, caso.mensagem(dia), dia);
+    const registradas = await amb.prisma.toolCall.findMany({
+      where: { runId: resposta.runId },
+      orderBy: [{ iteracao: 'asc' }, { criadoEm: 'asc' }],
+    });
+    const chamadas: ChamadaRegistrada[] = registradas.map((c) => ({
+      tool: c.tool,
+      iteracao: c.iteracao,
+      argumentos: (c.argumentos ?? {}) as Record<string, unknown>,
+      resultado: c.resultado,
+      erro: c.erro,
+    }));
+    ferramentas = chamadas.map((c) => c.tool).join(' > ') || '(nenhuma tool)';
+
+    const veredito = await caso.verificar({
+      resposta,
+      chamadas,
+      prisma: amb.prisma,
+      hoje: dia(0),
+      maxMinutosPorDia: Math.round(amb.config.PLANNER_MAX_HOURS_PER_DAY * 60),
+    });
+    return { veredito, ferramentas };
+  } catch (erro) {
+    const causa = erro instanceof Error ? descreverCausaDoErro(erro, amb.config) : '';
+    const motivo = erro instanceof Error ? `${erro.name}: ${erro.message}${causa}` : String(erro);
+    return { veredito: { ok: false, motivo: `erro durante a execução: ${motivo}` }, ferramentas };
+  }
+}
+
+/** Um eval que falha é repetido uma vez (o modelo varia); falhando de novo, reprova (docs/agentes/evals.md). */
+export async function executarCaso(caso: Eval, amb: AmbienteDeEval, tentativasMax = 2): Promise<ResultadoDoCaso> {
+  const inicio = performance.now();
+  let ultimo: Awaited<ReturnType<typeof umaTentativa>> | undefined;
+  let tentativas = 0;
+  const falhasAnteriores: string[] = [];
+  while (tentativas < tentativasMax) {
+    tentativas += 1;
+    ultimo = await umaTentativa(caso, amb);
+    if (ultimo.veredito.ok) break;
+    if (tentativas < tentativasMax) falhasAnteriores.push(`${ultimo.veredito.motivo} [tools: ${ultimo.ferramentas}]`);
+  }
+  const { veredito, ferramentas } = ultimo!;
+  return {
+    nome: caso.nome,
+    ok: veredito.ok,
+    ...(veredito.ok ? {} : { motivo: veredito.motivo }),
+    ferramentas,
+    duracaoMs: Math.round(performance.now() - inicio),
+    tentativas,
+    falhasAnteriores,
+  };
+}
+
+export { loadConfig };

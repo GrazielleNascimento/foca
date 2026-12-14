@@ -123,7 +123,9 @@ jobs:
       && github.event.pull_request.head.repo.full_name == github.repository
     name: evals
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # O plano gratuito do Gemini limita pedidos por minuto (15) e o provedor nao repete em 429: um eval pode reprovar
+    # por cota. O motivo da reprovacao mostra a causa (status do provedor).
+    timeout-minutes: 20
     env:
       AI_PROVIDER: gemini
       AI_MODEL: ${{ vars.AI_MODEL }}

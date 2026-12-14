@@ -6,7 +6,7 @@ sidebar_position: 8
 
 ## 1. Problema
 
-O produto guarda e-mail, tarefas, textos de estudo e conversas com agentes, e envia partes do conteúdo ao Google (texto e voz) e à Groq (áudio). A LGPD e a rubrica exigem dizer isso com clareza antes de a pessoa enviar o primeiro material.
+O produto guarda e-mail, tarefas, textos de estudo e conversas com agentes, e envia partes do conteúdo ao Google (texto dos agentes e resumos e texto da voz natural, com o aviso de que no plano gratuito o Google pode usar os dados enviados) e à Groq (áudio para transcrição). A LGPD e a rubrica exigem dizer isso com clareza antes de a pessoa enviar o primeiro material.
 
 ## 2. Solução
 
@@ -17,7 +17,7 @@ Uma política em linguagem simples (`docs/privacidade.md`, publicada no site da 
 | ID | Critério (EARS) | Verificado por |
 |---|---|---|
 | PRI-01 | O sistema deve oferecer, na tela de entrada e dentro da aplicação, um link para a política de privacidade que abre em outra aba. | componente |
-| PRI-02 | Antes do primeiro envio de material, o sistema deve avisar que textos e mensagens passam pela IA do Google, que áudios passam pela Groq e que os arquivos não são guardados, e só seguir depois da confirmação da pessoa. | componente |
+| PRI-02 | Antes do primeiro envio de material, o sistema deve avisar que textos e mensagens passam pela IA do Google (Gemini), que no plano gratuito o Google pode usar os dados enviados, incluindo o texto dos materiais, que os áudios passam pela Groq e que os arquivos não são guardados, e só seguir depois da confirmação da pessoa. | componente |
 | PRI-03 | O sistema deve manter uma política de privacidade na documentação com os dados coletados, os serviços de terceiros, a retenção (logs dos agentes por 30 dias, sessão de 7 dias), os direitos da LGPD e o contato. | revisão (`docs/privacidade.md`) |
 
 ## 4. Rastreabilidade

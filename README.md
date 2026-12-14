@@ -56,8 +56,8 @@ flowchart LR
   L --> C["Agente de Conteúdos"]
   P -- tools --> A
   C -- tools --> A
-  A --> G["Gemini<br/>texto e voz"]
-  A --> Q["Groq<br/>Whisper"]
+  A --> G["Gemini<br/>texto e voz natural"]
+  A --> Q["Groq<br/>Whisper (e texto alternativo)"]
   A -- Prisma --> DB[("PostgreSQL no Neon")]
 ```
 
@@ -100,7 +100,8 @@ Documentação local: `npm run docs:dev`. A lista completa de comandos e as conv
 
 **Limitações do plano gratuito:**
 - A API dorme depois de 15 minutos sem uso e leva cerca de 1 minuto para voltar. Abra o produto alguns minutos antes de uma demonstração.
-- No plano gratuito do Gemini o Google pode usar os dados enviados.
+- No plano gratuito do Gemini (texto e voz natural) o Google pode usar os dados enviados, incluindo o texto dos materiais e das conversas. Confira também os termos do plano gratuito da Groq, que recebe os áudios para transcrição.
+- O plano gratuito do Gemini limita pedidos por minuto (15 no modelo padrão) e a API não repete em 429: com a cota esgotada, a resposta é 503 até a janela voltar. A Groq, usada como alternativa, limita tokens por minuto e espera o limite voltar.
 - A voz natural está em preview e pode mudar.
 - Quando a cota diária de IA, de transcrição ou de voz acaba, a API responde 429 informando quando o limite reinicia, e a leitura pelo navegador continua disponível como alternativa.
 

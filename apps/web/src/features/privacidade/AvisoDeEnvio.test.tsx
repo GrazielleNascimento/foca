@@ -6,13 +6,14 @@ import { LinkDePrivacidade } from './LinkDePrivacidade';
 import { URL_DA_POLITICA, URL_PRIVACIDADE_GOOGLE, URL_PRIVACIDADE_GROQ } from './textos';
 
 describe('privacidade no front', () => {
-  it('PRI-02: o aviso de envio cita a IA do Google, a Groq e que os arquivos não são guardados', () => {
+  it('PRI-02: o aviso de envio cita a IA do Google e o uso dos dados no plano gratuito, a Groq no áudio e que os arquivos não são guardados', () => {
     render(<AvisoDeEnvio aoConfirmar={() => undefined} />);
 
     expect(screen.getByRole('heading', { name: 'Antes de enviar seu material' })).toBeInTheDocument();
     const texto = screen.getByRole('region', { name: 'Antes de enviar seu material' }).textContent;
-    expect(texto).toMatch(/IA do Google/);
-    expect(texto).toMatch(/Groq/);
+    expect(texto).toMatch(/IA do Google \(Gemini\)/);
+    expect(texto).toMatch(/Google pode usar os dados enviados, incluindo o texto dos seus materiais/);
+    expect(texto).toMatch(/áudios passam pela Groq/);
     expect(texto).toMatch(/não são guardados/);
     expect(screen.getByRole('link', { name: /Google/ })).toHaveAttribute('href', URL_PRIVACIDADE_GOOGLE);
     expect(screen.getByRole('link', { name: /Groq/ })).toHaveAttribute('href', URL_PRIVACIDADE_GROQ);
