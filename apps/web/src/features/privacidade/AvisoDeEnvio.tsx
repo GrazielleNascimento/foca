@@ -32,7 +32,7 @@ export function AvisoDeEnvio({ aoConfirmar }: PropsAvisoDeEnvio) {
           target="_blank"
           rel="noopener noreferrer"
         >
-          Termos do Google (voz natural)
+          Termos do Google (Gemini)
         </a>
         <LinkDePrivacidade />
       </p>
