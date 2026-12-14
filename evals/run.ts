@@ -27,8 +27,9 @@ async function main(): Promise<number> {
   }
   const chave = config.AI_PROVIDER === 'groq' ? 'GROQ_API_KEY' : 'GEMINI_API_KEY';
   if (!config[chave]) {
+    // Mensagem fixa: nada que venha do ambiente vai para o log (CodeQL).
     console.error(
-      `Defina ${chave} (no .env.local ou no ambiente) para rodar os evals com AI_PROVIDER=${config.AI_PROVIDER}.`,
+      'Defina a chave do provedor de IA no .env.local ou no ambiente: GROQ_API_KEY (padrão) ou GEMINI_API_KEY.',
     );
     return 1;
   }
