@@ -59,6 +59,7 @@ Cobertura por tool (item Majestoso): listar_tarefas (P1, P2), consultar_foco (P7
 - Uma rodada completa faz algumas dezenas de requisições ao modelo de texto (gerar_resumo e gerar_roteiro_video fazem chamadas próprias).
 - Nenhum eval gera WAV: preparar_audio só salva o texto, então os evals não gastam cota de TTS.
 - Rodar no CI só em PRs que mexem nos agentes (`tools/evals-relevantes.mjs`, CI-08). PR só de front, docs ou ferramentas pula o job sem chamar o modelo. Cada push novo no PR cancela a execução anterior.
+- Teto de chamadas por rodada: `EVALS_MAX_CALLS` (padrão 60; uma rodada completa faz cerca de 25). Passou do teto, o runner para sem chamar mais o modelo e sai com código 1, para não estourar a cota da chave do Gemini cadastrada no GitHub (CI-09). O fim da rodada mostra quantas chamadas foram feitas.
 - Para rodar menos casos à mão: `npm run evals -- --only P3` (aceita vários: `--only P1,P3`).
 - Conferir a cota no AI Studio.
 - Registrar no PR quando um eval falhar e for corrigido (item Majestoso: histórico de eval que falhou e foi corrigido).

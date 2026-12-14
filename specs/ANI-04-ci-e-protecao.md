@@ -24,6 +24,7 @@ O `ci.yml` roda cinco jobs: `quality` (lint, type check, migration em Postgres d
 | CI-06 | Quando um PR for aberto, o Gemini Code Assist deve resumi-lo e revisá-lo conforme `.gemini/styleguide.md`.                                                                     | manual (app instalado)            |
 | CI-07 | O sistema não deve aceitar push direto na main nem merge de PR sem os checks `quality`, `e2e`, `audit` e `docs` verdes.                                                        | manual (proteção de branch)       |
 | CI-08 | Se o PR não alterar agentes, tools, prompts, provedor de IA, modelo padrão, serviços usados pelas tools nem os próprios evals, então o job `evals` deve ser pulado sem chamar o Gemini e terminar verde. Mudança só em teste fora de `evals/` também não exige. | unitário (`tools/evals-relevantes.test.mjs`) |
+| CI-09 | Se uma rodada de evals passar de `EVALS_MAX_CALLS` chamadas ao modelo (padrão 60), então o runner deve recusar as chamadas seguintes sem acionar o provedor, mostrar quantas chamadas foram feitas e sair com código 1. | unitário (`evals/orcamento.test.ts`) |
 
 ## 4. Como responder aos comentários do agente
 
