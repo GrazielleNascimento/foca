@@ -115,7 +115,7 @@ jobs:
       - run: npm run docs:build
 
   evals:
-    # So em PR, para economizar a cota gratuita da Groq. O Dependabot e PRs de
+    # So em PR, para economizar a cota gratuita do Gemini. O Dependabot e PRs de
     # fork nao recebem os secrets, entao nao rodam. Nao e check obrigatorio.
     if: >-
       github.event_name == 'pull_request'
@@ -123,12 +123,13 @@ jobs:
       && github.event.pull_request.head.repo.full_name == github.repository
     name: evals
     runs-on: ubuntu-latest
-    # O plano gratuito da Groq limita tokens por minuto e o provedor espera o limite voltar: uma rodada leva cerca de 6 minutos.
+    # O plano gratuito do Gemini limita pedidos por minuto (15) e o provedor nao repete em 429: um eval pode reprovar
+    # por cota. O motivo da reprovacao mostra a causa (status do provedor).
     timeout-minutes: 20
     env:
-      AI_PROVIDER: groq
+      AI_PROVIDER: gemini
       AI_MODEL: ${{ vars.AI_MODEL }}
-      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       # Os evals nao geram audio nem transcrevem: STT e TTS ficam no fake
       STT_PROVIDER: fake
       TTS_PROVIDER: fake
