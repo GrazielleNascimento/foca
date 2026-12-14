@@ -58,5 +58,7 @@ Cobertura por tool (item Majestoso): listar_tarefas (P1, P2), consultar_foco (P7
 ## Custo e cota
 - Uma rodada completa faz algumas dezenas de requisições ao modelo de texto (gerar_resumo e gerar_roteiro_video fazem chamadas próprias).
 - Nenhum eval gera WAV: preparar_audio só salva o texto, então os evals não gastam cota de TTS.
-- Rodar no CI só em PRs, não em todo push, e conferir a cota no AI Studio.
+- Rodar no CI só em PRs que mexem nos agentes (`tools/evals-relevantes.mjs`, CI-08). PR só de front, docs ou ferramentas pula o job sem chamar o modelo. Cada push novo no PR cancela a execução anterior.
+- Para rodar menos casos à mão: `npm run evals -- --only P3` (aceita vários: `--only P1,P3`).
+- Conferir a cota no AI Studio.
 - Registrar no PR quando um eval falhar e for corrigido (item Majestoso: histórico de eval que falhou e foi corrigido).
