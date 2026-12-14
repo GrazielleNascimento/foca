@@ -24,7 +24,7 @@ O Vite é exato (`8.4.2`) em `apps/web`, no `devDependencies` e no `overrides` d
 | `npm run format:check` | Confere o Prettier sem alterar arquivos |
 | `npm run test:e2e` | Playwright: roda `test:e2e:mock` (front com mock, `apps/web/e2e`) e `test:e2e:real` (API e banco reais, `e2e/`). AI_PROVIDER, STT_PROVIDER e TTS_PROVIDER iguais a fake |
 | `npm run test:e2e:real` | Só os e2e da pilha real. Precisa de `E2E_DATABASE_URL` (banco só de testes; veja a seção e2e) |
-| `npm run evals` | Evals dos dois agentes com os provedores reais (precisa de GEMINI_API_KEY) |
+| `npm run evals` | Evals dos dois agentes com os provedores reais (precisa de GROQ_API_KEY, o provedor de texto padrão) |
 | `npm run db:migrate` | `prisma migrate dev` em apps/api |
 | `npm run db:migrate:deploy` | `prisma migrate deploy` (CI e produção) |
 | `npm run db:studio` | Prisma Studio |
@@ -57,6 +57,7 @@ Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda
 - apps/api/src/agent: loop.ts (genérico), definitions/ (planejador.ts, conteudos.ts), tools/ (um arquivo por tool), prompts/
 - e2e/: Playwright da pilha real (playwright.config.ts, support/ com fixtures, trava do banco e limpeza, tests/ com os specs). Os e2e do front com mock ficam em apps/web/e2e
 - apps/api/src/providers: llm/, stt/, tts/, cada um com implementação fake
+- evals/: runner (`run.ts`), `casos/` por agente, `fixtures.ts` com os dados fixos e `executar.ts` (um executor por agente). O `executar.test.ts` roda no `npm test` com o provedor fake. Guia em docs/agentes/evals.md
 - apps/docs: Docusaurus; só configuração, o conteúdo vem de docs/ e specs/
 - specs/: critérios de aceite em EARS com IDs
 - evals/, e2e/, docs/ (inclui agentes/ e adr/)
@@ -143,7 +144,7 @@ Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda
 - `public/mockServiceWorker.js` é gerado por `npx msw init public --save` e não é editado à mão.
 
 ## Variáveis de ambiente
-Listadas em .env.example (raiz) e em cada app. Principais: DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL, WEB_ORIGIN, AI_PROVIDER, AI_MODEL, GEMINI_API_KEY, STT_PROVIDER, STT_MODEL, GROQ_API_KEY, TTS_PROVIDER, TTS_MODEL, TTS_VOICE, FEATURE_VIDEO, limites dos agentes e de uso (lista completa em docs/agentes/visao-geral.md), SENTRY_DSN.
+Listadas em .env.example (raiz) e em cada app. Principais: DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL, WEB_ORIGIN, AI_PROVIDER (`groq` por padrão; `gemini` ou `fake`), AI_MODEL, GROQ_API_KEY (texto e transcrição), GEMINI_API_KEY (voz natural), STT_PROVIDER, STT_MODEL, TTS_PROVIDER, TTS_MODEL, TTS_VOICE, FEATURE_VIDEO, limites dos agentes e de uso (lista completa em docs/agentes/visao-geral.md), SENTRY_DSN.
 
 ## Skills e subagents (.agents/, ligada a .claude por symlink)
 - skills/nova-tool-do-agente: passo a passo para criar uma tool com schema, testes, eval e docs

@@ -15,6 +15,7 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "db:seed": "prisma db seed",
+    "evals": "tsx --env-file-if-exists=../../.env --env-file-if-exists=../../.env.local ../../evals/run.ts",
     "agent:log": "tsx --env-file-if-exists=../../.env --env-file-if-exists=../../.env.local src/agent/log-cli.ts",
     "agent:purge": "tsx --env-file-if-exists=../../.env --env-file-if-exists=../../.env.local src/agent/purge-cli.ts"
   },

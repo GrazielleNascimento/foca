@@ -88,7 +88,7 @@ const MENSAGEM_DE_FALHA = 'Não foi possível gerar o resumo agora. Tente de nov
 export class SummaryService {
   constructor(
     private readonly store: SummariesStore,
-    /** Sem provedor de IA (dev sem GEMINI_API_KEY): listar e ler funcionam, gerar responde 503 sem gastar cota. */
+    /** Sem provedor de IA (dev sem a chave do provedor): listar e ler funcionam, gerar responde 503 sem gastar cota. */
     private readonly llm: LlmProvider | undefined,
     private readonly usage: UsageGate,
     private readonly config: SummaryConfig,

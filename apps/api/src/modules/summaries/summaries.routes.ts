@@ -60,7 +60,8 @@ export interface SummaryServiceDeps {
   /** Sem ele, listar e ler resumos funcionam e o POST responde 503 AI_UNAVAILABLE sem consumir uso. */
   llm?: LlmProvider | undefined;
   usage: UsageGate;
-  config: Pick<Config, 'SUMMARY_MAX_INPUT_CHARS' | 'SUMMARY_TIMEOUT_MS'> & Partial<Pick<Config, 'GEMINI_API_KEY'>>;
+  config: Pick<Config, 'SUMMARY_MAX_INPUT_CHARS' | 'SUMMARY_TIMEOUT_MS'> &
+    Partial<Pick<Config, 'GEMINI_API_KEY' | 'GROQ_API_KEY'>>;
   logger?: Logger | undefined;
 }
 
@@ -77,7 +78,7 @@ export function createSummaryService(
     llm,
     usage,
     { maxInputChars: config.SUMMARY_MAX_INPUT_CHARS, timeoutMs: config.SUMMARY_TIMEOUT_MS },
-    { logger, segredos: [config.GEMINI_API_KEY] },
+    { logger, segredos: [config.GEMINI_API_KEY, config.GROQ_API_KEY] },
   );
 }
 

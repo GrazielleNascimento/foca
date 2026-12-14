@@ -53,6 +53,11 @@ export class ProposalsService {
     return proposta;
   }
 
+  /** Proposta criada por uma execução da própria pessoa; null se a execução não propôs nada. */
+  daExecucao(userId: string, runId: string): Promise<Proposta | null> {
+    return this.repository.buscarPorExecucao(userId, runId);
+  }
+
   /** Aplica a proposta pendente: cria e reagenda as tarefas, tudo ou nada. */
   async confirmar(userId: string, id: string): Promise<ResultadoDaDecisao> {
     const proposta = await this.pendenteDaPessoa(userId, id);

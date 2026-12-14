@@ -15,4 +15,4 @@ export const URL_PRIVACIDADE_GROQ = 'https://groq.com/privacy-policy';
 export const TITULO_DO_AVISO = 'Antes de enviar seu material';
 
 export const TEXTO_DO_AVISO =
-  'Os textos, PDFs e mensagens aos agentes passam pela IA do Google, que no plano gratuito pode usar esses dados para melhorar seus produtos. Os áudios passam pela Groq para virar texto. Os arquivos de PDF e de áudio não são guardados: só o texto. Não envie dados sensíveis ou de outras pessoas. Gravar uma aula pode exigir autorização de quem fala.';
+  'Os textos, PDFs e mensagens aos agentes passam pela IA da Groq, e os áudios passam pela Groq para virar texto. O texto usado na voz natural passa pelo Google, que no plano gratuito pode usar esses dados para melhorar seus produtos. Os arquivos de PDF e de áudio não são guardados: só o texto. Não envie dados sensíveis ou de outras pessoas. Gravar uma aula pode exigir autorização de quem fala.';

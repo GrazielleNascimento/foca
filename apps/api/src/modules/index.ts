@@ -5,6 +5,7 @@ import type { Logger } from '../lib/logger.js';
 import type { LlmProvider } from '../providers/llm/index.js';
 import type { SttProvider } from '../providers/stt/types.js';
 import type { TtsProvider } from '../providers/tts/types.js';
+import { createAgentRouter } from './agent/agent.routes.js';
 import { createAudioRouter } from './audio/audio.routes.js';
 import { createFocusRouter } from './focus/focus.routes.js';
 import type { UsageGate } from './usage/usage.service.js';
@@ -17,8 +18,17 @@ import { createTasksRouter } from './tasks/tasks.routes.js';
 
 export interface ModuleDeps {
   requireAuth: RequestHandler;
-  config: Pick<Config, 'SUMMARY_MAX_INPUT_CHARS' | 'PLANNER_MAX_HOURS_PER_DAY' | 'SUMMARY_TIMEOUT_MS'> &
-    Partial<Pick<Config, 'GEMINI_API_KEY'>>;
+  config: Pick<
+    Config,
+    | 'SUMMARY_MAX_INPUT_CHARS'
+    | 'PLANNER_MAX_HOURS_PER_DAY'
+    | 'SUMMARY_TIMEOUT_MS'
+    | 'PLANNER_MAX_ITERATIONS'
+    | 'AGENT_TIMEOUT_MS'
+    | 'AI_PRICE_INPUT_USD_PER_MTOK'
+    | 'AI_PRICE_OUTPUT_USD_PER_MTOK'
+  > &
+    Partial<Pick<Config, 'GEMINI_API_KEY' | 'GROQ_API_KEY'>>;
   logger?: Logger;
   prisma?: PrismaClient;
   /** Voz natural. Sem ele, a rota de áudio não é registrada. */
@@ -45,6 +55,7 @@ export function createModulesRouter({ requireAuth, config, logger, prisma, tts, 
     router.use(createSummariesRouter(requireAuth, prisma, { llm, usage, config, logger })); // MAR-06
     router.use(createFocusRouter(requireAuth, prisma)); // GRA-05
     router.use(createProposalsRouter(requireAuth, prisma, config)); // HOM-06
+    router.use(createAgentRouter(requireAuth, prisma, { llm, usage, config, logger })); // HOM-07
     if (tts) router.use(createAudioRouter(requireAuth, prisma, tts)); // GRA-09
   }
   return router;
