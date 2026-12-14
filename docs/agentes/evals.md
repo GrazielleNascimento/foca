@@ -35,6 +35,19 @@ O nome de cada eval começa com o ID do critério que valida (ex.: `AGE-01 P1: c
 
 Cobertura por tool (item Majestoso): listar_tarefas (P1, P2), consultar_foco (P7), ler_material (P4), propor_plano (P2, P3), listar_materiais (C1), buscar_nos_materiais (C2), gerar_resumo (C1, C7, C8), preparar_audio (C3, C7), gerar_roteiro_video (C4).
 
+## Como rodar
+- `npm run evals` roda todos; `npm run evals -- --only P3` (ou `--only P1,P3`) roda só alguns. Precisa de `GEMINI_API_KEY` (o provedor padrão; com `AI_PROVIDER=groq`, de `GROQ_API_KEY`) (no `.env.local` ou no ambiente) e usa o modelo de `AI_MODEL`.
+- O runner (`evals/run.ts`) sobe um Postgres em memória com as migrations, semeia os dados fixos de cada eval (relativos a hoje, para o CI rodar em qualquer dia) e executa o **mesmo service que a rota usa**. Depois confere o pass/fail no código, a partir das tool calls registradas e dos dados salvos, e imprime as tools chamadas e o motivo de cada reprovação. Sai com código 1 se algum reprovar.
+- Um eval que falha é repetido uma vez; falhando de novo, reprova.
+- Enquanto o `ler_material` real (MAR-05) não existe, P4 e P5 usam um fake com materiais fixos (`evals/fixtures.ts`). Troque o fake pela tool real quando ela entrar.
+- `evals/executar.test.ts` roda no `npm test` com o provedor fake: cada eval aprova um comportamento certo e reprova um errado, para confiar no pass/fail antes de gastar cota.
+
+## Como acrescentar um eval (ex.: os do Agente de Conteúdos)
+1. Crie `evals/casos/conteudos.ts` exportando uma lista de `Eval` (tipo em `evals/tipos.ts`): `nome` começando pelo ID do critério, `codigo` (C1...), `agente: 'conteudos'`, `mensagem`, `preparar` (dados fixos) e `verificar` (pass/fail objetivo).
+2. Some a lista em `evals/casos/index.ts`.
+3. Registre o executor do agente em `EXECUTORES` (`evals/executar.ts`), chamando o service do Agente de Conteúdos (MAR-07).
+4. Acrescente em `evals/executar.test.ts` um caso certo e um errado para cada eval novo.
+
 ## Testes determinísticos (provedor fake, rodam no npm test)
 - Limite de iterações (AGE-08 e CON-08): o fake sempre pede uma tool; a execução para com max_iterations.
 - Erro de tool (AGE-07 e CON-07): a tool lança; o erro volta ao modelo e a API continua respondendo.
@@ -45,5 +58,8 @@ Cobertura por tool (item Majestoso): listar_tarefas (P1, P2), consultar_foco (P7
 ## Custo e cota
 - Uma rodada completa faz algumas dezenas de requisições ao modelo de texto (gerar_resumo e gerar_roteiro_video fazem chamadas próprias).
 - Nenhum eval gera WAV: preparar_audio só salva o texto, então os evals não gastam cota de TTS.
-- Rodar no CI só em PRs, não em todo push, e conferir a cota no AI Studio.
+- Rodar no CI só em PRs que mexem nos agentes (`tools/evals-relevantes.mjs`, CI-08). PR só de front, docs ou ferramentas pula o job sem chamar o modelo. Cada push novo no PR cancela a execução anterior.
+- Teto de chamadas por rodada: `EVALS_MAX_CALLS` (padrão 60; uma rodada completa faz cerca de 25). Passou do teto, o runner para sem chamar mais o modelo e sai com código 1, para não estourar a cota da chave do Gemini cadastrada no GitHub (CI-09). O fim da rodada mostra quantas chamadas foram feitas.
+- Para rodar menos casos à mão: `npm run evals -- --only P3` (aceita vários: `--only P1,P3`).
+- Conferir a cota no AI Studio.
 - Registrar no PR quando um eval falhar e for corrigido (item Majestoso: histórico de eval que falhou e foi corrigido).

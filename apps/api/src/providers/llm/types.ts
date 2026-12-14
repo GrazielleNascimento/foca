@@ -2,7 +2,7 @@ import type { z } from 'zod';
 
 /**
  * Contrato do provedor de IA de texto (ADR 0001). Agentes, resumos e roteiros dependem só deste
- * arquivo; nada fora de apps/api/src/providers importa o SDK do Gemini.
+ * arquivo; nada fora de apps/api/src/providers fala com o Gemini ou com a Groq.
  *
  * Qualquer falha do provedor (cota, rede, timeout, resposta fora do schema) vira AiUnavailableError
  * (lib/errors.ts), que o error handler converte em 503 AI_UNAVAILABLE (AGE-11).
@@ -77,7 +77,7 @@ export interface StructuredResponse<T> {
 }
 
 export interface LlmProvider {
-  /** 'gemini' ou 'fake' (valor de AI_PROVIDER). */
+  /** 'gemini', 'groq' ou 'fake' (valor de AI_PROVIDER). */
   readonly name: string;
   /** Valor de AI_MODEL. Vai para o log da execução (AgentRun.model). */
   readonly model: string;

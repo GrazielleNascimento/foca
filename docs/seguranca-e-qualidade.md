@@ -15,7 +15,7 @@ Nenhuma arquitetura garante segurança, velocidade ou disponibilidade sozinha. E
 - Uploads (PDF e áudio): limite de tamanho, checagem do tipo pelo conteúdo do arquivo (assinatura, ex.: %PDF) e não só pela extensão, processamento em memória, arquivo descartado depois de virar texto
 - Texto extraído de PDF e transcrições são tratados como entrada não confiável: nunca viram HTML sem escapar, e chegam aos agentes entre delimitadores
 - CORS restrito ao domínio do front-end
-- Segredos apenas em variáveis de ambiente e nos GitHub Secrets, nunca no repositório; .env.example sem valores
+- Segredos apenas em variáveis de ambiente e nos GitHub Secrets, nunca no repositório; .env.example sem valores. A guarda `tools/secret-scan.mjs` (spec GSE) recusa no pre-commit e no CI chaves, URLs de banco com senha e arquivos `.env`
 - Erros sem expor detalhes internos ao cliente
 - Revisar cada rota usando o OWASP Top 10 como checklist (subagent revisor-de-autorizacao ajuda)
 - npm audit no CI e Dependabot ativo
@@ -68,7 +68,7 @@ Nenhuma arquitetura garante segurança, velocidade ou disponibilidade sozinha. E
 ## Privacidade (LGPD)
 A política completa, para quem usa o produto, está em [Política de privacidade](./privacidade.md). Os itens abaixo são as regras que a equipe segue.
 - Política de privacidade simples informando os dados coletados (e-mail, tarefas, sessões de estudo, textos dos materiais, transcrições, resumos e conversas com os agentes) e como são usados
-- Avisar, antes do primeiro envio, que textos, PDFs e mensagens aos agentes passam pela IA do Google, que no plano gratuito pode usar esses dados, e que áudios passam pela Groq para transcrição (linkar as políticas de privacidade dos dois)
+- Avisar, antes do primeiro envio, que textos, PDFs e mensagens aos agentes passam pela IA do Google (Gemini), que no plano gratuito pode usar esses dados, incluindo o texto dos materiais, e que os áudios passam pela Groq para transcrição (linkar as políticas de privacidade dos dois)
 - Arquivos de PDF e de áudio não são guardados; áudios de voz natural e vídeos exportados não são guardados no servidor
 - Avisar que gravar aulas pode exigir autorização de quem fala
 - Logs do agente guardados por 30 dias

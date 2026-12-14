@@ -39,7 +39,7 @@ O front chama `/api/...` no próprio domínio e a Vercel repassa para a API (rew
 | `TRUST_PROXY` | `2` (Vercel e Render na frente da API); já vem no `render.yaml`. Obrigatória em produção |
 | `SENTRY_DSN` | opcional |
 
-As chaves de IA (`GEMINI_API_KEY`, `GROQ_API_KEY` e demais) entram quando os agentes forem publicados.
+As chaves de IA entram quando os agentes forem publicados: `GEMINI_API_KEY` (texto dos agentes e resumos, mais a voz natural) e `GROQ_API_KEY` (transcrição e texto alternativo, com `AI_PROVIDER=groq`). O `render.yaml` já declara as duas; o valor se preenche no painel do Render, nunca no arquivo.
 
 ## O Render dorme
 

@@ -36,8 +36,10 @@ Antes do agente, o conteúdo entra como Material (decisão 29). Essa etapa é de
 | ler_material | leitura (compartilhada) | materialId, parte? | Título, tipo, parte e total de partes, e o trecho (até 8.000 caracteres) entre delimitadores |
 | buscar_nos_materiais | leitura (RAG) | consulta, materialId? | Até 5 trechos mais relevantes com materialId, título e texto, entre delimitadores |
 | gerar_resumo | criação | materialId, foco?, tamanho (curto ou medio) | Id e conteúdo do resumo salvo (implementada no MAR-06, `agent/tools/gerar-resumo.ts`) |
-| preparar_audio | criação | origem (resumoId, materialId ou texto), estilo? (calmo ou animado) | Id do áudio e quantidade de caracteres |
-| gerar_roteiro_video | criação (condicional) | origem (resumoId ou materialId), duracaoAlvoSeg (60 a 180) | Id e cenas do roteiro |
+| preparar_audio (pendente, CON-03) | criação | origem (resumoId, materialId ou texto), estilo? (calmo ou animado) | Id do áudio e quantidade de caracteres |
+| gerar_roteiro_video (pendente, CON-04) | criação (condicional) | origem (resumoId ou materialId), duracaoAlvoSeg (60 a 180) | Id e cenas do roteiro |
+
+Estado da implementação (MAR-07): o agente tem `listar_materiais`, `ler_material`, `buscar_nos_materiais` e `gerar_resumo`. `preparar_audio` (CON-03) e `gerar_roteiro_video` (CON-04) estão pendentes e não aparecem na definição nem no prompt `conteudos-v1`, que manda recusar áudio e vídeo e oferecer o resumo. Ao criá-las, entre com elas em `agent/definitions/conteudos.ts`, suba a versão do prompt e devolva o artifact de cada uma.
 
 Regras específicas:
 - O agente só cria conteúdo novo; nunca altera nem exclui materiais, resumos ou tarefas.
@@ -109,7 +111,16 @@ export const conteudos: AgentDefinition = {
 
 Paradas: resposta final, três erros de tool seguidos ou CONTENT_MAX_ITERATIONS. Os conteúdos criados na execução (resumos, áudios, roteiros) voltam como artifacts e aparecem como cartões no chat.
 
+Hoje a definição é `criarConteudos(config)` (`agent/definitions/conteudos.ts`), com as quatro tools prontas e o prompt `conteudos-v1`, sem `stopOn`.
+
+### Rota
+- `POST /agent/conteudos/runs` com `{ "mensagem": "..." }` (até 2000 caracteres), atrás do `requireAuth` e do limite de uso pesado. Consome 1 uso de `conteudos` (429 `DAILY_LIMIT_REACHED` quando o dia acaba, antes de chamar o modelo), roda o loop e responde `{ runId, status, mensagem, artifacts, iteracoes }`. `status` é `completed`, `tool_errors`, `max_iterations` ou `failed` (timeout).
+- `artifacts` traz os resumos criados pelas `gerar_resumo` bem-sucedidas da execução, em ordem, como `{ tipo: 'resumo', ...resumo }` (o mesmo formato de `GET /summaries/:id`), em qualquer status que a rota devolve com 200. Resultado de tool sem id legível, ou resumo que não pode ser lido, é ignorado sem quebrar a resposta. Sem resumo criado, a lista vem vazia.
+- Sem provedor de IA, ou quando o provedor falha, responde 503 `AI_UNAVAILABLE` e o uso de `conteudos` é devolvido (sem provedor, nem é consumido). **Limite conhecido:** nesse 503 a resposta não traz `artifacts`: um resumo salvo antes da falha existe no banco, mas não volta nessa chamada (decisão 66).
+- O resumo gasta o próprio limite (`resumo`), dentro da tool; quando ele acaba, vira erro de tool e a rota responde 200 (decisão 65).
+- `GET /agent/runs/:id` serve também as execuções deste agente.
+
 ## 7. Interface
 - Aba Materiais: enviar texto, PDF ou áudio, gravar áudio, ver a lista com o texto e a transcrição
 - Aba Conteúdos: chat do agente, com cartões de resumo (com Ouvir e Voz natural), de áudio (player e Baixar) e de vídeo (Apresentar e Exportar)
-- Aviso antes do primeiro envio: textos passam pela IA do Google; áudios, pela Groq
+- Aviso antes do primeiro envio: textos e áudios passam pela Groq; o texto da voz natural passa pelo Google
