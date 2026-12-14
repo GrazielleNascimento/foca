@@ -116,15 +116,16 @@ describe('createLlmProvider', () => {
     const llm = createLlmProvider(loadConfig({ NODE_ENV: 'test', AI_PROVIDER: 'gemini', GEMINI_API_KEY: 'chave' }));
     expect(llm).toBeInstanceOf(GeminiLlmProvider);
     expect(llm.name).toBe('gemini');
-    expect(llm.model).toBe('gemini-3.5-flash');
+    expect(llm.model).toBe('gemini-3.5-flash-lite');
   });
 
   it('AGE-11: gemini sem GEMINI_API_KEY falha com mensagem clara, sem expor valores', () => {
     expect(() => createLlmProvider(loadConfig({ NODE_ENV: 'test', AI_PROVIDER: 'gemini' }))).toThrowError(
       /GEMINI_API_KEY/,
     );
-    // O padrão é a Groq: sem GROQ_API_KEY, a mensagem cita a chave da Groq.
-    expect(() => createLlmProvider(loadConfig({ NODE_ENV: 'test' }))).toThrowError(/GROQ_API_KEY/);
+    // O padrão é o Gemini: sem GEMINI_API_KEY, a mensagem cita a chave dele. Com a Groq, cita a da Groq.
+    expect(() => createLlmProvider(loadConfig({ NODE_ENV: 'test' }))).toThrowError(/GEMINI_API_KEY/);
+    expect(() => createLlmProvider(loadConfig({ NODE_ENV: 'test', AI_PROVIDER: 'groq' }))).toThrowError(/GROQ_API_KEY/);
   });
 
   it('AGE-11: a config recusa AI_PROVIDER desconhecido e o fake em produção', () => {

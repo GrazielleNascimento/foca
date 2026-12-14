@@ -41,7 +41,7 @@ function criarStt() {
     return undefined;
   }
 }
-// Sem a chave do provedor de IA (GROQ_API_KEY no padrão) em desenvolvimento a API sobe: listar e ler resumos funcionam e gerar responde 503 AI_UNAVAILABLE.
+// Sem a chave do provedor de IA (GEMINI_API_KEY no padrão) em desenvolvimento a API sobe: listar e ler resumos funcionam e gerar responde 503 AI_UNAVAILABLE.
 function criarLlm() {
   try {
     return createLlmProvider(config);

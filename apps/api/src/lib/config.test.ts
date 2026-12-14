@@ -145,8 +145,11 @@ describe('config: transcrição (MAR-03)', () => {
 
 describe('AI_MODEL por provedor', () => {
   it('AGE-11: sem AI_MODEL, o padrão é o modelo do provedor escolhido; com AI_MODEL, vale o informado', () => {
-    expect(loadConfig({ NODE_ENV: 'test' })).toMatchObject({ AI_PROVIDER: 'groq', AI_MODEL: 'openai/gpt-oss-120b' });
-    expect(loadConfig({ NODE_ENV: 'test', AI_PROVIDER: 'gemini' }).AI_MODEL).toBe('gemini-3.5-flash');
+    expect(loadConfig({ NODE_ENV: 'test' })).toMatchObject({
+      AI_PROVIDER: 'gemini',
+      AI_MODEL: 'gemini-3.5-flash-lite',
+    });
+    expect(loadConfig({ NODE_ENV: 'test', AI_PROVIDER: 'gemini' }).AI_MODEL).toBe('gemini-3.5-flash-lite');
     expect(loadConfig({ NODE_ENV: 'test', AI_PROVIDER: 'groq' }).AI_MODEL).toBe('openai/gpt-oss-120b');
     expect(loadConfig({ NODE_ENV: 'test', AI_PROVIDER: 'groq', AI_MODEL: 'outro-modelo' }).AI_MODEL).toBe(
       'outro-modelo',
