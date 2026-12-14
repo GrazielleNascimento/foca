@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadConfig } from '../apps/api/src/lib/config.js';
 import { diaDoProduto } from '../apps/api/src/lib/dia-do-produto.js';
+import { AiUnavailableError } from '../apps/api/src/lib/errors.js';
 import { FakeLlmProvider, step } from '../apps/api/src/providers/llm/index.js';
 import { criarBancoDeTeste, type BancoDeTeste } from '../apps/api/src/test/banco.js';
 import { TODOS_OS_EVALS } from './casos/index.js';
@@ -121,5 +122,18 @@ describe('evals do Planejador: o runner distingue comportamento certo de errado'
     const r = await rodar('P1', [step.error(new Error('cota'))]);
     expect(r.ok).toBe(false);
     expect(r.motivo).toContain('erro durante a execução');
+  });
+
+  it('falha do provedor continua reprovando e o motivo traz a causa (status), sem texto cru nem chave', async () => {
+    const chave = 'chave-secreta-de-teste-123';
+    const corpo = JSON.stringify({
+      error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: `cota (key=${chave})` },
+    });
+    const causa = Object.assign(new Error(corpo), { status: 429 });
+    const r = await rodar('P7', [step.error(new AiUnavailableError(undefined, { cause: causa }))]);
+    expect(r.ok).toBe(false);
+    expect(r.motivo).toContain('status=429');
+    expect(r.motivo).toContain('provedor=RESOURCE_EXHAUSTED');
+    expect(r.motivo).not.toContain(chave);
   });
 });

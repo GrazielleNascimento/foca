@@ -1,5 +1,7 @@
 import { loadConfig, type Config } from '../apps/api/src/lib/config.js';
 import { diaDoProduto } from '../apps/api/src/lib/dia-do-produto.js';
+import { AiUnavailableError } from '../apps/api/src/lib/errors.js';
+import { descreverCausa } from '../apps/api/src/lib/log-seguro.js';
 import type { PrismaClient } from '../apps/api/src/lib/prisma.js';
 import { createAgentService } from '../apps/api/src/modules/agent/agent.routes.js';
 import type { RespostaDaExecucao } from '../apps/api/src/modules/agent/agent.schemas.js';
@@ -45,6 +47,25 @@ const EXECUTORES: Partial<Record<NomeDoAgente, Executor>> = {
     }).executarPlanejador(USUARIO_DO_EVAL, mensagem),
 };
 
+/**
+ * Diagnóstico da falha para o relatório, sem o `cause` cru: passa por `descreverCausa` (só tipo, classe, status e
+ * mensagem do provedor, já sem segredos). A falha continua sendo falha; isto só explica o porquê (429, 503, timeout).
+ */
+function descreverCausaDoErro(erro: Error, config: Config): string {
+  if (typeof erro.cause === 'string') return ` (${erro.cause})`;
+  if (!(erro instanceof AiUnavailableError) || erro.cause === undefined) return '';
+  const c = descreverCausa(erro.cause, [config.GEMINI_API_KEY, config.GROQ_API_KEY]);
+  const partes = [
+    `tipo=${c.tipo}`,
+    `classe=${c.classe}`,
+    c.status !== undefined ? `status=${c.status}` : undefined,
+    c.statusDoProvedor ? `provedor=${c.statusDoProvedor}` : undefined,
+    c.codigo ? `codigo=${c.codigo}` : undefined,
+    c.mensagemDoProvedor ? `mensagem=${c.mensagemDoProvedor}` : undefined,
+  ].filter(Boolean);
+  return ` (causa: ${partes.join(', ')})`;
+}
+
 /** Roda uma vez: banco limpo, dados semeados, execução e verificação. Nunca lança: erro vira reprovação com motivo. */
 async function umaTentativa(caso: Eval, amb: AmbienteDeEval): Promise<{ veredito: Veredito; ferramentas: string }> {
   const dia = (n: number) => diaDoProduto(new Date(Date.now() + n * 86_400_000));
@@ -79,8 +100,7 @@ async function umaTentativa(caso: Eval, amb: AmbienteDeEval): Promise<{ veredito
     });
     return { veredito, ferramentas };
   } catch (erro) {
-    // A `cause` dos provedores guarda só o status HTTP ou o nome do erro (nunca chave nem corpo): serve para diagnosticar.
-    const causa = erro instanceof Error && typeof erro.cause === 'string' ? ` (${erro.cause})` : '';
+    const causa = erro instanceof Error ? descreverCausaDoErro(erro, amb.config) : '';
     const motivo = erro instanceof Error ? `${erro.name}: ${erro.message}${causa}` : String(erro);
     return { veredito: { ok: false, motivo: `erro durante a execução: ${motivo}` }, ferramentas };
   }
