@@ -56,8 +56,8 @@ flowchart LR
   L --> C["Agente de Conteúdos"]
   P -- tools --> A
   C -- tools --> A
-  A --> G["Groq<br/>texto e Whisper"]
-  A --> Q["Gemini<br/>voz natural"]
+  A --> G["Gemini<br/>texto e voz natural"]
+  A --> Q["Groq<br/>Whisper (e texto alternativo)"]
   A -- Prisma --> DB[("PostgreSQL no Neon")]
 ```
 
@@ -81,7 +81,7 @@ Para ver só o front, sem API nem banco, copie `apps/web/.env.example` para `app
 |---|---|
 | `npm test` | Testes unitários e de rotas (Vitest e Supertest) |
 | `npm run test:e2e` | Playwright, com os provedores em `fake` (o e2e da pilha real precisa de `E2E_DATABASE_URL`) |
-| `npm run evals` | Evals dos dois agentes, com os provedores reais (precisa de `GROQ_API_KEY`) |
+| `npm run evals` | Evals dos dois agentes, com os provedores reais (precisa de `GEMINI_API_KEY`) |
 
 Documentação local: `npm run docs:dev`. A lista completa de comandos e as convenções do projeto estão em [AGENTS.md](AGENTS.md).
 
@@ -100,8 +100,8 @@ Documentação local: `npm run docs:dev`. A lista completa de comandos e as conv
 
 **Limitações do plano gratuito:**
 - A API dorme depois de 15 minutos sem uso e leva cerca de 1 minuto para voltar. Abra o produto alguns minutos antes de uma demonstração.
-- No plano gratuito do Gemini (voz natural) o Google pode usar os dados enviados. Confira também os termos do plano gratuito da Groq, que recebe o texto dos materiais e das conversas.
-- O plano gratuito da Groq limita tokens por minuto: uma resposta do agente pode demorar até pouco mais de 1 minuto quando o limite aperta.
+- No plano gratuito do Gemini (texto e voz natural) o Google pode usar os dados enviados, incluindo o texto dos materiais e das conversas. Confira também os termos do plano gratuito da Groq, que recebe os áudios para transcrição.
+- O plano gratuito do Gemini limita pedidos por minuto (15 no modelo padrão) e a API não repete em 429: com a cota esgotada, a resposta é 503 até a janela voltar. A Groq, usada como alternativa, limita tokens por minuto e espera o limite voltar.
 - A voz natural está em preview e pode mudar.
 - Quando a cota diária de IA, de transcrição ou de voz acaba, a API responde 429 informando quando o limite reinicia, e a leitura pelo navegador continua disponível como alternativa.
 
